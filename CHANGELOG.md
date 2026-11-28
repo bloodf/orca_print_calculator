@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-11-28
+
 ### Fixed
 - **Costs** now adds up. The total was filament plus machine plus labor, but filament had no row and the sales fee was a row the total left out. Filament is the first row now (press it to go to the plates) and the rows add up to "Cost per piece" to the cent. Channel fees and tax moved under the total, in a block named **Selling**: they come out of the price and are not a cost of the piece. No price changes.
 - With more than one piece, each cost line is its exact share of the cost per piece. Each line used to be rounded on its own, so the breakdown, the Costs panel and the CSV could be a cent or two off the total.
