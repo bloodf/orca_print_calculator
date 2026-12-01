@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-12-01
+
+### Changed
+- Shared UI kit 5.14.2. In **Settings › Connections**, a Spoolman or Spooler that is not connected is the kit's own optional row: a grey chip, and how to get it in the row itself. A Spoolman that was set up and does not answer is still the one amber warning.
+- pnpm 12.25.1 for the build.
+
 ## [0.11.1] - 2026-11-28
 
 ### Changed
