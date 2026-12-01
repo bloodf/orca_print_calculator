@@ -5,8 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.11.5] - 2026-12-01
+
 ### Added
 - **Verifiable release wheels.** Each release wheel now carries a GitHub build provenance attestation, so you can check that a downloaded `orca_print_calculator_any.whl` was built by this repository's release workflow: `gh attestation verify orca_print_calculator_any.whl -R bloodf/orca_print_calculator`.
+
+### Changed
+- Shared Orca UI foundation 5.14.5 (dependency update: lucide icons 1.85.0).
 
 ## [0.11.4] - 2026-12-01
 
