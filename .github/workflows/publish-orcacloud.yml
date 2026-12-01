@@ -18,6 +18,8 @@ on:
 permissions:
   id-token: write
   contents: write # gh release upload (the wheel and SHA256SUMS)
+  attestations: write # build provenance for the wheel
+  artifact-metadata: write
 
 env:
   TAG: ${{ github.event.release.tag_name }}
@@ -78,6 +80,11 @@ jobs:
           unzip -p dist/orca_print_calculator_any.whl "orca_print_calculator-$VERSION.dist-info/METADATA" | grep -Fx "Version: $VERSION"
           unzip -p dist/orca_print_calculator_any.whl orca_print_calculator/__init__.py | grep -F "VERSION = '$VERSION'"
           cat dist/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      # Users check a downloaded wheel with: gh attestation verify orca_print_calculator_any.whl -R bloodf/orca_print_calculator
+      - name: Attest the wheel's build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/orca_print_calculator_any.whl
       - name: Changelog section for this version
         run: |
           release_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG"

@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Verifiable release wheels.** Each release wheel now carries a GitHub build provenance attestation, so you can check that a downloaded `orca_print_calculator_any.whl` was built by this repository's release workflow: `gh attestation verify orca_print_calculator_any.whl -R bloodf/orca_print_calculator`.
+
 ## [0.11.4] - 2026-12-01
 
 ### Changed
