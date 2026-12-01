@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.11.4] - 2026-12-01
+
+### Changed
+- Shared Orca UI foundation 5.14.4 (dependency update; no visible change on this page).
+- Node 26.14.0 in CI and the publish workflow.
+- @vitejs/plugin-vue 6.1.0 for the build. The build's pnpm supply-chain policy exempts exactly `@vitejs/plugin-vue@6.1.0` from the minimum release age (it replaces the 6.0.11 entry); the rest of the policy is unchanged.
+
 ## [0.11.3] - 2026-12-01
 
 ### Changed
