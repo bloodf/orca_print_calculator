@@ -21,7 +21,10 @@ describe("Settings › Connections", () => {
     expect(root.querySelectorAll(".oui-req")).toHaveLength(2);
     // optional and absent is not a warning: the neutral chip, never the amber one
     for (const id of ["spoolman", "spooler"]) {
-      expect(row(root, id).dataset.status, id).toBe("unknown");
+      expect(row(root, id).dataset.status, id).toBe("missing");
+      expect(row(root, id).dataset.optional, id).toBe("true");
+      expect(row(root, id).querySelector(".oui-status")?.getAttribute("data-state"), id).toBe("idle");
+      expect(row(root, id).querySelector(".oui-req-install")?.textContent, id).toContain(t(`req.${id}.how`)); // the row's own how-to line
       expect(row(root, id).querySelector(".oui-status")?.textContent, id).toBe(t("req.notConnected"));
     }
     expect(root.textContent).toContain(t("req.spoolman.how"));
@@ -74,6 +77,8 @@ describe("Settings › Connections", () => {
     store.spoolman = { ...store.spoolman, state: "offline", error: "timeout" };
     r = row(mountComponent(RequirementsSettings), "spoolman");
     expect(r.dataset.status).toBe("missing"); // set up and not answering: this one needs doing something about
+    expect(r.dataset.optional).toBeUndefined();
+    expect(r.querySelector(".oui-status")?.getAttribute("data-state")).toBe("warn");
     expect(r.textContent).toContain(t("req.notFound"));
     expect(r.textContent).toContain("Spoolman took too long to answer.");
     expect(r.textContent).not.toContain("10.0.0.1");
