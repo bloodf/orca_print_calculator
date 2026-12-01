@@ -1,4 +1,7 @@
 minimumReleaseAgeExclude:
+  # oxlint (dev-only linter, not shipped in the plugin) is exempt so its updates land the day they are published.
+  - "oxlint"
+  - "@oxlint/*"
   - "@vitejs/plugin-vue@6.0.11"
   - "jsdom@31.0.1"
 # @primevue/core 5.0.6 imports "@primeuix/styles/base" without declaring it (npm hoisting hides that; pnpm's strict layout does not).
