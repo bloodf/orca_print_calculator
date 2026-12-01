@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.11.3] - 2026-12-01
+
+### Changed
+- oxlint 1.96.0 for the build's lint step.
+- The build's pnpm supply-chain policy now exempts `oxlint` and `@oxlint/*` from the minimum release age (ui/pnpm-workspace.yaml `minimumReleaseAgeExclude`), so linter updates are not held back for a day. oxlint is a dev-only tool and is not part of the plugin. The rest of the policy is unchanged.
+
 ## [0.11.2] - 2026-12-01
 
 ### Changed
