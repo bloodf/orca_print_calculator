@@ -120,8 +120,21 @@ class PublishWorkflow(unittest.TestCase):
         ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text("utf-8")
         uses = lambda text: set(re.findall(r"uses: (\S+@[0-9a-f]{40})", text))
         self.assertTrue(uses(PUBLISH))
-        self.assertEqual(uses(PUBLISH), uses(ci))
+        # actions/attest only belongs in the release: it attests the wheel the release ships.
+        self.assertEqual({u for u in uses(PUBLISH) if not u.startswith("actions/attest@")}, uses(ci))
         self.assertEqual(len(re.findall(r"uses: \S+", PUBLISH)), len(re.findall(r"uses: \S+@[0-9a-f]{40}", PUBLISH)))
+
+    def test_permissions_allow_attesting(self):
+        for permission in ("id-token: write", "attestations: write", "artifact-metadata: write"):
+            self.assertRegex(PUBLISH, rf"(?m)^  {permission}", permission)
+
+    def test_wheel_is_attested_after_the_build_and_before_the_release_upload(self):
+        # A downloaded wheel is checked with: gh attestation verify orca_print_calculator_any.whl -R bloodf/orca_print_calculator
+        attest = PUBLISH.index("uses: actions/attest@")
+        self.assertIn("subject-path: dist/orca_print_calculator_any.whl\n", PUBLISH[attest:])
+        self.assertLess(PUBLISH.index('run: python3 scripts/build.py --release-tag "$TAG"'), attest)
+        self.assertLess(PUBLISH.index("sha256sum -c SHA256SUMS"), attest)
+        self.assertLess(attest, PUBLISH.index('gh release upload "$TAG"'))
 
     def test_python_is_the_one_orcaslicer_bundles(self):
         # OrcaSlicer runs plugins on the Python it bundles (3.12, deps/python3/python3.cmake), so CI tests that one.

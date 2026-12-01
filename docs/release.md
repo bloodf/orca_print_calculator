@@ -2,8 +2,8 @@
 
 A release is a GitHub release for the tag `vX.Y.Z`. Publishing the release runs
 `.github/workflows/publish-orcacloud.yml`, which repeats the CI checks on the tagged commit, builds the wheel,
-attaches `orca_print_calculator_any.whl` and `SHA256SUMS` to the GitHub release, and publishes the same wheel
-to Orca Cloud.
+attests its build provenance, attaches `orca_print_calculator_any.whl` and `SHA256SUMS` to the GitHub release,
+and publishes the same wheel to Orca Cloud.
 
 Why a release and not `workflow_dispatch` or a tag push: Orca Cloud only accepts the GitHub OIDC token of a run
 triggered by a published release (the official guide, <https://cloud.orcaslicer.com/wiki/>, "Publishing a plugin
@@ -47,6 +47,8 @@ The other plugins of this family publish the same way.
   this), and the toolchain is pinned in the workflow (Node 26.13.1, pnpm 12.18.0, Python 3.15, `--frozen-lockfile`),
   but a build on another OS is not guaranteed to match byte for byte: compare it, and treat a difference as
   something to explain, not as a failed release.
+- The wheel carries a build provenance attestation: download it from the release and run
+  `gh attestation verify orca_print_calculator_any.whl -R bloodf/orca_print_calculator`.
 - The hub page lists the new version and changelog. Subscribing and enabling the plugin inside OrcaSlicer is
   the live check in [live-run.md](live-run.md).
 
