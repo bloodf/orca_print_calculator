@@ -522,8 +522,8 @@
       "operation": "mock-host capture at device scale 2, saved as is",
       "width": 2880,
       "height": 1800,
-      "bytes": 467207,
-      "sha256": "3cf278410cd36ec454847054226c7160c18a3046b464f9b0a61cc82c5f1dde36",
+      "bytes": 461159,
+      "sha256": "29ce5b1d0db9d49c56c6318d0d0e3647f556e36bff5cc7b02b58da6485ce4ee2",
       "date": "2026-12-02"
     },
     {
@@ -533,8 +533,8 @@
       "operation": "mock-host capture at device scale 2, saved as is",
       "width": 2880,
       "height": 1800,
-      "bytes": 498222,
-      "sha256": "a2969a5591c8dad2b84724e6ba421341d8c01f7cd265403f2d1dfe49898d0fd3",
+      "bytes": 489273,
+      "sha256": "008e8b6f6f6f04c3e1254e24cbe7f2fe73a5f97b61344cafe20715aad1f4069f",
       "date": "2026-12-02"
     },
     {
@@ -544,8 +544,8 @@
       "operation": "mock-host capture at device scale 2, saved as is",
       "width": 2880,
       "height": 1800,
-      "bytes": 467140,
-      "sha256": "2d2bfcf3bb393307e707edfcb554c950afd408e72ef4008d442034c2e1e6367f",
+      "bytes": 462416,
+      "sha256": "f76acfecefe3f43a2d896e16089d21bdbfaaf960eb1852db46292f48f3f8ebf9",
       "date": "2026-12-02"
     },
     {
@@ -555,8 +555,8 @@
       "operation": "mock-host capture at device scale 2, saved as is",
       "width": 2880,
       "height": 1800,
-      "bytes": 498139,
-      "sha256": "15050a53b7df71a4c16f940003cc159a54921e9ef84c8cee8bb71a3e9f5b343b",
+      "bytes": 490937,
+      "sha256": "5fd676691630791f6071276a06d02bfe6bb3de290ee404c78aa4cca3524a9bdd",
       "date": "2026-12-02"
     },
     {
