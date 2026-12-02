@@ -26,7 +26,7 @@ const filaments = computed(() => {
     };
   });
 });
-const off = computed(() => lead(t("stock.offline", { url: store.settings.spoolman.url })));
+const off = computed(() => lead(t("stock.offline")));
 </script>
 
 <template>

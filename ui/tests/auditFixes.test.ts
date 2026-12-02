@@ -118,12 +118,13 @@ describe("F4 saved-quote banner and escape hatches", () => {
 });
 
 describe("F5 offline alert", () => {
-  test("warn alert with the URL, Retry and Settings", async () => {
+  test("warn alert without the address, with Retry and Settings", async () => {
     load("ok");
     store.spoolman = { ...store.spoolman, state: "offline", error: "net" };
     const el = await show(PlateNotices);
     const a = el.querySelector("[data-spoolman-offline]")!;
-    expect(txt(a)).toContain("isn't responding at");
+    expect(txt(a)).toContain("Spoolman isn't responding.");
+    expect(txt(a)).not.toMatch(/https?:|:\d{2,5}\b/); // no address or port; it stays in Settings
     btn(a as HTMLElement, "Settings").click();
     expect(store.view).toBe("settings");
   });
@@ -138,7 +139,8 @@ describe("F5 offline alert", () => {
     store.spoolman = { ...store.spoolman, state: "offline", error: "net" }; await flush();
     expect(el.querySelector("[data-spoolman-offline]")).toBeNull();
     store.settings = { ...store.settings, spoolman: { url: "http://10.9.9.9:7912" } }; await flush();
-    expect(txt(el.querySelector("[data-spoolman-offline]"))).toContain("http://10.9.9.9:7912");
+    expect(txt(el.querySelector("[data-spoolman-offline]"))).toContain("Spoolman isn't responding."); // another server: shown again
+    expect(txt(el.querySelector("[data-spoolman-offline]"))).not.toContain("10.9.9.9"); // the address stays in Settings
   });
   test("every notice on the calculator can be closed", async () => {
     load("ok");

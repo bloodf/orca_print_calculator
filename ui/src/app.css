@@ -24,7 +24,9 @@ img { max-width: 100%; }
 .p-button.skip-link:focus, .p-button.skip-link:focus-visible { top: 8px; }
 .p-button.icon-btn { width: var(--oui-control); height: var(--oui-control); padding: 0; flex: none; }
 .p-button.icon-btn-sm { width: var(--oui-control-sm); height: var(--oui-control-sm); padding: 0; }
-.opc-pop { min-width: 240px; max-width: min(360px, calc(100vw - 16px)); max-height: 320px; overflow-y: auto; }
+/* Tall enough for the spool picker whole (search, its own scrolling list, the typed price and its note): at 320 px the note
+   was cut at the edge, a second scroll area around the list's own. A short window still scrolls it. */
+.opc-pop { min-width: 240px; max-width: min(360px, calc(100vw - 16px)); max-height: min(440px, calc(100vh - 16px)); overflow-y: auto; }
 
 /* ---- motion: transform and opacity only; nothing waits on an animation. Reduced motion is handled by the shared base.css. ---- */
 @keyframes opc-enter { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
@@ -51,3 +53,7 @@ img { max-width: 100%; }
 
 /* a popup menu marks the item the keys are on; a second ring around the whole list says nothing more */
 .p-menu.opc-menu .p-menu-list:focus-visible { outline: none; box-shadow: none; }
+
+/* A view title gets focus from code when its tab opens (for screen readers); it is not a control, so no ring on it (the shared
+   base does the same for headings; the Calculator and Quotes titles are spans in a section header). */
+.orca-ui [data-view-title]:focus-visible { outline: none; }

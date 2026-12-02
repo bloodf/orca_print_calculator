@@ -920,7 +920,7 @@ per slot). First run shows checklist row 1 instead.
 
 ### 6.7 Spoolman offline [`offline`]
 
-Header status bad "Spoolman offline". InlineAlert warn above plates: "Spoolman isn't responding at {url}. Filament
+Header status bad "Spoolman offline". InlineAlert warn above plates: "Spoolman isn't responding. Filament
 uses Orca preset prices until it's back." + actions "Retry", "Settings". Chips switch to preset/none sources.
 Saved overrides are kept, not cleared. Price flag info "Filament prices come from Orca presets." Retries run
 silently while the tab is visible, 30 s after the failure, then 60, 120 s and so on up to 5 minutes; status
@@ -1641,7 +1641,7 @@ via `Intl.PluralRules` with `_one` / `_other` suffixed keys. `i18n.ts` exports `
 | spoolman.spoolerHint | Spooler uses {url}. | O Spooler usa {url}. |
 | spoolman.useIt | Use it | Usar |
 | spoolman.promptPending | OrcaSlicer is asking for permission to reach {host}. Allow it in the dialog. | O OrcaSlicer está pedindo permissão para acessar {host}. Permita na janela. |
-| spoolman.offlineAlert | Spoolman isn't responding at {url}. Filament uses Orca preset prices until it's back. | O Spoolman não responde em {url}. O filamento usa o preço dos perfis do Orca até ele voltar. |
+| spoolman.offlineAlert | Spoolman isn't responding. Filament uses Orca preset prices until it's back. | O Spoolman não responde. O filamento usa o preço dos perfis do Orca até ele voltar. |
 | spoolman.error.scheme | Start the address with http:// or https://. | Comece o endereço com http:// ou https://. |
 | spoolman.error.bad_url | That address isn't valid. | Esse endereço não é válido. |
 | spoolman.error.timeout | Spoolman took too long to answer. | O Spoolman demorou demais para responder. |
