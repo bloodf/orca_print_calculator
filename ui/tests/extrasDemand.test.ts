@@ -123,7 +123,7 @@ describe("filament stock: what the quote prints against what Spoolman says is le
     expect(filamentShortages(input, pinned, data)).toEqual([{ filamentId: 1, name: "Galaxy PLA", needG: 80, haveG: 50.5, spoolId: 11 }]);
     const f = buildFlags({ selected: null, notCounted: [], skippedChannels: [], slotMatches: {}, fieldErrors: {}, quoteInput: { plates: [] } } as unknown as Derived,
       { m: String, pct: String }, { short: filamentShortages(input, pinned, data) });
-    expect(f).toEqual([{ id: "spoolShort-11", tone: "info", text: "Spoolman shows 51 g of Galaxy PLA, spool #11 left; this quote prints 80 g." }]);
+    expect(f).toEqual([{ id: "spoolShort-11", tone: "info", text: "Spoolman shows 51 g of Galaxy PLA (picked spool) left; this quote prints 80 g." }]);
   });
   test("a pinned spool's grams are not counted again for the filament's other slots", () => {
     const input = { plates: [plate(0, true, 1, [40, 120])], quantity: 1, unitsPerSet: 1 };

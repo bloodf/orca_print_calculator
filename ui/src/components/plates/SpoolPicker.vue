@@ -34,23 +34,23 @@ const flat = computed(() => {
   // A filament with no spool in use is still pickable: it prices by its own price.
   for (const f of filaments) {
     if (spools.some((s) => s.filamentId === f.id && !s.archived)) continue;
-    if (needle && ![`#${f.id}`, f.vendor, f.name, f.material].join(" ").toLowerCase().includes(needle)) continue;
+    if (needle && ![f.vendor, f.name, f.material].join(" ").toLowerCase().includes(needle)) continue;
     const fp = pricePerKg(f, []);
     opts.push({ id: `fil-${f.id}`, filamentId: f.id, color: safeColor(f.colorHex), score: fitScore(props.match.slot, f) + 0.5,
-      title: [f.vendor, f.name].filter(Boolean).join(" ") || `#${f.id}`, sub: [f.material, `#${f.id}`, fp ? `${kgMoney(fp.pricePerKg)}/kg` : UNKNOWN].filter(Boolean).join(" · ") });
+      title: [f.vendor, f.name].filter(Boolean).join(" ") || f.material || UNKNOWN, sub: [f.material, fp ? `${kgMoney(fp.pricePerKg)}/kg` : UNKNOWN].filter(Boolean).join(" · ") });
   }
   for (const s of spools) {
     const f = s.archived ? undefined : filaments.find((x) => x.id === s.filamentId);
     if (!f) continue;
-    const hay = [`#${s.id}`, `spool ${s.id}`, f.vendor, f.name, f.material].join(" ").toLowerCase();
+    const hay = [f.vendor, f.name, f.material].join(" ").toLowerCase();
     if (needle && !hay.includes(needle)) continue;
     const sp = pinnedPrice(f, s);
     const price = sp ? kgMoney(sp.pricePerKg) : UNKNOWN;
     const left = typeof s.remainingWeight === "number" ? grams(Math.max(0, s.remainingWeight), locale.value) : UNKNOWN;
     opts.push({
       id: `sp-${s.id}`, filamentId: f.id, spoolId: s.id, color: safeColor(f.colorHex), fill: spoolFraction(s), score: fitScore(props.match.slot, f),
-      title: [f.vendor, f.name].filter(Boolean).join(" ") || `#${f.id}`,
-      sub: [f.material, t("picker.spoolLine", { id: s.id, left, price })].filter(Boolean).join(" · "),
+      title: [f.vendor, f.name].filter(Boolean).join(" ") || f.material || UNKNOWN,
+      sub: [f.material, t("picker.spoolLine", { left, price })].filter(Boolean).join(" · "),
     });
   }
   opts.sort((a, b) => a.score - b.score || (a.spoolId ?? 0) - (b.spoolId ?? 0));
