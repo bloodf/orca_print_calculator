@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.11.7] - 2026-12-02
+
 ### Fixed
 - The "Spoolman isn't responding" notices (Calculator and Extras and stock) no longer show the server address; it stays in Settings.
 - Opening the printer's power popover puts the cursor in the power field; before, focus landed on the info icon and its tooltip covered the field.
