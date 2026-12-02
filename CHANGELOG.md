@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.11.8] - 2026-12-02
+
 ### Fixed
 - One scroll per view: beside the plates, the Price panel no longer scrolls inside itself while the page scrolls too. It grows with its content, sticks under the app bar when it fits the window and, when it is taller, scrolls with the page until its actions show, then stays.
 - The batch table no longer widens the Price panel past a narrow window (200 % zoom).
