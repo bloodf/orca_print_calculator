@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- Shared Orca UI foundation 5.15.3 (dependency update; no visible change on this page).
+
 ## [0.11.5] - 2026-12-01
 
 ### Added
