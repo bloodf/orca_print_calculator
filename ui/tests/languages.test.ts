@@ -178,7 +178,7 @@ describe("sentences built from parts", () => {
     setLocale("zh-CN");
     expect(lead(t("plates.staleAlert"))).toEqual(["盘的数据可能已过期。", "请在 OrcaSlicer 中重新切片以刷新。"]);
     expect(lead(t("plates.newSlice"))).toEqual(["OrcaSlicer 有新的切片。", ""]);
-    expect(lead(t("spoolman.offlineAlert", { url: "http://spool.example:7912" }))[0]).toBe("Spoolman 在 http://spool.example:7912 无响应。");
+    expect(lead(t("spoolman.offlineAlert"))[0]).toBe("Spoolman 无响应。");
     setLocale("de");
     expect(lead(t("plates.staleAlert"))[0]).toBe("Die Platten sind möglicherweise veraltet.");
     expect(lead("v1.2 is out. Update")).toEqual(["v1.2 is out.", "Update"]);

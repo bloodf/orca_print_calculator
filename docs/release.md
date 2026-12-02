@@ -14,7 +14,7 @@ The other plugins of this family publish the same way.
 
 - The tag is `vX.Y.Z` (numeric) and equals `version` in `pyproject.toml`; `scripts/build.py --release-tag` checks it again.
 - The same gates as CI: shared UI snapshot, lint, typecheck, coverage thresholds, contract fixtures, build,
-  bundle size (1,010,000 B), Python tests.
+  bundle size (1,340,000 B), Python tests.
 - `dist/SHA256SUMS` matches the wheel, and the wheel's metadata and `VERSION` equal the version.
 - `CHANGELOG.md` has a non-empty `## [X.Y.Z] - date` section. It becomes the GitHub release notes (when empty)
   and the Orca Cloud changelog. Orca Cloud keeps at most 4000 characters, so `scripts/release_notes.py` cuts the
@@ -69,7 +69,7 @@ The page is <https://cloud.orcaslicer.com/p/521c07cf6de2>. Its text is in [orca-
 | README hero, dark | `assets/readme/orca_print_calculator-hero-dark-en.png` | 1600×900 | 1,245,233 |
 | README hero, light | `assets/readme/orca_print_calculator-hero-light-en.png` | 1600×900 | 1,297,704 |
 
-The GitHub social preview is set in the repository settings, not on Orca Cloud. The README heroes are listed for completeness. Only English images are exported now; the older Portuguese gallery, hero and screenshot files stay because README.pt-BR.md uses them.
+The GitHub social preview is set in the repository settings, not on Orca Cloud. The README heroes are listed for completeness. The listing images are English only; the Portuguese feature, hero and screenshot files are exported too, for README.pt-BR.md.
 
 Each image is a generated photograph whose empty square holds a real screenshot of the plugin's page (sample data, mock host, not captured inside OrcaSlicer). The native images are in `assets/marketing/source/`, and `assets/marketing/asset-manifest.json` records the source, screenshot, operation, size, bytes and date of every export. To redo them after an interface change, see [development.md](development.md#store-and-readme-images). The tab icon inside OrcaSlicer is the store tile at 40x40, `brand/plugin-icon.png`; after a new tile, export it again (Pillow, Lanczos, white surround made transparent).
 

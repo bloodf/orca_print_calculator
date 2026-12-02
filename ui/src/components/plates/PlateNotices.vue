@@ -28,7 +28,7 @@ const notLoaded = computed(() => store.unreadable.filter((f) => store.unloaded.i
 const broken = computed(() => store.unreadable.filter((f) => !store.unloaded.includes(f)));
 const unreadable = computed(() => lead(t("host.unreadable", { files: filesText(broken.value) })));
 const waiting = computed(() => lead(t("host.notLoaded", { files: filesText(notLoaded.value) })));
-const off = computed(() => lead(t("spoolman.offlineAlert", { url: store.settings.spoolman.url })));
+const off = computed(() => lead(t("spoolman.offlineAlert")));
 const stale = computed(() => lead(t("plates.staleAlert")));
 const origin = computed(() => lead(store.pendingPlates ? t("plates.newSlice") : t("plates.fromFile", { file: fileName.value })));
 // A price that leaves something out. In one column the price is below the fold, so the page says it here; beside the plates

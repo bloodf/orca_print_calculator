@@ -220,7 +220,8 @@ describe("Extras and stock, Spoolman states", () => {
     tab(el, "Extras and stock").click();
     await tick();
     const off = el.querySelector("[data-stock-offline]")!;
-    expect(off.textContent).toContain("isn't responding at http://192.168.1.10:7912");
+    expect(off.textContent).toContain("Spoolman isn't responding, so filament stock can't be shown.");
+    expect(off.textContent).not.toContain("192.168.1.10"); // the address stays in Settings
     expect(el.textContent).not.toContain("Connect Spoolman to see");
     expect(off.querySelectorAll("button")).toHaveLength(3); // Retry, Settings, Close
     (off.querySelector('[aria-label="Close"]') as HTMLButtonElement).click();

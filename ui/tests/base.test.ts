@@ -163,7 +163,7 @@ describe("Popover (PrimeVue overlay behind the anchor/open API)", () => {
     document.body.appendChild(anchor);
     anchor.focus();
     const open = ref(true);
-    const Host = defineComponent({ render: () => h(Popover, { open: open.value, anchor, label: "Power", onClose: () => (open.value = false) }, () => h("input", { id: "first" })) });
+    const Host = defineComponent({ render: () => h(Popover, { open: open.value, anchor, label: "Power", onClose: () => (open.value = false) }, () => [h("button", { type: "button", id: "hint" }, "i"), h("input", { id: "first" })]) }); // a label's info button comes first
     mount(() => h(Host));
     await settle();
     expect(document.activeElement?.id).toBe("first");

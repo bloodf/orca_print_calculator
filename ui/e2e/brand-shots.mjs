@@ -30,9 +30,9 @@ const TRIM = `let foot = document.elementFromPoint(innerWidth / 2, innerHeight -
 
 // height / width of the empty square in the generated images (measured from their pixels): landscape, square, social
 const SLOT = { land: 686 / 712, square: 490 / 494, social: 661 / 666 };
-// English only: the listing and README.md are English (README.pt-BR.md keeps its earlier captures)
-const BOTH = [["dark", "en"]];
-const ALL = [...BOTH, ["light", "en"]];
+// The listing is English; the README pictures are made in English and Brazilian Portuguese (README.pt-BR.md)
+const BOTH = [["dark", "en"], ["dark", "pt-BR"]];
+const ALL = [...BOTH, ["light", "en"], ["light", "pt-BR"]];
 const SHOTS = [
   // slot captures: a narrow window, so the text stays readable inside the square (under 560 px the tab row is cut, under 640 the names)
   { n: "slot-overview", q: "state=ok", ready: PRICE, w: 640, slot: "land", sets: ALL, steps: [click(".card .chip")] },

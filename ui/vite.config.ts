@@ -25,7 +25,9 @@ export default defineConfig({
   // The shared components are imported through their index, which also names the ones this page never uses: their styles are
   // side effects, so without this every shared component's CSS (and the spool images) would ship. Unused ones are dropped.
   build: { target: "safari14", rollupOptions: { treeshake: { moduleSideEffects: (id) => !/\/ui-foundation\/src\/components\/[^/?]+\.vue$/.test(id) } } },
-  test: { environment: "jsdom", include: ["tests/**/*.test.ts"], setupFiles: ["tests/setup.ts"], coverage: {
+  // The page tests boot the whole app in jsdom (~2-3 s each on an idle machine). Under heavy load the 5 s default timed them out, and
+  // a timed-out test keeps running in the background: its setLanguage() then landed in the next test ("expected 'es' to be 'de'").
+  test: { environment: "jsdom", include: ["tests/**/*.test.ts"], setupFiles: ["tests/setup.ts"], testTimeout: 30_000, hookTimeout: 30_000, coverage: {
       // The whole app layer, not just the engine. Excluded: the dev harness, pure data (the es/de/zh-CN/pl string tables, types), the entry file.
       include: ["src/**/*.ts", "src/**/*.vue"],
       exclude: ["src/mock/**", "src/i18n/{es,de,zh-CN,pl}.ts", "src/state/types.ts", "src/main.ts", "src/env.d.ts"],

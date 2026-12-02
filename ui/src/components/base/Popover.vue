@@ -19,7 +19,8 @@ function show(): void {
   pop.value.show({ currentTarget: anchor } as unknown as Event, anchor);
 }
 function onShow(): void {
-  void nextTick(() => body.value?.querySelector<HTMLElement>("input, select, textarea, button, [tabindex]")?.focus());
+  // A field first: a label's info button comes before its input, and focusing it opened its tooltip over the field.
+  void nextTick(() => (body.value?.querySelector<HTMLElement>("input, select, textarea") ?? body.value?.querySelector<HTMLElement>("button, [tabindex]"))?.focus());
 }
 function onHide(): void {
   if (!live) return;

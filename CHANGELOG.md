@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- The "Spoolman isn't responding" notices (Calculator and Extras and stock) no longer show the server address; it stays in Settings.
+- Opening the printer's power popover puts the cursor in the power field; before, focus landed on the info icon and its tooltip covered the field.
+- The spool picker fits its popover whole: the note under the typed price was cut at the bottom edge.
+- A view title that gets focus when its tab opens (Calculator, Quotes) no longer shows a focus ring as if it were selected.
+- In Brazilian Portuguese at a 1280 px window the project and printer names in the app bar are no longer cut short: the Refresh button shows only its icon there.
+- Page tests no longer time out on a busy machine and then leak their language into the next test.
+
+### Changed
+- Shared Orca UI foundation 5.16.0: narrow banners keep their buttons off the title, secondary buttons have an edge in the light theme, the narrow Settings list reads as a menu. The page size limit is 1,340,000 bytes (the foundation's default texts now come in every language).
+- README pictures and the Orca Cloud listing images re-rendered from the current page; the Portuguese README pictures are made again too.
+- @vitejs/plugin-vue 6.1.1 for the build (its pnpm minimum-release-age exemption moves from 6.1.0 to 6.1.1).
+
 ## [0.11.6] - 2026-12-02
 
 ### Changed

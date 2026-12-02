@@ -30,18 +30,20 @@ LAND, SQUARE, SOCIAL, TILE = (1600, 900), (900, 900), (1280, 640), (512, 512)
 def jobs():
     """(source file, screenshot or None, export path, export size)"""
     out = [("workshop-tile", None, "assets/orca-cloud/%s-tile.png" % ID, TILE)]
-    for lang, main in (("en", "workshop-cover-en"),):  # English only; README.pt-BR.md keeps its earlier exports
-        out.append((main, "slot-overview-dark-" + lang, "assets/orca-cloud/%s-main-%s.png" % (ID, lang), LAND))
-        out.append(("workshop-main-square-" + lang, "slot-price-square-dark-" + lang, "assets/orca-cloud/%s-main-square-%s.png" % (ID, lang), SQUARE))
+    # The listing (main, square, social) is English only; the feature and hero pictures are also in README.pt-BR.md
+    for lang in ("en", "pt-BR"):
+        if lang == "en":
+            out.append(("workshop-cover-en", "slot-overview-dark-en", "assets/orca-cloud/%s-main-en.png" % ID, LAND))
+            out.append(("workshop-main-square-en", "slot-price-square-dark-en", "assets/orca-cloud/%s-main-square-en.png" % ID, SQUARE))
+            out.append(("workshop-social-preview-en", "slot-overview-social-dark-en", "assets/social/%s-social-preview-en.png" % ID, SOCIAL))
         for feature, shot in (("01-filament", "filament"), ("02-costs", "costs"), ("03-price", "price"), ("04-quotes", "quotes")):
             out.append(("workshop-feature-%s-%s" % (feature, lang), "slot-%s-dark-%s" % (shot, lang), "assets/orca-cloud/%s-feature-%s-%s.png" % (ID, feature, lang), LAND))
         for theme in ("dark", "light"):
             out.append(("workshop-hero-%s-%s" % (theme, lang), "slot-overview-%s-%s" % (theme, lang), "assets/readme/%s-hero-%s-%s.png" % (ID, theme, lang), LAND))
-        out.append(("workshop-social-preview-" + lang, "slot-overview-social-dark-" + lang, "assets/social/%s-social-preview-%s.png" % (ID, lang), SOCIAL))
     return out
 
 
-SCREENSHOTS = ["%s-%s-%s" % (view, theme, lang) for view in ("calculator", "quotes") for theme in ("dark", "light") for lang in ("en",)]
+SCREENSHOTS = ["%s-%s-%s" % (view, theme, lang) for view in ("calculator", "quotes") for theme in ("dark", "light") for lang in ("en", "pt-BR")]
 
 
 def find_square(im):
