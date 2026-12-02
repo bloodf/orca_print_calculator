@@ -73,10 +73,10 @@ const NAMES = ["app.name", "app.short", "lang.en", "lang.pt", "lang.es", "lang.d
 const SECONDS = ["spoolman.everyOption"];
 const SAME_AS_ENGLISH: Record<(typeof ADDED)[number], string[]> = {
   es: [...NAMES, ...SECONDS, "summary.labor", "field.margin", "extras.add", "line.extras", "quotes.col.total", "sheet.subtotal", "sheet.total", "setup.timeDone", "common.labelValue", "settings.group.general"],
-  de: [...NAMES, ...SECONDS, "spoolman.offline", "match.source.name", "summary.labor", "field.extraName", "extras.add", "line.filament", "line.extras", "bar.details", "field.name",
+  de: [...NAMES, ...SECONDS, "spoolman.offline", "summary.labor", "field.extraName", "extras.add", "line.filament", "line.extras", "bar.details", "field.name",
     "sheet.logo", "sheet.website", "stock.col.name", "about.version", "common.labelValue", "help.filament.title"],
   "zh-CN": NAMES,
-  pl: [...NAMES, ...SECONDS, "spoolman.offline", "match.source.name", "match.price.filament", "summary.labor", "line.filament", "stock.col.name", "help.filament.title",
+  pl: [...NAMES, ...SECONDS, "spoolman.offline", "match.price.filament", "summary.labor", "line.filament", "stock.col.name", "help.filament.title",
     "sheet.logo", "common.labelValue", "summary.filament.kinds_one"],
 };
 
@@ -247,4 +247,14 @@ describe("key usage", () => {
     });
     expect(unused).toEqual([]);
   });
+});
+
+// Owner rule (2026-12-02): no Spoolman ids ("#57") in anything the user reads.
+test("no message in any language shows a Spoolman id", async () => {
+  for (const f of ["messages", "de", "es", "pl", "zh-CN"]) {
+    const mod = await import(`../src/i18n/${f}.ts`);
+    const texts = Object.values(mod).filter((v) => v && typeof v === "object").flatMap((table) => Object.values(table as object)).flat();
+    expect(texts.filter((v) => /#\{id\}/.test(String(v))), f).toEqual([]);
+    expect(texts.length, f).toBeGreaterThan(100);
+  }
 });

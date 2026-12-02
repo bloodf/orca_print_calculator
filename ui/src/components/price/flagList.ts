@@ -74,7 +74,7 @@ export function buildFlags(d: Derived, f: FlagFmt, opts: { invalid?: boolean; cu
     }
   }
   for (const s of opts.short ?? []) {
-    const filament = s.spoolId === undefined ? s.name : `${s.name}, ${t("match.price.spool", { id: s.spoolId })}`;
+    const filament = s.spoolId === undefined ? s.name : `${s.name} (${t("match.price.spool")})`;
     const text = t("flag.filamentShort", { filament, have: grams(s.haveG, intlLocale()), need: grams(s.needG, intlLocale()) });
     info.push({ id: s.spoolId === undefined ? `filamentShort-${s.filamentId}` : `spoolShort-${s.spoolId}`, tone: "info", text });
   }

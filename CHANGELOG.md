@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- No Spoolman ids anywhere you read them. The spool picker shows a spool by brand, name, what is left and its price ("Overture PETG Blue · PETG · 41 g left · R$124.00/kg"), not "spool #9"; "Priced by" reads "Spoolman spool" or "Spoolman filament"; a picked spool that Spoolman no longer has is "The picked spool is archived or deleted in Spoolman"; the stock note names the filament by maker and name (else its material) and says "(picked spool)". The match source is "Filament match". Searching the picker by "#9" no longer works; search by brand, name or material. Every language.
+- ui-foundation 5.17.2. README and Orca Cloud screenshots re-rendered.
+
 ## [0.11.8] - 2026-12-02
 
 ### Fixed
