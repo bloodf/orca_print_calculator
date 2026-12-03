@@ -130,7 +130,7 @@ const hasDetails = computed(() => hero.value.kind === "price" || (result.value.o
 .xl-sentence { font-size: var(--oui-text-xl); font-weight: 650; line-height: 1.2; }
 .inc-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-weight: 600; color: var(--oui-warning); }
 .inc-act { margin-inline-start: auto; }
-.details { display: grid; margin-top: var(--oui-s4); min-width: 0; }
+.details { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: var(--oui-s4); min-width: 0; }
 .naming { margin-top: var(--oui-s3); padding-top: var(--oui-s3); border-top: 1px solid var(--oui-border); }
 .cur { font-weight: 650; border: 1px solid var(--oui-border); }
 </style>

@@ -4,35 +4,31 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
-import { delay, evaluate, openBrowser, waitFor } from "./cdp.mjs";
+import { delay, evaluate, openBrowser, problemsSince, waitFor } from "./cdp.mjs";
 
 const [, , html, hostmock, out] = process.argv;
 await mkdir(out, { recursive: true });
 const inject = await readFile(hostmock, "utf8");
 const b = await openBrowser();
 try {
-const { call, on } = b;
-const problems = [];
-on((m) => {
-  if (m.method === "Runtime.exceptionThrown") problems.push("exception: " + (m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text));
-  if (m.method === "Runtime.consoleAPICalled" && ["error", "warning"].includes(m.params.type)) problems.push("console." + m.params.type + ": " + m.params.args.map((a) => a.value ?? a.description).join(" ").slice(0, 300));
-  if (m.method === "Log.entryAdded" && ["error", "warning"].includes(m.params.entry.level)) problems.push("log." + m.params.entry.level + ": " + m.params.entry.text + " " + (m.params.entry.url ?? ""));
-});
+const { call, events } = b;
 await call("Page.enable"); await call("Runtime.enable"); await call("Log.enable");
 await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
 const results = [];
 const run = async (theme, lang, w, h, dpr, label) => {
   await call("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: dpr, mobile: false });
   const prev = await call("Page.addScriptToEvaluateOnNewDocument", { source: `try { localStorage.clear(); } catch {} new MutationObserver((_, o) => { if (document.documentElement) { document.documentElement.setAttribute("data-orca-theme", "${theme}"); o.disconnect(); } }).observe(document, { childList: true }); ${inject}\nwindow.__opcInstall("ok");` });
-  const before = problems.length;
+  const before = events.length;
   await call("Page.navigate", { url: pathToFileURL(html).href });
   const r = { label, theme, lang, w, dpr, steps: {} };
   await waitFor(call, "document.querySelector('[data-price-panel]')");
   await delay(400);
-  if (lang === "pt-BR") { // the language lives in Settings > Language; the same path a user takes
-    await evaluate(call, `document.querySelector('[role=tab][aria-label="Settings"]').click(); await new Promise(r => setTimeout(r, 300)); document.getElementById('settings-tab-language').click(); await new Promise(r => setTimeout(r, 300));`);
-    await evaluate(call, `const c = [...document.querySelectorAll('[role=combobox]')][0]; c.closest('.p-select').click(); await new Promise(r => setTimeout(r, 300)); const o = [...document.querySelectorAll('[role=option]')].find(x => x.textContent.includes('Português')); o.click(); await new Promise(r => setTimeout(r, 400));`);
-    await evaluate(call, `document.querySelector('[role=tab][aria-label="Calculadora"]').click(); await new Promise(r => setTimeout(r, 500));`);
+  if (lang === "pt-BR") { // the language is a select in Settings (one page since 0.5.0); the same path a user takes
+    await evaluate(call, `document.getElementById('oui-tab-settings').click(); await new Promise(r => setTimeout(r, 400));
+      const lab = [...document.querySelectorAll('label')].find(l => l.textContent.trim() === 'Language'); const sel = lab?.closest('.sf')?.querySelector('.p-select');
+      if (!sel) throw new Error('no language select'); sel.click(); await new Promise(r => setTimeout(r, 300));
+      [...document.querySelectorAll('[role=option]')].find(x => x.textContent.includes('Português')).click(); await new Promise(r => setTimeout(r, 400));
+      document.getElementById('oui-tab-calc').click(); await new Promise(r => setTimeout(r, 500));`);
   }
   // CSP is enforced: runtime code generation must be refused
   // (Runtime.evaluate skips the page CSP unless allowUnsafeEvalBlockedByCSP is false, so this probe sets it)
@@ -43,10 +39,9 @@ const run = async (theme, lang, w, h, dpr, label) => {
     return { dark: root.classList.contains('orca-dark'), lang: root.lang, bodyFont: getComputedStyle(document.body).fontSize, primaryBg: cs?.backgroundColor, primaryColor: cs?.color, radius: cs?.borderRadius, overflowX: root.scrollWidth > innerWidth, primeControls: document.querySelectorAll('.p-button, .p-inputtext, .p-select, .p-checkbox, .p-tab').length, legacy: document.querySelectorAll('.btn, .seg-opt, select, textarea').length };`);
   await call("Page.captureScreenshot", { format: "png" }).then((s) => writeFile(`${out}/${label}-calc.png`, Buffer.from(s.data, "base64")));
   // views through the real tabs
-  const tabNames = lang === "pt-BR" ? ["Orçamentos", "Extras e estoque", "Ajustes", "Calculadora"] : ["Quotes", "Extras and stock", "Settings", "Calculator"];
-  for (const n of tabNames) {
-    await evaluate(call, `document.querySelector('[role=tab][aria-label="${n}"]').click(); await new Promise(r => setTimeout(r, 400));`);
-    r.steps["tab:" + n] = await evaluate(call, `return { selected: document.querySelector('[role=tab][aria-label="${n}"]').getAttribute('aria-selected'), titleFocused: document.activeElement?.hasAttribute('data-view-title') || document.activeElement?.tagName === 'MAIN', overflowX: document.documentElement.scrollWidth > innerWidth };`);
+  for (const n of ["quotes", "stock", "settings", "calc"]) {
+    await evaluate(call, `document.getElementById('oui-tab-${n}').click(); await new Promise(r => setTimeout(r, 400));`);
+    r.steps["tab:" + n] = await evaluate(call, `return { selected: document.getElementById('oui-tab-${n}').getAttribute('aria-selected'), titleFocused: document.activeElement?.hasAttribute('data-view-title') || document.activeElement?.tagName === 'MAIN', overflowX: document.documentElement.scrollWidth > innerWidth };`);
   }
   // help dialog: opens modal, Esc closes, focus returns to the ? button
   r.steps.help = await evaluate(call, `const btn = document.querySelector('[data-testid=help-open]'); btn.focus(); btn.click(); await new Promise(r => setTimeout(r, 500));
@@ -56,13 +51,13 @@ const run = async (theme, lang, w, h, dpr, label) => {
   // channel select (PrimeVue Select) changes the channel
   r.steps.select = await evaluate(call, `const c = document.querySelector('#price .p-select, .p-select'); c.click(); await new Promise(r => setTimeout(r, 300)); const opts = [...document.querySelectorAll('[role=option]')]; const labels = opts.map(o => o.textContent.trim()); opts[opts.length - 1].click(); await new Promise(r => setTimeout(r, 400)); return { labels, now: document.querySelector('.p-select [role=combobox]').textContent.trim() };`);
   // save a quote through the real bridge and see the confirmation
-  r.steps.save = await evaluate(call, `document.getElementById('qa-save').click(); await new Promise(r => setTimeout(r, 900)); return { text: document.querySelector('.qa')?.textContent.replace(/\\s+/g, ' ').slice(0, 160), toast: !!document.querySelector('.toast-host .p-message') };`);
+  r.steps.save = await evaluate(call, `document.getElementById('qa-save').click(); await new Promise(r => setTimeout(r, 900)); return { text: document.querySelector('.qa')?.textContent.replace(/\\s+/g, ' ').slice(0, 160), toast: !!document.querySelector('.oui-toasts .oui-toast') };`);
   // extras menu (PrimeVue Menu) adds a custom row
   r.steps.extras = await evaluate(call, `const sec = document.querySelector('[data-section=extras] .sec-btn'); if (sec.getAttribute('aria-expanded') !== 'true') sec.click(); await new Promise(r => setTimeout(r, 400));
     document.querySelector('[aria-controls=extras-menu]').click(); await new Promise(r => setTimeout(r, 400)); const items = [...document.querySelectorAll('[role=menuitem] .mi')]; const n = items.length; items[items.length - 1].click(); await new Promise(r => setTimeout(r, 500));
     return { menuItems: n, rows: document.querySelectorAll('[data-extra-name]').length, focusOnName: document.activeElement?.hasAttribute('data-extra-name') };`);
   await call("Page.captureScreenshot", { format: "png" }).then((s) => writeFile(`${out}/${label}-after.png`, Buffer.from(s.data, "base64")));
-  r.problems = problems.slice(before);
+  r.problems = problemsSince(events, before).map((p) => p.kind + ": " + p.text);
   results.push(r);
   await call("Page.removeScriptToEvaluateOnNewDocument", { identifier: prev.identifier });
   console.log(label, JSON.stringify(r.steps.initial), "problems:", r.problems.length);

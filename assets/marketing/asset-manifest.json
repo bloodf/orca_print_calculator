@@ -357,8 +357,8 @@
       "operation": "screenshot scaled to cover the empty square at 885,102 712x686 of the source and clipped to its rounded corners; centre crop to the aspect of 1600x900; Lanczos resize from 1672x941",
       "width": 1600,
       "height": 900,
-      "bytes": 1286836,
-      "sha256": "4b3b67a519b97826dbea8e16db0066f690f87198f0dabaca9a4b7e8421af5fed",
+      "bytes": 1285262,
+      "sha256": "cf52d401fcc16dc9b433b6ac83c05e18455feee753c8a5ee28f499fde371b148",
       "date": "2026-12-02"
     },
     {
@@ -379,8 +379,8 @@
       "operation": "screenshot scaled to cover the empty square at 1029,90 666x661 of the source and clipped to its rounded corners; Lanczos resize from 1774x887",
       "width": 1280,
       "height": 640,
-      "bytes": 790265,
-      "sha256": "cb3c7a198ef184cc60c67e49d9002178bdda0c51b58a0181c85774a22dfe4904",
+      "bytes": 789600,
+      "sha256": "81876e7e956a3b1d64708b65ab532264324bdc84776b5d5b7d5c11cec3c153bb",
       "date": "2026-12-02"
     },
     {
@@ -390,8 +390,8 @@
       "operation": "screenshot scaled to cover the empty square at 884,101 713x686 of the source and clipped to its rounded corners; centre crop to the aspect of 1600x900; Lanczos resize from 1672x941",
       "width": 1600,
       "height": 900,
-      "bytes": 1260568,
-      "sha256": "d1145856b61ea6258c4a18c06b95f366d0e31708c750c760d84a588ea0d61203",
+      "bytes": 1259415,
+      "sha256": "39d5be3d5edaa55303225a2edb7f4417b7a6e3dedbb15661664e25976ad05742",
       "date": "2026-12-02"
     },
     {
@@ -434,8 +434,8 @@
       "operation": "screenshot scaled to cover the empty square at 884,102 713x684 of the source and clipped to its rounded corners; centre crop to the aspect of 1600x900; Lanczos resize from 1672x941",
       "width": 1600,
       "height": 900,
-      "bytes": 1252293,
-      "sha256": "dd23b8d7a610bd42263ed79be8fd41dfe455a1c41c299efc01e1168b29e3fead",
+      "bytes": 1251274,
+      "sha256": "aa1177a0cc2414944a4f88299ad24db1877a996a4d9af2aa936a1fb0f130c160",
       "date": "2026-12-02"
     },
     {
@@ -445,8 +445,8 @@
       "operation": "screenshot scaled to cover the empty square at 883,99 716x689 of the source and clipped to its rounded corners; centre crop to the aspect of 1600x900; Lanczos resize from 1672x941",
       "width": 1600,
       "height": 900,
-      "bytes": 1304181,
-      "sha256": "0652ab0a1796bf8e5acb07c4a9b94e4213080155ef2dbb365494eb83007d6d8d",
+      "bytes": 1303111,
+      "sha256": "c2a3b7c5e3edcb3b5f6960e668f41c86d5c583347f984c3daf68b86a7299bbf9",
       "date": "2026-12-02"
     },
     {
@@ -456,8 +456,8 @@
       "operation": "screenshot scaled to cover the empty square at 886,102 710x685 of the source and clipped to its rounded corners; centre crop to the aspect of 1600x900; Lanczos resize from 1672x941",
       "width": 1600,
       "height": 900,
-      "bytes": 1285932,
-      "sha256": "5cb3568838e1a155fc21b70dcf131479197bb1bca22f1dd5f51fbd9ad888fa66",
+      "bytes": 1285309,
+      "sha256": "654770d9323d862686fad89a41781be06e411736c81a470d5f686d80af655e96",
       "date": "2026-12-02"
     },
     {
@@ -500,8 +500,8 @@
       "operation": "screenshot scaled to cover the empty square at 884,101 713x686 of the source and clipped to its rounded corners; centre crop to the aspect of 1600x900; Lanczos resize from 1672x941",
       "width": 1600,
       "height": 900,
-      "bytes": 1272646,
-      "sha256": "24da912cc73f810d65c4f0d3dea3b8cf136b6d5b1ad539c8477fb92e6ca8b349",
+      "bytes": 1271883,
+      "sha256": "91b3c34cf63536e07aa99275d1ef9e1911d8286bec9c3a07e4b2a06a6ce1c49f",
       "date": "2026-12-02"
     },
     {
@@ -511,8 +511,8 @@
       "operation": "screenshot scaled to cover the empty square at 885,101 711x687 of the source and clipped to its rounded corners; centre crop to the aspect of 1600x900; Lanczos resize from 1672x941",
       "width": 1600,
       "height": 900,
-      "bytes": 1267080,
-      "sha256": "c3e0da50421734f27295fc1264a9f1c660e6e17bb654b446048a4f5236240f93",
+      "bytes": 1266251,
+      "sha256": "29f67d076aa84fd00b68d49e3f22b1502950690bfca02ba9ad0c2bf3e57f0a51",
       "date": "2026-12-02"
     },
     {
@@ -522,8 +522,8 @@
       "operation": "mock-host capture at device scale 2, saved as is",
       "width": 2880,
       "height": 1800,
-      "bytes": 467207,
-      "sha256": "3cf278410cd36ec454847054226c7160c18a3046b464f9b0a61cc82c5f1dde36",
+      "bytes": 459979,
+      "sha256": "ccdc268570b7e3dc5a1a67208cc375f538258ee41de921fac105c5ab037f25f4",
       "date": "2026-12-02"
     },
     {
@@ -533,8 +533,8 @@
       "operation": "mock-host capture at device scale 2, saved as is",
       "width": 2880,
       "height": 1800,
-      "bytes": 498222,
-      "sha256": "a2969a5591c8dad2b84724e6ba421341d8c01f7cd265403f2d1dfe49898d0fd3",
+      "bytes": 488666,
+      "sha256": "d5a9824e07afdd29efba99a6bfda4400c22310800f67ccec68b9c64a7f4c236f",
       "date": "2026-12-02"
     },
     {
@@ -544,8 +544,8 @@
       "operation": "mock-host capture at device scale 2, saved as is",
       "width": 2880,
       "height": 1800,
-      "bytes": 467140,
-      "sha256": "2d2bfcf3bb393307e707edfcb554c950afd408e72ef4008d442034c2e1e6367f",
+      "bytes": 461192,
+      "sha256": "0ee904f583a7d0d4b101cf855f37b68c02525688a34a59decbefe6b8bb8ba3b2",
       "date": "2026-12-02"
     },
     {
@@ -555,8 +555,8 @@
       "operation": "mock-host capture at device scale 2, saved as is",
       "width": 2880,
       "height": 1800,
-      "bytes": 498139,
-      "sha256": "15050a53b7df71a4c16f940003cc159a54921e9ef84c8cee8bb71a3e9f5b343b",
+      "bytes": 490439,
+      "sha256": "f3cbd4a4cd5138050ae43a93a5c521a1d3bc1cd09eead4244e9b78c1e5c44e94",
       "date": "2026-12-02"
     },
     {

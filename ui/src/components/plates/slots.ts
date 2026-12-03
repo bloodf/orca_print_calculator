@@ -21,7 +21,7 @@ export function chipLabel(m: SlotMatchView): string {
 }
 
 export const sourceText = (m: SlotMatchView): string =>
-  m.source === "name" ? (m.filamentId === null ? t("match.source.nameBare") : t("match.source.name", { id: m.filamentId })) : t(`match.source.${m.source}`);
+  t(m.source === "name" ? "match.source.nameBare" : `match.source.${m.source}`);
 /**
  * A warning only where something needs doing: no price at all, or a preset price standing in for a Spoolman that is set up and
  * not answering. A preset price with no Spoolman is a normal way to use the plugin.
@@ -29,13 +29,13 @@ export const sourceText = (m: SlotMatchView): string =>
 export const sourceTone = (m: SlotMatchView): "neutral" | "warn" | "bad" => (m.source === "none" ? "bad" : m.source === "preset" && spoolmanDown.value ? "warn" : "neutral");
 
 export const priceSourceText = (m: SlotMatchView): string =>
-  m.priceSource ? t(`match.price.${m.priceSource}`, { id: m.spoolId ?? "" }) : "";
+  m.priceSource ? t(`match.price.${m.priceSource}`) : "";
 
-/** What priced the slot, said plainly: "Spoolman spool #14", "Spoolman filament #3", "Orca preset", "typed". */
+/** What priced the slot, said plainly: "Spoolman spool", "Spoolman filament", "Orca preset", "typed". Never a Spoolman id. */
 export function pricedByText(m: SlotMatchView): string {
-  if (m.priceSource === "spool") return t("match.pricedBy.spool", { id: m.spoolId ?? "" });
-  const fil = t("match.pricedBy.filament", { id: m.filamentId ?? "" });
-  if (m.priceSource === "filament") return m.spoolPinned && m.spoolId !== null ? `${fil} (${t("match.price.spool", { id: m.spoolId })})` : fil;
+  if (m.priceSource === "spool") return t("match.pricedBy.spool");
+  const fil = t("match.pricedBy.filament");
+  if (m.priceSource === "filament") return m.spoolPinned && m.spoolId !== null ? `${fil} (${t("match.price.spool")})` : fil;
   return priceSourceText(m);
 }
 /** How the Spoolman row was found ("Spooler link", "Picked spool"), when Spoolman priced the slot. */

@@ -1,37 +1,24 @@
-// Minimal real-time Chrome DevTools client for the MOCK visual/behaviour checks. Chrome always runs with
-// --use-mock-keychain --password-store=basic, owns a throw-away profile, and is closed afterwards.
-import { spawn } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+// Helpers for the MOCK visual/behaviour checks. Chrome comes from ui-foundation's shared launcher (testing/chrome.mjs):
+// --use-mock-keychain --password-store=basic, at most 4 browsers on the machine, a throw-away profile removed on any exit.
+import { launch, workers } from "@orca-plugins/ui-foundation/testing/chrome.mjs";
 
-const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+export { launch, workers };
 export const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** One browser (the shared launcher: machine-wide cap, cleanup on any exit) with one page, for the single-page scripts. */
 export async function openBrowser() {
-  const profile = await mkdtemp(join(tmpdir(), "opc-cdp-"));
-  const proc = spawn(CHROME, ["--headless=new", '--disable-extensions', '--disable-component-extensions-with-background-pages', "--use-mock-keychain", "--password-store=basic", "--disable-gpu", "--hide-scrollbars", "--disable-background-networking", "--no-first-run", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
-  let stderr = "";
-  proc.stderr.on("data", (c) => { stderr += c; });
-  let port;
-  for (let i = 0; i < 200 && !port; i++) { try { port = (await readFile(join(profile, "DevToolsActivePort"), "utf8")).split("\n")[0]; } catch { await delay(25); } }
-  if (!port) throw new Error("Chrome did not start: " + stderr);
-  const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json();
-  const socket = new WebSocket(target.webSocketDebuggerUrl);
-  await new Promise((res, rej) => { socket.onopen = res; socket.onerror = rej; });
-  let id = 0; const pending = new Map(); const listeners = [];
-  socket.onmessage = ({ data }) => {
-    const m = JSON.parse(data);
-    if (m.id && pending.has(m.id)) { const p = pending.get(m.id); pending.delete(m.id); m.error ? p.reject(new Error(JSON.stringify(m.error))) : p.resolve(m.result); }
-    else for (const l of listeners) l(m);
-  };
-  const call = (method, params = {}) => new Promise((resolve, reject) => { const i = ++id; pending.set(i, { resolve, reject }); socket.send(JSON.stringify({ id: i, method, params })); });
-  const on = (fn) => listeners.push(fn);
-  const close = async () => { socket.close(); proc.kill("SIGTERM"); await new Promise((r) => (proc.exitCode !== null ? r() : proc.once("exit", r))); await rm(profile, { recursive: true, force: true }); };
-  // Headless Chrome reports no focus, and toasts only count down while the page has it (foundation 4.2.1).
-  await call("Emulation.setFocusEmulationEnabled", { enabled: true });
-  return { call, on, close, stderr: () => stderr };
+  const browser = await launch({ args: ["--hide-scrollbars"] });
+  try { return { ...(await browser.newPage()), close: browser.close, browser }; } catch (e) { await browser.close(); throw e; }
 }
+
+/** A page error, console error/warning or log error/warning as { kind, text }, else null. */
+export function problemOf(m) {
+  if (m.method === "Runtime.exceptionThrown") return { kind: "exception", text: m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text };
+  if (m.method === "Runtime.consoleAPICalled" && ["error", "warning"].includes(m.params.type)) return { kind: "console." + m.params.type, text: m.params.args.map((a) => a.value ?? a.description).join(" ").slice(0, 400) };
+  if (m.method === "Log.entryAdded" && ["error", "warning"].includes(m.params.entry.level)) return { kind: "log." + m.params.entry.level, text: m.params.entry.text + " " + (m.params.entry.url ?? "") };
+  return null;
+}
+export const problemsSince = (events, from) => events.slice(from).map(problemOf).filter(Boolean);
 
 /** Evaluate an async function body in the page; throws on exception. */
 export async function evaluate(call, body) {

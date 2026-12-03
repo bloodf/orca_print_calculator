@@ -27,19 +27,23 @@ function observe(): void {
   const el = document.querySelector("#price [data-price-hero]") ?? document.getElementById("price");
   if (el && io) io.observe(el);
 }
-// The price column fits the window from where it starts: under the banners before the page scrolls, under the app bar once
-// it sticks. Its body scrolls inside that, so the missing-items list and the actions are never cut off at the bottom edge.
+// The price column sticks under the app bar while the plates and costs scroll. Taller than the window, it sticks where its
+// bottom (the actions) meets the window's instead: it scrolls with the page until then. The page is the one scroller; the
+// column never scrolls inside itself (a scroll in a scroll).
 const grid = ref<HTMLElement | null>(null);
 let frame = 0;
 function fitPrice(): void {
   cancelAnimationFrame(frame);
-  frame = requestAnimationFrame(() => { const g = grid.value; if (g) g.style.setProperty("--price-top", `${Math.max(64, Math.round(g.getBoundingClientRect().top))}px`); });
+  frame = requestAnimationFrame(() => {
+    const g = grid.value, price = g?.querySelector<HTMLElement>(".right");
+    if (g && price) g.style.setProperty("--price-stick", `${Math.min(64, Math.round(window.innerHeight - price.offsetHeight - 12))}px`);
+  });
 }
 let ro: ResizeObserver | null = null;
 onMounted(() => {
-  window.addEventListener("scroll", fitPrice, { passive: true });
   window.addEventListener("resize", fitPrice);
   if (typeof ResizeObserver === "function") { ro = new ResizeObserver(fitPrice); ro.observe(document.body); }
+  watch(grid, (g) => { const price = g?.querySelector(".right"); if (price && ro) ro.observe(price); fitPrice(); }, { immediate: true, flush: "post" });
   fitPrice();
   if (typeof window.matchMedia === "function") {
     mq = window.matchMedia("(max-width: 931px)"); // the page container is 900 px wide here: one column below it
@@ -54,7 +58,7 @@ onMounted(() => {
 watch([loading, narrow], () => void nextTick(observe));
 onBeforeUnmount(() => {
   mq?.removeEventListener("change", onMq); io?.disconnect(); ro?.disconnect(); cancelAnimationFrame(frame);
-  window.removeEventListener("scroll", fitPrice); window.removeEventListener("resize", fitPrice);
+  window.removeEventListener("resize", fitPrice);
 });
 </script>
 
@@ -87,11 +91,11 @@ onBeforeUnmount(() => {
 .sk-price { min-height: 240px; display: grid; place-items: center; }
 @container oui-page (min-width: 900px) {
   .calc-grid { grid-template-columns: minmax(0, 1fr) minmax(380px, 440px); }
-  /* the price stays in view while the plates and costs scroll; when it is taller than the window its own body scrolls, so the
-     hero and the actions are never cut off */
+  /* the price stays in view while the plates and costs scroll; taller than the window it scrolls with the page until its
+     actions show, then stays (--price-stick, set by fitPrice); it never scrolls inside itself */
   /* the price panel is beside the plates here and says itself what is missing: the page banner is for one column, where the price is below the fold */
   .calc :deep([data-incomplete-banner]) { display: none; }
-  .right { position: sticky; top: 64px; max-height: calc(100vh - var(--price-top, 64px) - 12px); display: flex; flex-direction: column; }
+  .right { position: sticky; top: var(--price-stick, 64px); }
 }
 @container oui-page (min-width: 1500px) {
   .calc-grid { grid-template-columns: minmax(0, 1fr) 460px; }

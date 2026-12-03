@@ -48,7 +48,7 @@ type StockView = Pick<SlotMatchView, "filamentId"> & Partial<Pick<SlotMatchView,
 export function filamentShortages(
   input: { plates: StockPlate[]; quantity: number; unitsPerSet?: number },
   matches: Readonly<Record<number, readonly StockView[]>>,
-  data: { filaments: readonly Pick<SpoolmanData["filaments"][number], "id" | "name">[]; spools: readonly { id?: number; filamentId: number; archived: boolean; remainingWeight?: number | null }[] },
+  data: { filaments: readonly (Pick<SpoolmanData["filaments"][number], "id" | "name"> & Partial<Pick<SpoolmanData["filaments"][number], "vendor" | "material">>)[]; spools: readonly { id?: number; filamentId: number; archived: boolean; remainingWeight?: number | null }[] },
 ): FilamentShort[] {
   const { runs } = planOf(input);
   const need = new Map<string, { filamentId: number; spoolId?: number; mg: number }>();
@@ -74,7 +74,8 @@ export function filamentShortages(
     const left = data.spools.filter((s) => (spoolId === undefined ? s.filamentId === id : s.id === spoolId) && !s.archived)
       .map((s) => (spoolId === undefined ? spare(s) : s.remainingWeight)).filter(known);
     const haveG = left.reduce((a, b) => a + b, 0);
-    const name = data.filaments.find((f) => f.id === id)?.name ?? `#${id}`;
+    const fil = data.filaments.find((f) => f.id === id);
+    const name = [fil?.vendor, fil?.name].filter(Boolean).join(" ") || fil?.material || "—";
     if (left.length && mg > Math.round(haveG * 1000)) out.push({ filamentId: id, name, needG: mg / 1000, haveG, ...(spoolId === undefined ? {} : { spoolId }) });
   }
   return out;

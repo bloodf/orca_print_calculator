@@ -131,12 +131,15 @@ describe("chips, rows and picker", () => {
     root.querySelector<HTMLButtonElement>(".mrow .actions button")!.click(); await settle();
     const opts = document.querySelectorAll<HTMLElement>(".p-listbox-option");
     expect(opts.length).toBeGreaterThan(3);
+    // Owner rule: no Spoolman ids ("#9", "spool 9") in what the picker shows.
+    for (const o of opts) expect(o.textContent ?? "").not.toMatch(/#\d|spool \d/i);
     const spool = Array.from(opts).find((o) => o.querySelector(".opt[data-spool='9']"))!;
     spool.click(); await settle();
     expect(store.settings.slotSpools).toEqual({ "Snapmaker U1 (0.4 nozzle)#1": { filamentId: 1, spoolId: 9, preset: "Generic PLA @U1" } });
     expect(store.settings.slotOverrides).toEqual({});
-    expect(root.querySelector(".mrow [data-priced-by]")?.textContent).toBe("Spoolman spool #9");
+    expect(root.querySelector(".mrow [data-priced-by]")?.textContent).toBe("Spoolman spool");
     expect(root.querySelector(".mrow")?.textContent).toContain("Picked spool");
+    expect(root.textContent ?? "").not.toMatch(/#\d/);
     const reset = root.querySelector<HTMLButtonElement>(".mrow .actions .icon-btn-sm")!;
     expect(reset).not.toBeNull();
     reset.click(); await flush();
@@ -159,7 +162,7 @@ describe("chips, rows and picker", () => {
     store.settings = { ...store.settings, slotSpools: { "Snapmaker U1 (0.4 nozzle)#2": { filamentId: 12, spoolId: 999 } } };
     await mount(PlateList);
     root.querySelector<HTMLButtonElement>(".chip")!.click(); await flush();
-    expect(root.querySelectorAll(".mrow")[1]?.textContent).toContain("Spool #999 is archived or deleted in Spoolman");
+    expect(root.querySelectorAll(".mrow")[1]?.textContent).toContain("The picked spool is archived or deleted in Spoolman");
     root.querySelector<HTMLButtonElement>(".mrow .actions button")!.click(); await settle();
     const bare = [...document.querySelectorAll<HTMLElement>(".p-listbox-option")].find((o) => o.textContent?.includes("Bare PLA"))!;
     bare.click(); await settle();

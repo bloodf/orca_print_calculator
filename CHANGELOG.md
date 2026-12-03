@@ -5,6 +5,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- Screenshot and page-check scripts use ui-foundation 5.18.0's shared headless Chrome launcher: one browser per run, pages as workers (`WORKERS`, default 2), at most 4 browsers on the machine. The plugin itself is unchanged.
+
+## [0.11.9] - 2026-12-02
+
+### Fixed
+- No Spoolman ids anywhere you read them. The spool picker shows a spool by brand, name, what is left and its price ("Overture PETG Blue · PETG · 41 g left · R$124.00/kg"), not "spool #9"; "Priced by" reads "Spoolman spool" or "Spoolman filament"; a picked spool that Spoolman no longer has is "The picked spool is archived or deleted in Spoolman"; the stock note names the filament by maker and name (else its material) and says "(picked spool)". The match source is "Filament match". Searching the picker by "#9" no longer works; search by brand, name or material. Every language.
+- ui-foundation 5.17.2. README and Orca Cloud screenshots re-rendered.
+
+## [0.11.8] - 2026-12-02
+
+### Fixed
+- One scroll per view: beside the plates, the Price panel no longer scrolls inside itself while the page scrolls too. It grows with its content, sticks under the app bar when it fits the window and, when it is taller, scrolls with the page until its actions show, then stays.
+- The batch table no longer widens the Price panel past a narrow window (200 % zoom).
+
+### Changed
+- Shared Orca UI foundation 5.17.1 (nested-scroll fixes, spool picker search without system autocorrect).
+- The page screenshot check (ui/e2e/shoot.mjs) fails on a scroller inside another scroller or inside a scrolling page, and covers 1280x720, 1900x1000, 420x800 and a 380x700 dock.
+- README pictures re-rendered from the current page.
+
+## [0.11.7] - 2026-12-02
+
 ### Fixed
 - The "Spoolman isn't responding" notices (Calculator and Extras and stock) no longer show the server address; it stays in Settings.
 - Opening the printer's power popover puts the cursor in the power field; before, focus landed on the info icon and its tooltip covered the field.
