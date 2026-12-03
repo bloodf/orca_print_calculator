@@ -2,7 +2,7 @@
 // usage: node e2e/shoot.mjs <index.html> <outDir> [filter]
 import { mkdir, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-import { delay, evaluate, openBrowser, waitFor } from "./cdp.mjs";
+import { delay, evaluate, launch, problemsSince, waitFor, workers } from "./cdp.mjs";
 
 const [, , html, out, filter = ""] = process.argv;
 await mkdir(out, { recursive: true });
@@ -41,25 +41,13 @@ const RUNS = [
   { n: "picker-spool", q: "state=ok", ready: "document.querySelector('.card .chip')", steps: [click(".card .chip"), click(".mrow .actions button")] },
 ];
 const SETS = [["light", "pt-BR", "w1280"], ["dark", "en", "w1280"], ["light", "en", "w720"], ["dark", "pt-BR", "w720"], ["light", "pt-BR", "z200"], ["dark", "en", "z200"], ["dark", "en", "t1280"], ["light", "en", "w1900"], ["dark", "en", "n420"], ["light", "en", "dock"]];
-const b = await openBrowser();
-try {
-const { call, on } = b;
-const problems = [];
-on((m) => {
-  if (m.method === "Runtime.exceptionThrown") problems.push({ kind: "exception", text: m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text });
-  if (m.method === "Runtime.consoleAPICalled" && ["error", "warning"].includes(m.params.type)) problems.push({ kind: "console." + m.params.type, text: m.params.args.map((a) => a.value ?? a.description).join(" ").slice(0, 400) });
-  if (m.method === "Log.entryAdded" && ["error", "warning"].includes(m.params.entry.level)) problems.push({ kind: "log." + m.params.entry.level, text: m.params.entry.text + " " + (m.params.entry.url ?? "") });
-});
-await call("Page.enable"); await call("Runtime.enable"); await call("Log.enable");
-await call("Page.addScriptToEvaluateOnNewDocument", { source: "try { localStorage.clear(); sessionStorage.clear(); } catch {}" }); // every run starts from the mock's own state
-await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }); // no half-finished animations in captures
+// One browser for the run; each worker (WORKERS, default 2) is a page of it with its own storage.
+const jobs = RUNS.flatMap((run) => SETS.map(([theme, lang, vp]) => ({ run, theme, lang, vp, id: `${run.n}__${theme}-${lang}-${vp}` }))).filter((j) => !filter || j.id.includes(filter));
 const results = [];
-for (const run of RUNS) for (const [theme, lang, vp] of SETS) {
-  const id = `${run.n}__${theme}-${lang}-${vp}`;
-  if (filter && !id.includes(filter)) continue;
+async function shoot({ call, events }, { run, theme, lang, vp, id }) {
   const [w, h, dpr] = VIEWPORTS[vp];
   await call("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: dpr, mobile: false });
-  const before = problems.length;
+  const before = events.length;
   await call("Page.navigate", { url: `${base}?${run.q}&theme=${theme}&lang=${lang}&bar=0` });
   let status = "ok", note = "";
   try {
@@ -73,14 +61,23 @@ for (const run of RUNS) for (const [theme, lang, vp] of SETS) {
     return { nested: ${NEST}, overflowX: root.scrollWidth > innerWidth, scrollWidth: root.scrollWidth, innerWidth, dark: root.classList.contains('orca-dark'), lang: root.lang,
       bodyFont: cs(document.body).fontSize, btnRadius: btn ? cs(btn).borderRadius : null, btnBg: btn ? cs(btn).backgroundColor : null, pv: document.querySelectorAll('[class*=p-]').length,
       clipped: [...document.querySelectorAll('header *, .p-tab, .p-button')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1); }).map(e => (e.className?.toString?.() ?? '').slice(0, 40)).slice(0, 5) };`);
+  const problems = problemsSince(events, before);
   const shot = await call("Page.captureScreenshot", { format: "png" });
   await writeFile(`${out}/${id}.png`, Buffer.from(shot.data, "base64"));
-  results.push({ id, status, note, ...m, problems: problems.slice(before) });
-  console.log(id, status, m.overflowX ? "OVERFLOW" : "", m.nested.length ? "NESTED " + m.nested.join(" | ") : "", m.clipped.length ? "CLIPPED " + m.clipped.join("|") : "", problems.length - before ? `problems=${problems.length - before}` : "", note);
+  results.push({ id, status, note, ...m, problems });
+  console.log(id, status, m.overflowX ? "OVERFLOW" : "", m.nested.length ? "NESTED " + m.nested.join(" | ") : "", m.clipped.length ? "CLIPPED " + m.clipped.join("|") : "", problems.length ? `problems=${problems.length}` : "", note);
 }
-await writeFile(`${out}/results.json`, JSON.stringify(results, null, 2));
-const nested = results.filter(r => r.nested.length);
-if (nested.length) { console.log(`scroll in a scroll in ${nested.length} shots`); process.exitCode = 1; }
-
-
-} finally { await b.close(); }
+const browser = await launch({ args: ["--hide-scrollbars"] });
+try {
+  await Promise.all(Array.from({ length: workers() }, async () => {
+    const page = await browser.newPage();
+    await page.call("Log.enable");
+    await page.init("try { localStorage.clear(); sessionStorage.clear(); } catch {}"); // every run starts from the mock's own state
+    await page.call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }); // no half-finished animations in captures
+    for (let job = jobs.shift(); job; job = jobs.shift()) await shoot(page, job);
+  }));
+  results.sort((x, y) => x.id.localeCompare(y.id));
+  await writeFile(`${out}/results.json`, JSON.stringify(results, null, 2));
+  const nested = results.filter(r => r.nested.length);
+  if (nested.length) { console.log(`scroll in a scroll in ${nested.length} shots`); process.exitCode = 1; }
+} finally { await browser.close(); }

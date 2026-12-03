@@ -4,27 +4,21 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
-import { delay, evaluate, openBrowser, waitFor } from "./cdp.mjs";
+import { delay, evaluate, openBrowser, problemsSince, waitFor } from "./cdp.mjs";
 
 const [, , html, hostmock, out] = process.argv;
 await mkdir(out, { recursive: true });
 const inject = await readFile(hostmock, "utf8");
 const b = await openBrowser();
 try {
-const { call, on } = b;
-const problems = [];
-on((m) => {
-  if (m.method === "Runtime.exceptionThrown") problems.push("exception: " + (m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text));
-  if (m.method === "Runtime.consoleAPICalled" && ["error", "warning"].includes(m.params.type)) problems.push("console." + m.params.type + ": " + m.params.args.map((a) => a.value ?? a.description).join(" ").slice(0, 300));
-  if (m.method === "Log.entryAdded" && ["error", "warning"].includes(m.params.entry.level)) problems.push("log." + m.params.entry.level + ": " + m.params.entry.text + " " + (m.params.entry.url ?? ""));
-});
+const { call, events } = b;
 await call("Page.enable"); await call("Runtime.enable"); await call("Log.enable");
 await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
 const results = [];
 const run = async (theme, lang, w, h, dpr, label) => {
   await call("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: dpr, mobile: false });
   const prev = await call("Page.addScriptToEvaluateOnNewDocument", { source: `try { localStorage.clear(); } catch {} new MutationObserver((_, o) => { if (document.documentElement) { document.documentElement.setAttribute("data-orca-theme", "${theme}"); o.disconnect(); } }).observe(document, { childList: true }); ${inject}\nwindow.__opcInstall("ok");` });
-  const before = problems.length;
+  const before = events.length;
   await call("Page.navigate", { url: pathToFileURL(html).href });
   const r = { label, theme, lang, w, dpr, steps: {} };
   await waitFor(call, "document.querySelector('[data-price-panel]')");
@@ -62,7 +56,7 @@ const run = async (theme, lang, w, h, dpr, label) => {
     document.querySelector('[aria-controls=extras-menu]').click(); await new Promise(r => setTimeout(r, 400)); const items = [...document.querySelectorAll('[role=menuitem] .mi')]; const n = items.length; items[items.length - 1].click(); await new Promise(r => setTimeout(r, 500));
     return { menuItems: n, rows: document.querySelectorAll('[data-extra-name]').length, focusOnName: document.activeElement?.hasAttribute('data-extra-name') };`);
   await call("Page.captureScreenshot", { format: "png" }).then((s) => writeFile(`${out}/${label}-after.png`, Buffer.from(s.data, "base64")));
-  r.problems = problems.slice(before);
+  r.problems = problemsSince(events, before).map((p) => p.kind + ": " + p.text);
   results.push(r);
   await call("Page.removeScriptToEvaluateOnNewDocument", { identifier: prev.identifier });
   console.log(label, JSON.stringify(r.steps.initial), "problems:", r.problems.length);

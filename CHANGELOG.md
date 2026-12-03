@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- Screenshot and page-check scripts use ui-foundation 5.18.0's shared headless Chrome launcher: one browser per run, pages as workers (`WORKERS`, default 2), at most 4 browsers on the machine. The plugin itself is unchanged.
+
 ## [0.11.9] - 2026-12-02
 
 ### Fixed
