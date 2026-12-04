@@ -54,10 +54,21 @@ class BadArgs(Exception):
     pass
 
 
+def _temp_base():
+    """The system temp folder from the environment alone. Not tempfile.gettempdir(): its first call in a process writes
+    a probe file in each candidate folder, OrcaSlicer's audit hook refuses writes before the permissions are granted,
+    and activation then failed with "No usable temporary directory found". Windows order is GetTempPath()'s."""
+    if os.name == "nt":
+        names, fallback = ("TMP", "TEMP", "USERPROFILE"), "C:\\Windows\\Temp"
+    else:
+        names, fallback = ("TMPDIR", "TMP", "TEMP", "TEMPDIR"), "/tmp"
+    return next((os.environ[n] for n in names if os.environ.get(n)), fallback)
+
+
 def temp_read_root():
     """Orca's temp model tree (spike §1). macOS verified from source and on disk; Linux and Windows UNVERIFIED:
-    wx GetTempDir() and tempfile.gettempdir() share TMPDIR/TEMP/TMP but their fallbacks differ."""
-    base = tempfile.gettempdir()
+    wx GetTempDir() reads the same variables, but its fallbacks may differ."""
+    base = _temp_base()
     if os.name != "nt":
         base = os.path.join(base, "orcaslicer_%d" % os.getuid())  # Windows: per_user_temp_id() is ""
     return os.path.join(base, "orcaslicer_model", "*")

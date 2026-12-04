@@ -120,9 +120,19 @@ class StorageAndLog(HostCase):
 
 class Paths(HostCase):
     def test_temp_root_windows_has_no_uid(self):
-        with mock.patch.object(self.host_mod.os, "name", "nt"), \
-                mock.patch.object(self.host_mod.tempfile, "gettempdir", return_value="/T"):
+        with mock.patch.object(self.host_mod.os, "name", "nt"), mock.patch.dict(os.environ, {"TMP": "/T"}):
             self.assertEqual(self.host_mod.temp_read_root(), os.path.join("/T", "orcaslicer_model", "*"))
+
+    def test_temp_base_from_environment_only(self):
+        clear = {n: "" for n in ("TMPDIR", "TMP", "TEMP", "TEMPDIR", "USERPROFILE")}
+        cases = [("posix", {"TMPDIR": "/a", "TMP": "/b"}, "/a"), ("posix", {"TEMP": "/c"}, "/c"), ("posix", {"TEMPDIR": "/d"}, "/d"),
+                 ("posix", {}, "/tmp"), ("nt", {"TMP": "X:\\t", "TEMP": "Y:\\t"}, "X:\\t"), ("nt", {"TEMP": "Y:\\t"}, "Y:\\t"),
+                 ("nt", {"USERPROFILE": "C:\\Users\\u"}, "C:\\Users\\u"), ("nt", {"TMPDIR": "/ignored"}, "C:\\Windows\\Temp")]
+        for name, env, want in cases:
+            with self.subTest(name=name, env=env), mock.patch.object(self.host_mod.os, "name", name), \
+                    mock.patch.dict(os.environ, {**clear, **env}), \
+                    mock.patch.object(self.host_mod.tempfile, "gettempdir", side_effect=AssertionError("probes the disk")):
+                self.assertEqual(self.host_mod._temp_base(), want)
 
     def test_null_byte_path_is_outside_tree(self):
         self.assertFalse(self.host_mod._in_temp_tree(os.path.join(self.tmp, "a\x00.gcode")))

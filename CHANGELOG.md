@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Fixed
+- A fresh install could fail with "Failed to activate": looking up the system temp folder made Python write a test file there before OrcaSlicer had granted the plugin's permissions. The temp folder is now read from the environment.
 - Settings and saved quotes edited in Windows Notepad (UTF-8 with a byte order mark) load again instead of being set aside as unreadable.
 - Quote sheet: the next quote number field takes numbers up to 999,999,999, the same limit the saved settings use. Past 999,999 the up arrow used to drop the number back to 999,999, and a typed larger number was refused.
 - A saved quote with a number below 1 (a hand edit) is kept on disk as unreadable instead of showing as "#00-1".
