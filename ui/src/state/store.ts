@@ -3,6 +3,7 @@
 import { computed, reactive, watch } from "vue";
 import { autoRefresh, cleanEvery, userBusy } from "../autorefresh";
 import { call, errorCode, on, ready, type HostEvent, type PlatesEvent } from "../bridge";
+import { filesText } from "../files";
 import { failText } from "../hostError";
 import { currentLocale, intlLocale, setLocale, t, type Lang, type Locale } from "../i18n";
 import { defaultSettings, keepPlateControls, mergeSettings, newDraft, resetNames, shiftPlateControls } from "./defaults";
@@ -85,7 +86,9 @@ export async function flushSettings(quiet = false, retried = false): Promise<voi
   if (store.unloaded.includes("settings")) await recoverState();
   if (store.unreadable.includes("settings")) return;
   try {
-    await call("save_settings", { settings: store.settings });
+    const sent = JSON.parse(JSON.stringify(store.settings)) as Settings;
+    await call("save_settings", { settings: sent, base: seen.settings });
+    seen.settings = sent;
     if (!quiet) {
       store.saveStatus = "saved";
       clearTimeout(savedTimer);
@@ -234,8 +237,17 @@ export async function checkRequirements(): Promise<void> {
 /** A save refused with this code is retried once after the files are read again (get_state): the host refuses to
  * write over a file it has not read, e.g. one it could not read before its storage folder was available. */
 export const RECOVER_CODES = ["unreadable"];
+/** Each file as this page last took it from the host (a get_state it applied, or its own save): sent with every save
+ * as the merge base, so the host keeps what other windows saved meanwhile and only this page's own changes win. */
+export const seen: { settings: unknown; quotes: unknown } = { settings: null, quotes: null };
 const namesOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 const unreadableOf = (s: HostState): string[] => namesOf(s.unreadable);
+/** A damaged store file the host set aside: restored from its last good copy, or started from defaults. Never silent. */
+function noteDamaged(s: HostState): void {
+  const restored = namesOf(s.restored), reset = namesOf(s.reset);
+  if (restored.length) showToast({ title: t("host.restored", { files: filesText(restored) }), tone: "warn" });
+  if (reset.length) showToast({ title: t("host.reset", { files: filesText(reset) }), tone: "warn" });
+}
 
 /** Read again the files the host could not read yet (its storage folder was not available when the page loaded),
  * without touching the working quote or the plates. `all`: after a refused save, every file. Returns true when
@@ -251,6 +263,7 @@ export async function recoverState(all = false): Promise<boolean> {
     console.error("get_state", errorCode(e));
     return false;
   }
+  noteDamaged(s);
   const still = unreadableOf(s);
   if (wanted.includes("settings") && !still.includes("settings")) {
     const { settings, reset } = settingsFrom(s);
@@ -258,13 +271,14 @@ export async function recoverState(all = false): Promise<boolean> {
       // the file wins over what the page showed meanwhile (built-ins, maybe edited): say so when that changes anything
       if (JSON.stringify(settings) !== JSON.stringify(store.settings)) showToast({ title: t("host.settingsLoaded") });
       store.settings = settings;
+      seen.settings = s.settings;
       store.settingsReset = reset;
       setLocale(store.settings.language, store.host.appLanguage);
     } else still.push("settings");
   }
   if (wanted.includes("quotes") && !still.includes("quotes")) {
     const parsed = quotesFrom(s);
-    if (parsed) { store.quotes = parsed.quotes; store.quarantined = parsed.bad; store.skippedQuotes = parsed.bad.length; }
+    if (parsed) { store.quotes = parsed.quotes; store.quarantined = parsed.bad; store.skippedQuotes = parsed.bad.length; seen.quotes = s.quotes; }
     else still.push("quotes");
   }
   store.unreadable = still;
@@ -299,6 +313,7 @@ function quotesFrom(s: HostState): { quotes: SavedQuote[]; bad: unknown[] } | nu
 function applyState(s: HostState): void {
   store.host = s.host ?? EMPTY_HOST;
   setLocale(s.settings?.language, store.host.appLanguage);
+  noteDamaged(s);
   store.unreadable = unreadableOf(s);
   store.unloaded = namesOf(s.unloaded);
   // Anything we cannot make sense of is treated as an unreadable file for this session: built-ins on screen, nothing written.
@@ -317,6 +332,8 @@ function applyState(s: HostState): void {
   store.quotes = quotes;
   store.quarantined = bad;
   store.skippedQuotes = bad.length;
+  seen.settings = s.settings;
+  seen.quotes = s.quotes;
   store.spooler = s.spooler ?? null;
   store.spoolerLooked = s.spoolerLooked ?? [];
   store.plates = s.plates ?? [];

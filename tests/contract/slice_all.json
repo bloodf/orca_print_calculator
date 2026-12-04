@@ -19,6 +19,8 @@
      },
      "plates": [],
      "quotes": null,
+     "reset": [],
+     "restored": [],
      "settings": null,
      "spooler": null,
      "spoolerLooked": [
@@ -522,6 +524,8 @@
       }
      ],
      "quotes": null,
+     "reset": [],
+     "restored": [],
      "settings": null,
      "spooler": null,
      "spoolerLooked": [

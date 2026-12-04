@@ -19,6 +19,8 @@
      },
      "plates": [],
      "quotes": null,
+     "reset": [],
+     "restored": [],
      "settings": {
       "channels": [
        {

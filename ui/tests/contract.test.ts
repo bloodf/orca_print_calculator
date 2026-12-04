@@ -65,9 +65,9 @@ const SpoolmanData = obj({
   spools: list(obj({ id: num, filamentId: num, price: nul(num), initialWeight: nul(num), remainingWeight: opt(nul(num)), archived: bool, lastUsed: nul(iso), orcaPreset: opt(nul(str)) })),
 });
 // settings/quotes are written by the UI and handed back unchanged: object / array, contents owned by the UI.
-const HostState = obj({ host: HostInfo, plates: list(HostPlate), settings: nul(record(any)), quotes: nul(list(any)), spooler: SpoolerInfo, spoolerLooked: opt(list(str)), unreadable: opt(list(str)), unloaded: opt(list(str)) });
+const HostState = obj({ host: HostInfo, plates: list(HostPlate), settings: nul(record(any)), quotes: nul(list(any)), spooler: SpoolerInfo, spoolerLooked: opt(list(str)), unreadable: opt(list(str)), unloaded: opt(list(str)), restored: opt(list(str)), reset: opt(list(str)) });
 const DATA: Record<string, Check> = {
-  get_state: HostState, save_settings: obj({}), save_quotes: obj({}), spoolman_fetch: SpoolmanData,
+  get_state: HostState, save_settings: obj({}), save_quotes: obj({ quotes: opt(list(any)) }), spoolman_fetch: SpoolmanData,
   import_sliced: obj({ plates: list(HostPlate) }), export_file: obj({ path: str }),
 };
 const EVENTS: Record<string, Check> = {
@@ -201,7 +201,7 @@ describe("boot through get_state", () => {
     S.setLanguage("en");
     await vi.advanceTimersByTimeAsync(700);
     const save = r.sent.find((m) => m.cmd === "save_settings")!;
-    expect(Object.keys(save.args as Msg)).toEqual(["settings"]);
+    expect(Object.keys(save.args as Msg)).toEqual(["settings", "base"]);
     expect(load("saved_spooler")[2]!.out[0]).toMatchObject({ ok: true, data: {} });
     expect(S.store.saveStatus).toBe("saved");
   });
@@ -375,7 +375,7 @@ describe("import and export flows with real host answers", () => {
     const saving = saveQuote();
     await settle();
     const rec = await saving;
-    expect(r.sent.filter((m) => m.cmd === "save_quotes").map((m) => Object.keys(m.args as Msg))).toEqual([["quotes"]]);
+    expect(r.sent.filter((m) => m.cmd === "save_quotes").map((m) => Object.keys(m.args as Msg))).toEqual([["quotes", "base"]]);
     expect(rec).not.toBeNull();
     clearToasts();
     const p = exportQuote("csv", rec);

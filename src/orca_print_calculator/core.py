@@ -3,6 +3,7 @@
 Standard library only. Nothing here imports `orca`, so it runs under plain unittest.
 Layout facts come from docs/spike.md.
 """
+import contextlib
 import copy
 import io
 import json
@@ -21,6 +22,12 @@ import zipfile
 import zlib
 import http.client
 from pathlib import Path
+
+try:  # the store's sidecar lock: fcntl on macOS and Linux, msvcrt on Windows
+    import fcntl
+except ImportError:  # pragma: no cover - Windows
+    fcntl = None
+    import msvcrt
 
 HEAD_BYTES = 4096
 HEAD_CAP = 512 * 1024
@@ -43,6 +50,7 @@ EXPORT_NAME_MAX = 80
 
 SETTINGS_FILE = "settings.json"
 QUOTES_FILE = "quotes.json"
+BAK_SUFFIX = ".bak"  # the previous good copy of a store file, kept by every save
 EXPORT_DIR = "exports"
 EXPORT_EXTENSIONS = (".html", ".csv")
 
@@ -760,6 +768,121 @@ def load_json(path, default):
     except (ValueError, RecursionError):  # JSONDecodeError, UnicodeDecodeError, nesting bomb
         _set_aside(path)
         return copy.deepcopy(default)
+
+
+_MISSING = object()
+
+
+@contextlib.contextmanager
+def store_lock(path):
+    """Exclusive lock on `<path>.lock`, opened by path, held across a re-read and write so two OrcaSlicer windows
+    (two processes, one storage folder) take turns."""
+    fd = os.open(str(path) + ".lock", os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        if fcntl is not None:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+        else:  # pragma: no cover - Windows
+            while True:
+                try:
+                    msvcrt.locking(fd, msvcrt.LK_LOCK, 1)  # LK_LOCK gives up after ~10 s: try again
+                    break
+                except OSError:
+                    continue
+        yield
+    finally:
+        if fcntl is not None:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+        else:  # pragma: no cover - Windows
+            os.lseek(fd, 0, os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+        os.close(fd)
+
+
+def load_store(path, kind):
+    """(data, note) for a store file. data: the parsed `kind`, or None when absent. A damaged file (bad JSON or the
+    wrong type) is set aside as `<name>.corrupt-<stamp>` and never reset silently: the last good copy, `<name>.bak`,
+    is put back (note "restored"), else note "reset". CoreError when it can be neither read nor set aside."""
+    path = Path(path)
+    if not path.exists():
+        return None, None
+    data = load_json(path, None)
+    if isinstance(data, kind):
+        return data, None
+    if path.exists():  # a valid JSON value of the wrong type: load_json kept it (damaged ones it set aside)
+        _set_aside(path)
+    bak = path.with_name(path.name + BAK_SUFFIX)
+    try:
+        good = json.loads(bak.read_bytes().decode("utf-8-sig")) if bak.stat().st_size <= STORE_LOAD_CAP else None
+    except (OSError, ValueError, RecursionError):
+        good = None
+    if isinstance(good, kind):
+        _atomic_write(path, bak.read_bytes())
+        return good, "restored"
+    return None, "reset"
+
+
+def _key(item):
+    if isinstance(item, dict) and isinstance(item.get("id"), str):
+        return "id:" + item["id"]
+    return "raw:" + json.dumps(item, sort_keys=True)
+
+
+def merge_settings(base, mine, disk):
+    """Three-way merge: what this window changed since it last read (`base`) wins, everything else comes from disk.
+    Lists are one value. The next quote number never goes down."""
+    if not isinstance(disk, dict):
+        return mine
+    if not isinstance(base, dict):  # never read here: nothing to call a delete, keep what only the file has
+        base = {}
+    out = dict(disk)
+    for k in set(mine) | set(base):
+        if k not in mine:
+            if k in base and base[k] == disk.get(k):
+                out.pop(k, None)  # removed here, unchanged there
+        elif isinstance(mine[k], dict) and isinstance(base.get(k), dict) and isinstance(disk.get(k), dict):
+            out[k] = merge_settings(base[k], mine[k], disk[k])
+        elif mine[k] != base.get(k, _MISSING):
+            out[k] = mine[k]
+    sheets = [d.get("sheet") for d in (mine, disk)]
+    nos = [s["nextNo"] for s in sheets if isinstance(s, dict) and type(s.get("nextNo")) is int]
+    if nos and isinstance(out.get("sheet"), dict):
+        out["sheet"] = {**out["sheet"], "nextNo": max(nos)}
+    return out
+
+
+def merge_quotes(base, mine, disk):
+    """Three-way merge of saved quotes by id. This window's adds, edits and deletes since it last read (`base`) win;
+    quotes another window added or edited meanwhile are kept, and its deletes stay deleted. A quote new here whose
+    number another window already used gets the next free number."""
+    if not isinstance(disk, list):
+        return list(mine)
+    base_by = {_key(q): q for q in (base if isinstance(base, list) else [])}  # never read: no deletes
+    disk_by = {_key(q): q for q in disk}
+    out = []
+    for q in mine:
+        k = _key(q)
+        if k in base_by and q == base_by[k]:   # untouched here: the file has the latest (or it was deleted there)
+            if k in disk_by:
+                out.append(disk_by[k])
+        else:
+            out.append(q)
+    mine_keys = {_key(q) for q in mine}
+    out += [q for k, q in disk_by.items() if k not in mine_keys and k not in base_by]
+    used = {}
+    for q in out:
+        if isinstance(q, dict) and type(q.get("no")) is int:
+            used.setdefault(q["no"], []).append(q)
+    top = max(used, default=0)
+    fixed = []
+    for q in out:
+        k = _key(q)
+        clash = isinstance(q, dict) and type(q.get("no")) is int and len(used[q["no"]]) > 1
+        if clash and k not in base_by and k not in disk_by:  # new here, and the number is taken: renumber this one
+            used[q["no"]].remove(q)
+            top += 1
+            q = {**q, "no": top}
+        fixed.append(q)
+    return fixed
 
 
 def save_json(path, obj):

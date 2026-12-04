@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Fixed
+- Two OrcaSlicer windows no longer overwrite each other's work. Each save re-reads the file under a lock and merges: quotes and settings changed in the other window are kept, a quote deleted there stays deleted, and two quotes never keep the same number (the later one takes the next free number, shown at once).
+- A damaged settings or quotes file is no longer replaced silently by an empty one. Every save keeps the previous file as a `.bak`; a damaged file is kept aside and the last good copy is loaded, with a notice. Without a copy, the notice says it starts from defaults.
 - A fresh install could fail with "Failed to activate": looking up the system temp folder made Python write a test file there before OrcaSlicer had granted the plugin's permissions. The temp folder is now read from the environment.
 - Settings and saved quotes edited in Windows Notepad (UTF-8 with a byte order mark) load again instead of being set aside as unreadable.
 - Quote sheet: the next quote number field takes numbers up to 999,999,999, the same limit the saved settings use. Past 999,999 the up arrow used to drop the number back to 999,999, and a typed larger number was refused.

@@ -1,0 +1,156 @@
+"""Two OrcaSlicer windows (two processes, one storage folder) each hold their own copy of settings and quotes and
+save the whole document. A save re-reads the file under a sidecar lock and merges, so neither window loses the
+other's change, and two windows never keep the same quote number. A damaged store falls back to its .bak."""
+import json
+import logging
+import shutil
+import threading
+import unittest
+from pathlib import Path
+
+from fakes import install_orca, load_plugin
+
+SRC = Path(__file__).resolve().parents[1] / "src"
+
+
+def quote(qid, no, title=""):
+    return {"id": qid, "no": no, "title": title}
+
+
+class TwoWindows(unittest.TestCase):
+    def setUp(self):
+        self.orca = install_orca()
+        self.pkg = load_plugin(SRC)
+        self.h = self.pkg.host
+        self.store = Path(self.orca.storage_dir)
+        self.a, self.b = self.h.Host("t"), self.h.Host("t")
+
+    def tearDown(self):
+        logger = logging.getLogger("orca_print_calculator")
+        for hd in list(logger.handlers):
+            hd.close()
+            logger.removeHandler(hd)
+        shutil.rmtree(self.store.parents[2], ignore_errors=True)
+
+    def disk(self, name):
+        return json.loads((self.store / name).read_text("utf-8"))
+
+    def quotes(self, host, qs, base):
+        return self.h.cmd_save_quotes(host, {"quotes": qs, "base": base}, 1)
+
+    def settings(self, host, s, base):
+        return self.h.cmd_save_settings(host, {"settings": s, "base": base}, 1)
+
+    def load(self, *hosts):
+        return [self.h.cmd_get_state(x, {}, 1) for x in hosts]
+
+    def test_quotes_added_in_both_windows_are_both_kept_and_numbered_apart(self):
+        self.quotes(self.a, [quote("qa", 1)], [])
+        res = self.quotes(self.b, [quote("qb", 1)], [])
+        got = {q["id"]: q["no"] for q in self.disk("quotes.json")}
+        self.assertEqual(got, {"qa": 1, "qb": 2})
+        self.assertEqual({q["id"]: q["no"] for q in res["quotes"]}, got)  # the window shows the number it got
+
+    def test_delete_in_one_window_is_not_undone_by_the_other(self):
+        seen = self.quotes(self.a, [quote("q1", 1), quote("q2", 2)], [])["quotes"]
+        self.quotes(self.a, [quote("q1", 1)], seen)
+        self.quotes(self.b, [quote("q1", 1), quote("q2", 2), quote("q3", 3)], seen)
+        self.assertEqual([q["id"] for q in self.disk("quotes.json")], ["q1", "q3"])
+
+    def test_own_delete_is_kept_and_other_windows_edit_survives(self):
+        seen = self.quotes(self.a, [quote("q1", 1), quote("q2", 2)], [])["quotes"]
+        self.quotes(self.a, [quote("q1", 1, "edited"), quote("q2", 2)], seen)
+        self.quotes(self.b, [quote("q1", 1)], seen)   # b deletes q2, never touched q1
+        self.assertEqual(self.disk("quotes.json"), [quote("q1", 1, "edited")])
+
+    def test_settings_changes_from_both_windows_are_kept(self):
+        base = {"currency": "USD", "sheet": {"shopName": "", "nextNo": 1}}
+        self.settings(self.a, base, {})
+        self.settings(self.a, {"currency": "EUR", "sheet": {"shopName": "", "nextNo": 5}}, base)
+        self.settings(self.b, {"currency": "USD", "sheet": {"shopName": "Shop", "nextNo": 3}}, base)
+        self.assertEqual(self.disk("settings.json"), {"currency": "EUR", "sheet": {"shopName": "Shop", "nextNo": 5}})
+
+    def test_older_page_without_base_drops_nothing(self):
+        self.quotes(self.a, [quote("q1", 1)], [])
+        self.h.cmd_save_quotes(self.b, {"quotes": [quote("q2", 2)]}, 1)
+        self.assertEqual([q["id"] for q in self.disk("quotes.json")], ["q2", "q1"])
+
+    def test_concurrent_saves_lose_nothing(self):
+        hosts = [self.h.Host("t") for _ in range(4)]
+        self.load(*hosts)  # the fake storage() answers on the UI thread only: read it here first
+        errors, seen = [], [[] for _ in hosts]
+
+        def run(i, host):
+            try:
+                for n in range(10):
+                    mine = seen[i] + [quote("w%d-%d" % (i, n), 1)]
+                    seen[i] = self.quotes(host, mine, seen[i])["quotes"]
+            except Exception as exc:  # pragma: no cover - reported below
+                errors.append(exc)
+        threads = [threading.Thread(target=run, args=(i, x)) for i, x in enumerate(hosts)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertEqual(errors, [])
+        saved = self.disk("quotes.json")
+        self.assertEqual(len(saved), 40)
+        self.assertEqual(len({q["no"] for q in saved}), 40)
+
+    def test_damaged_store_comes_back_from_bak_and_says_so(self):
+        self.settings(self.a, {"currency": "USD"}, {})
+        self.settings(self.a, {"currency": "EUR"}, {"currency": "USD"})   # the USD version is now settings.json.bak
+        (self.store / "settings.json").write_text("{oops", "utf-8")
+        state = self.load(self.b)[0]
+        self.assertEqual(state["settings"], {"currency": "USD"})
+        self.assertEqual(state["restored"], ["settings"])
+        self.assertEqual(self.disk("settings.json"), {"currency": "USD"})
+        self.assertTrue(any(p.name.startswith("settings.json.corrupt-") for p in self.store.iterdir()))
+        self.assertEqual(self.load(self.b)[0]["restored"], [])   # said once
+
+    def test_damaged_store_without_bak_is_reported_not_silently_reset(self):
+        (self.store / "quotes.json").write_text("[oops", "utf-8")
+        state = self.load(self.a)[0]
+        self.assertIsNone(state["quotes"])
+        self.assertEqual(state["reset"], ["quotes"])
+        self.assertTrue(any(p.name.startswith("quotes.json.corrupt-") for p in self.store.iterdir()))
+
+    def test_save_over_a_damaged_file_keeps_it_aside(self):
+        (self.store / "quotes.json").write_text("[oops", "utf-8")
+        self.quotes(self.a, [quote("q1", 1)], [])
+        self.assertEqual(self.disk("quotes.json"), [quote("q1", 1)])
+        self.assertTrue(any(p.name.startswith("quotes.json.corrupt-") for p in self.store.iterdir()))
+
+    def test_wrong_type_store_is_set_aside(self):
+        (self.store / "settings.json").write_text("[1]", "utf-8")
+        state = self.load(self.a)[0]
+        self.assertIsNone(state["settings"])
+        self.assertEqual(state["reset"], ["settings"])
+
+
+class Merges(unittest.TestCase):
+    def setUp(self):
+        install_orca()
+        self.core = load_plugin(SRC).core
+
+    def test_settings_edges(self):
+        m = self.core.merge_settings
+        self.assertEqual(m({}, {"a": 1}, None), {"a": 1})                       # no file yet
+        self.assertEqual(m(None, {"a": 1}, {"a": 2, "b": 3}), {"a": 1, "b": 3})  # never read: this window wins its keys
+        self.assertEqual(m({"a": 1, "b": 2}, {"a": 1}, {"a": 1, "b": 2}), {"a": 1})            # removed here
+        self.assertEqual(m({"a": 1, "b": 2}, {"a": 1}, {"a": 1, "b": 9}), {"a": 1, "b": 9})    # changed there: kept
+        self.assertEqual(m({"a": 1}, {"a": 1}, {}), {})                                         # removed there
+        self.assertEqual(m({"l": [1]}, {"l": [1, 2]}, {"l": [3]}), {"l": [1, 2]})               # a list is one value
+        self.assertEqual(m({"sheet": 1}, {"sheet": {"nextNo": 4}}, {"sheet": {"nextNo": 9}}), {"sheet": {"nextNo": 9}})
+
+    def test_quotes_edges(self):
+        m = self.core.merge_quotes
+        self.assertEqual(m([], [quote("a", 1)], None), [quote("a", 1)])
+        junk = {"no": "x"}
+        self.assertEqual(m([junk], [junk], [junk, 5]), [junk, 5])               # rows without an id keep by content
+        self.assertEqual(m(None, [quote("a", 1)], [quote("a", 1), quote("b", 2)]), [quote("a", 1), quote("b", 2)])
+        self.assertEqual([q["no"] for q in m([], [quote("n1", 3), quote("n2", 3)], [quote("o", 3)])], [4, 5, 3])
+
+
+if __name__ == "__main__":
+    unittest.main()
