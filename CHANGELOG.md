@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.11.13] - 2026-12-04
+
 ### Fixed
 - First run: when OrcaSlicer's plugin data folder did not exist yet, settings and quotes were shown as unreadable and nothing could be saved. The folder is now created.
 - Imported sliced files: a filament with a length but 0 g (a preset with no density) is shown as unknown weight instead of free, and filaments the plate does not use are left out.
