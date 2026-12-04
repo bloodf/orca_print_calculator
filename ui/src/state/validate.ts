@@ -35,7 +35,7 @@ function isEngineInput(i: Rec): boolean {
 }
 
 export function isSavedQuote(q: unknown): q is SavedQuote {
-  if (!isRec(q) || !str(q.id) || !Number.isInteger(q.no) || !str(q.createdAt) || !str(q.updatedAt)) return false;
+  if (!isRec(q) || !str(q.id) || !Number.isInteger(q.no) || (q.no as number) < 1 || !str(q.createdAt) || !str(q.updatedAt)) return false;
   if (!str(q.title) || !str(q.customer) || !str(q.note) || !str(q.channelId)) return false;
   if (typeof q.currency !== "string" || !/^[A-Za-z]{3}$/.test(q.currency)) return false; // anything else makes Intl throw on every money cell
   if (!arr(q.plates) || !q.plates.every(isPlate)) return false;

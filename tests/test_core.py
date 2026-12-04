@@ -519,6 +519,12 @@ class Storage(unittest.TestCase):
         got["k"].append(1)
         self.assertEqual(default, {"k": []})
 
+    def test_utf8_bom_loads(self):  # Windows Notepad saves UTF-8 with a BOM
+        p = self.dir / core.SETTINGS_FILE
+        p.write_bytes(b"\xef\xbb\xbf" + '{"a": "é"}'.encode("utf-8"))
+        self.assertEqual(core.load_json(p, {}), {"a": "é"})
+        self.assertTrue(p.exists())
+
     def test_corrupt_is_set_aside(self):
         p = self.dir / core.QUOTES_FILE
         p.write_text("{oops", "utf-8")
