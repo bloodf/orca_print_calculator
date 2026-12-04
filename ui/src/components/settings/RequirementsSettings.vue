@@ -28,8 +28,10 @@ const spoolman = computed<Row>(() => {
   if (sp.state === "offline") return { status: "missing", label: t("req.notFound"), detail: spoolmanErrorMessage(sp.error ?? "unknown") };
   return checking();
 });
+// The host asks the plugin mesh: installed and turned off is said as such (no "get it" line), not loaded yet gets a hint.
 const spooler = computed<Row>(() => (busy.value ? checking()
-  : store.spooler ? { status: "found", label: t("req.connected") }
+  : store.spooler ? { status: "found", label: t("req.connected"), detail: store.spoolerState === "not_loaded" ? t("req.spooler.notLoaded") : undefined }
+  : store.spoolerState === "off" ? { status: "missing", label: t("req.notConnected"), detail: t("req.spooler.off") }
   : { status: "missing", label: t("req.notConnected"), absent: true, detail: t(store.spoolerLooked.length ? "req.spooler.notFound" : "req.spooler.noFolder") }));
 
 async function again(): Promise<void> {

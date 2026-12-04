@@ -21,7 +21,7 @@ declare global {
 /** Command table (import_sliced per docs/spike.md section 9). */
 export type Commands = {
   get_state: { args: Record<string, unknown>; data: HostState };
-  check_requirements: { args: Record<string, unknown>; data: { spooler: SpoolerInfo; spoolerLooked?: string[] } };
+  check_requirements: { args: Record<string, unknown>; data: { spooler: SpoolerInfo; spoolerLooked?: string[]; spoolerState?: string } };
   save_settings: { args: { settings: Settings; base?: unknown }; data: { settings?: unknown } };
   save_quotes: { args: { quotes: SavedQuote[]; base?: unknown }; data: { quotes?: unknown[] } }; // the list as saved, merged with other windows
   spoolman_fetch: { args: { url: string }; data: SpoolmanData };

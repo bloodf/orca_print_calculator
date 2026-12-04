@@ -45,6 +45,8 @@ export const store = reactive({
   quarantined: [] as unknown[],
   spooler: null as SpoolerInfo,
   spoolerLooked: [] as string[],
+  /** Spooler on the plugin mesh: running, stale, other_process, not_loaded, off, missing (absent from an older host). */
+  spoolerState: "" as string,
   spoolman: { state: "unset" as SpoolmanState, data: { currency: null, filaments: [], spools: [] } as SpoolmanData, error: null as string | null },
   draft: newDraft(defaultSettings(null, "Direct")),
   saveStatus: "idle" as "idle" | "saved" | "error",
@@ -237,6 +239,7 @@ export async function checkRequirements(): Promise<void> {
     const res = await call("check_requirements", {});
     store.spooler = res.spooler ?? null;
     store.spoolerLooked = res.spoolerLooked ?? [];
+    store.spoolerState = res.spoolerState ?? "";
   } catch (e) {
     console.error("check_requirements", e);
   }
@@ -361,6 +364,7 @@ function applyState(s: HostState): void {
   seen.quotes = JSON.parse(JSON.stringify(s.quotes ?? null));
   store.spooler = s.spooler ?? null;
   store.spoolerLooked = s.spoolerLooked ?? [];
+  store.spoolerState = s.spoolerState ?? "";
   store.plates = s.plates ?? [];
   store.draft = newDraft(store.settings);
   store.pendingPlates = null;
