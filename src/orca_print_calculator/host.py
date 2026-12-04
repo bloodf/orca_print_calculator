@@ -615,12 +615,17 @@ def cmd_import_sliced(host, args, rid):
         raise core.CoreError("no_slice_info")
     plates = []
     for info in infos:
-        used = [((f["id"] if f["id"] is not None else pos), f["used_g"], f["color"], f["type"])
-                for pos, f in enumerate(info["filaments"], start=1)]
+        # As for a live slice (core._slots): a row with no use is dropped; 0 g beside a positive length (a density-0
+        # preset) is unknown, never free.
+        rows = [f for f in info["filaments"] if (f["used_g"] or 0) > 0 or (f["used_m"] or 0) > 0]
+        used = [((f["id"] if f["id"] is not None else pos), f["used_g"] if (f["used_g"] or 0) > 0 else None, f["color"],
+                 f["type"]) for pos, f in enumerate(info["filaments"], start=1) if f in rows]
         slots = slots_from(fields, [(n, g, c) for n, g, c, _ in used])
         for row, (_, _, _, kind) in zip(slots, used):
             row["material"] = kind or row["material"]
-        plates.append(plate(info["index"], info["prediction"], slots, "file", name))
+        stated = [f["used_g"] for f in info["filaments"] if f["used_g"] is not None]
+        plates.append(plate(info["index"], info["prediction"], slots, "file", name,
+                            core.consumption_state(slots, None, stated)))
     log.info("imported %d plate(s)", len(plates))
     return {"plates": plates}
 

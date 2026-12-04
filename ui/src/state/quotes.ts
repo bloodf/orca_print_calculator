@@ -37,7 +37,7 @@ function persist(update: (cur: SavedQuote[]) => SavedQuote[]): Promise<boolean> 
       const saved = await call("save_quotes", { quotes: sent, base: seen.quotes });
       // The host merged this save with what other windows saved meanwhile (and renumbered a quote whose number was taken).
       seen.quotes = JSON.parse(JSON.stringify(Array.isArray(saved?.quotes) ? saved.quotes : sent)); // a copy: never edited with the list
-      if (Array.isArray(saved?.quotes)) { const p = parseQuotes(saved.quotes); store.quotes = p.quotes; store.quarantined = p.bad; }
+      if (Array.isArray(saved?.quotes)) { const p = parseQuotes(saved.quotes); store.quotes = p.quotes; store.quarantined = p.bad; store.skippedQuotes = p.bad.length; }
       return true;
     } catch (e) {
       // A timed-out write may still land on disk: keep the list as sent, so the next write cannot drop it, and Try again resends it.

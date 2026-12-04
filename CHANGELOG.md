@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- First run: when OrcaSlicer's plugin data folder did not exist yet, settings and quotes were shown as unreadable and nothing could be saved. The folder is now created.
+- Imported sliced files: a filament with a length but 0 g (a preset with no density) is shown as unknown weight instead of free, and filaments the plate does not use are left out.
+- Two windows: changing a setting while a save was still on its way could undo a setting another window had just changed.
+- Quote preview: after "Use current slice" on a saved quote in another currency, prices showed with the saved quote's currency symbol.
+- A typed price per kg on a slot pinned to a Spoolman spool without a price no longer forgets the spool, so its stock check and fill level stay.
+- The count of unreadable saved quotes is updated after each save.
+
 ## [0.11.12] - 2026-12-04
 
 ### Changed
