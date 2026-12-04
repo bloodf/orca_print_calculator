@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.11.10] - 2026-12-04
+
 ### Fixed
 - Money and number fields no longer fail on a number that mixes a typed space and a pasted no-break space as thousands marks (for example "1 234 567,89" in Polish), or a tab inside the number.
 - A deeply nested or odd Spooler `profiles.json` no longer stops the page from loading, and a filament key such as "²" no longer hides Spooler.
