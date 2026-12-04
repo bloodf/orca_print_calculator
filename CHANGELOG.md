@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.11.17] - 2026-12-04
+
 ### Fixed
 - A file that was in use by another window and then could not be read no longer leaves the page saying "loading in a moment" and asking OrcaSlicer every 3 seconds forever; it says the file can't be read.
 - If asking OrcaSlicer again for a file in use fails once, the page keeps asking instead of stopping.
