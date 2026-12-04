@@ -48,7 +48,11 @@ function splitLocale(s: string, locale: string): [string, string] | null {
     if (/^\d+$/.test(t)) return t;
     const g = t.match(/^[1-9]\d{0,2}(\D)\d{3}/)?.[1];
     if (!g || decimal === g || !isGroup(g)) return null;
-    return new RegExp(`^[1-9]\\d{0,2}(?:\\${g === " " ? "s" : g}\\d{3})+$`).test(t.replace(/[\u00a0\u202f]/g, g === " " ? " " : g)) ? t.split(g).join("") : null;
+    // Space, NBSP and NNBSP are one group mark (typed vs pasted); the digits come from the same normalized text the regex checked.
+    const sp = /[ \u00a0\u202f]/.test(g);
+    const norm = sp ? t.replace(/[\u00a0\u202f]/g, " ") : t;
+    const mark = sp ? " " : g;
+    return new RegExp(`^[1-9]\\d{0,2}(?:\\${mark}\\d{3})+$`).test(norm) ? norm.split(mark).join("") : null;
   };
   const at = s.indexOf(decimal);
   if (at !== -1) {
