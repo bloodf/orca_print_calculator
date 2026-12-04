@@ -4,6 +4,7 @@ other's change, and two windows never keep the same quote number. A damaged stor
 import errno
 import json
 import logging
+import os
 import shutil
 import threading
 import unittest
@@ -158,10 +159,29 @@ class TwoWindows(unittest.TestCase):
         self.quotes(self.a, [quote("q1", 1), quote("q2", 2), quote("q3", 3)], [quote("q1", 1), quote("q2", 2)])
         self.assertEqual(self.load(self.a)[0]["restored"], ["quotes"])
 
-    def test_folder_that_cannot_lock_still_saves(self):
-        with mock.patch.object(self.h.core.fcntl, "flock", side_effect=OSError(errno.ENOTSUP, "no locks")):
-            self.quotes(self.a, [quote("q1", 1)], [])
+    def test_folder_that_cannot_lock_refuses_the_save(self):  # never written unlocked: another window could lose data
+        self.quotes(self.a, [quote("q1", 1)], [])
+        core = self.h.core
+        with mock.patch.object(core.fcntl, "flock", side_effect=OSError(errno.ENOTSUP, "no locks")):
+            with self.assertRaises(core.CoreError) as cm:
+                self.quotes(self.a, [quote("q1", 1), quote("q2", 2)], [quote("q1", 1)])
+        self.assertEqual(cm.exception.code, "io")
         self.assertEqual(self.disk("quotes.json"), [quote("q1", 1)])
+
+    def test_lock_held_elsewhere_times_out_without_writing(self):
+        self.quotes(self.a, [quote("q1", 1)], [])
+        core = self.h.core
+        held = os.open(str(self.store / "quotes.json") + ".lock", os.O_RDWR)
+        self.addCleanup(os.close, held)
+        core.fcntl.flock(held, core.fcntl.LOCK_EX)   # another window holds the lock and never lets go
+        with mock.patch.object(core, "LOCK_WAIT", 0.3):
+            with self.assertRaises(core.CoreError) as cm:
+                self.quotes(self.a, [quote("q1", 1), quote("q2", 2)], [quote("q1", 1)])
+        self.assertEqual(cm.exception.code, "timeout")
+        self.assertEqual(self.disk("quotes.json"), [quote("q1", 1)])
+        core.fcntl.flock(held, core.fcntl.LOCK_UN)
+        self.quotes(self.a, [quote("q1", 1), quote("q2", 2)], [quote("q1", 1)])   # free again: saves
+        self.assertEqual(len(self.disk("quotes.json")), 2)
 
     def test_lock_errors_are_reported_as_store_errors(self):
         core = self.h.core
