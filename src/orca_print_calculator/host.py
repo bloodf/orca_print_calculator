@@ -346,7 +346,7 @@ class Host:
         if isinstance(data, str):
             try:
                 data = json.loads(data)
-            except ValueError:
+            except (ValueError, RecursionError):  # RecursionError: nesting bomb
                 return
         if not isinstance(data, dict):
             return
