@@ -165,7 +165,7 @@ class TwoWindows(unittest.TestCase):
         with mock.patch.object(core.fcntl, "flock", side_effect=OSError(errno.ENOTSUP, "no locks")):
             with self.assertRaises(core.CoreError) as cm:
                 self.quotes(self.a, [quote("q1", 1), quote("q2", 2)], [quote("q1", 1)])
-        self.assertEqual(cm.exception.code, "io")
+        self.assertEqual(cm.exception.code, "no_lock")
         self.assertEqual(self.disk("quotes.json"), [quote("q1", 1)])
 
     def test_lock_held_elsewhere_times_out_without_writing(self):
@@ -224,3 +224,50 @@ class Merges(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BusyOrUnlockable(unittest.TestCase):
+    """A store another window holds is busy, never unreadable: the page keeps what it shows and asks again. A folder
+    that cannot lock says so with its own code, so the page can tell the user what to do."""
+
+    def setUp(self):
+        self.orca = install_orca()
+        self.h = load_plugin(SRC).host
+        self.core = self.h.core
+        self.store = Path(self.orca.storage_dir)
+        self.host = self.h.Host("t")
+        self.h.cmd_save_quotes(self.host, {"quotes": [quote("q1", 1)], "base": []}, 1)
+
+    def tearDown(self):
+        logger = logging.getLogger("orca_print_calculator")
+        for hd in list(logger.handlers):
+            hd.close()
+            logger.removeHandler(hd)
+        shutil.rmtree(self.store.parents[2], ignore_errors=True)
+
+    def test_load_on_a_busy_lock_is_busy_not_unreadable_and_loads_once_free(self):
+        held = os.open(str(self.store / "quotes.json") + ".lock", os.O_RDWR)
+        self.addCleanup(os.close, held)
+        self.core.fcntl.flock(held, self.core.fcntl.LOCK_EX)
+        with mock.patch.object(self.core, "LOAD_WAIT", 0.2):
+            state = self.h.cmd_get_state(self.host, {}, 1)
+        self.assertEqual(state["busy"], ["quotes"])
+        self.assertIn("quotes", state["unloaded"])     # never saved over until read
+        self.assertIsNone(state["quotes"])
+        with self.assertRaises(self.core.CoreError):
+            self.h.cmd_save_quotes(self.host, {"quotes": [], "base": []}, 1)
+        self.core.fcntl.flock(held, self.core.fcntl.LOCK_UN)
+        state = self.h.cmd_get_state(self.host, {}, 1)
+        self.assertEqual((state["busy"], state["unloaded"], state["unreadable"]), ([], [], []))
+        self.assertEqual(state["quotes"], [quote("q1", 1)])
+
+    def test_load_waits_less_than_the_page_waits_for_get_state(self):
+        self.assertLess(2 * self.core.LOAD_WAIT, 10)   # two files, inside the page's 10 s get_state timeout
+
+    def test_folder_that_cannot_lock_has_its_own_code(self):
+        with mock.patch.object(self.core.fcntl, "flock", side_effect=OSError(errno.ENOTSUP, "no locks")):
+            with self.assertRaises(self.core.CoreError) as cm:
+                self.h.cmd_save_quotes(self.host, {"quotes": [], "base": []}, 1)
+            self.assertEqual(cm.exception.code, "no_lock")
+            state = self.h.cmd_get_state(self.h.Host("t"), {}, 1)
+        self.assertEqual(state["noLock"], ["settings", "quotes"])

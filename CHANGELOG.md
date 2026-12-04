@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- Saved settings or quotes held by another OrcaSlicer window while this one loads are no longer reported as "can't be read". The page says they are in use, keeps what it shows, loads them by itself a moment later, and saves nothing over them meanwhile.
+- On a drive that can't lock files, the page now says why nothing is saved and what to do: move OrcaSlicer's data folder to a local disk and restart OrcaSlicer. Before, it showed a generic disk error.
+
 ## [0.11.14] - 2026-12-04
 
 ### Fixed

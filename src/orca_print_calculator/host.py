@@ -214,6 +214,8 @@ class Host:
         self.unloaded = set()    # store files not read because storage was unavailable: never overwritten until read
         self.storage_warned = False
         self.notes = {"restored": [], "reset": []}  # store files restored from .bak or reset; told once
+        self.busy = set()        # store files another window held at the last load: unloaded, asked again
+        self.no_lock = set()     # store files on a folder that cannot lock: never written
 
     # -- UI thread
     def storage(self):
@@ -327,9 +329,16 @@ class Host:
             return None
         path = os.path.join(self.storage(), name)
         try:
-            with core.store_lock(path):   # not while another window saves (Windows refuses os.replace on an open file)
+            with core.store_lock(path, core.LOAD_WAIT):   # not while another window saves (Windows refuses os.replace on an open file)
                 data, note = core.load_store(path, kind)
         except core.CoreError as exc:
+            if exc.code == "timeout":   # another window holds it: busy, not unreadable; read again on the next ask
+                log.info("%s busy in another window: loading it later", name)
+                self.unloaded.add(name)
+                self.busy.add(name)
+                return None
+            if exc.code == "no_lock":
+                self.no_lock.add(name)
             log.warning("%s unreadable (%s): loading without it, saves refused", name, exc.code)
             self.unreadable.add(name)
             return None
@@ -338,6 +347,8 @@ class Host:
             self.notes[note].append(STORE_KEYS[name])
         self.unreadable.discard(name)
         self.unloaded.discard(name)
+        self.busy.discard(name)
+        self.no_lock.discard(name)
         return data
 
     def save(self, name, obj, base=None):
@@ -368,7 +379,9 @@ class Host:
         unloaded = [key for key, name in (("settings", core.SETTINGS_FILE), ("quotes", core.QUOTES_FILE))
                     if name in self.unloaded]  # no storage folder yet: the page reads them again before saving
         return {"host": self.host_info(), "plates": self.plate_list(), "settings": settings, "quotes": quotes,
-                **self.spooler_state(), "unreadable": unreadable, "unloaded": unloaded, **notes}
+                **self.spooler_state(), "unreadable": unreadable, "unloaded": unloaded, **notes,
+                "busy": [STORE_KEYS[n] for n in (core.SETTINGS_FILE, core.QUOTES_FILE) if n in self.busy],
+                "noLock": [STORE_KEYS[n] for n in (core.SETTINGS_FILE, core.QUOTES_FILE) if n in self.no_lock]}
 
     def on_message(self, page, data):
         self.page = page

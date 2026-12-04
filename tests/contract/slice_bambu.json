@@ -9,6 +9,7 @@
   "out": [
    {
     "data": {
+     "busy": [],
      "host": {
       "appLanguage": null,
       "pluginVersion": "0.0.0-dev",
@@ -17,6 +18,7 @@
       "printerVendor": "BBL",
       "projectName": "Desk organizer"
      },
+     "noLock": [],
      "plates": [],
      "quotes": null,
      "reset": [],

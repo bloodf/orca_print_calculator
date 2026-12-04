@@ -54,6 +54,7 @@ QUOTES_FILE = "quotes.json"
 STORE_LOCK_SUFFIX = ".lock"
 LOCK_WAIT = 10.0   # seconds a save waits for another window's lock before it fails with "timeout"
 LOCK_POLL = 0.05
+LOAD_WAIT = 2.0    # a load is shorter: get_state reads two files inside the page's 10 s answer time
 BAK_SUFFIX = ".bak"  # the previous good copy of a store file, kept by every save
 EXPORT_DIR = "exports"
 EXPORT_EXTENSIONS = (".html", ".csv")
@@ -778,10 +779,11 @@ _MISSING = object()
 
 
 @contextlib.contextmanager
-def store_lock(path):
+def store_lock(path, wait=None):
     """Exclusive lock on `<path>.lock`, opened by path, held across a read or a re-read and write so two OrcaSlicer
     windows (two processes, one storage folder) take turns. A folder that cannot lock at all (some network shares)
-    fails the save ("io"); one held by another window for LOCK_WAIT seconds fails it ("timeout"). Never unlocked."""
+    fails ("no_lock"); one held by another window for `wait` seconds (LOCK_WAIT) fails ("timeout"). Never unlocked."""
+    wait = LOCK_WAIT if wait is None else wait
     try:
         Path(path).parent.mkdir(parents=True, exist_ok=True)  # first run: the storage folder may not exist yet
         fd = os.open(str(path) + STORE_LOCK_SUFFIX, os.O_RDWR | os.O_CREAT, 0o600)
@@ -791,7 +793,7 @@ def store_lock(path):
         raise CoreError("io", str(exc)) from exc
     locked = False
     try:
-        _lock(fd)
+        _lock(fd, wait)
         locked = True
         yield
     finally:
@@ -804,10 +806,10 @@ def store_lock(path):
         os.close(fd)
 
 
-def _lock(fd):
+def _lock(fd, wait):
     """Take the lock or raise: a store file is never written unlocked, since another window could lose its save.
-    "timeout" after LOCK_WAIT seconds of another window holding it; "io" when the file system cannot lock."""
-    deadline = time.monotonic() + LOCK_WAIT
+    "timeout" after `wait` seconds of another window holding it; "no_lock" when the file system cannot lock."""
+    deadline = time.monotonic() + wait
     while True:
         try:
             if fcntl is not None:
@@ -817,7 +819,8 @@ def _lock(fd):
             return
         except OSError as exc:
             if exc.errno not in (errno.EWOULDBLOCK, errno.EAGAIN, errno.EACCES, errno.EDEADLK):
-                raise CoreError("io", "cannot lock %s: %s" % (STORE_LOCK_SUFFIX, exc)) from exc
+                code = "no_lock" if exc.errno in (errno.ENOTSUP, errno.EOPNOTSUPP, errno.ENOLCK) else "io"
+                raise CoreError(code, "cannot lock %s: %s" % (STORE_LOCK_SUFFIX, exc)) from exc
         if time.monotonic() >= deadline:
             raise CoreError("timeout", "another window holds the store lock")
         time.sleep(LOCK_POLL)
