@@ -51,6 +51,9 @@ EXPORT_NAME_MAX = 80
 
 SETTINGS_FILE = "settings.json"
 QUOTES_FILE = "quotes.json"
+STORE_LOCK_SUFFIX = ".lock"
+LOCK_WAIT = 10.0   # seconds a save waits for another window's lock before it fails with "timeout"
+LOCK_POLL = 0.05
 BAK_SUFFIX = ".bak"  # the previous good copy of a store file, kept by every save
 EXPORT_DIR = "exports"
 EXPORT_EXTENSIONS = (".html", ".csv")
@@ -778,17 +781,18 @@ _MISSING = object()
 def store_lock(path):
     """Exclusive lock on `<path>.lock`, opened by path, held across a read or a re-read and write so two OrcaSlicer
     windows (two processes, one storage folder) take turns. A folder that cannot lock at all (some network shares)
-    runs unlocked rather than refusing every save."""
+    fails the save ("io"); one held by another window for LOCK_WAIT seconds fails it ("timeout"). Never unlocked."""
     try:
         Path(path).parent.mkdir(parents=True, exist_ok=True)  # first run: the storage folder may not exist yet
-        fd = os.open(str(path) + ".lock", os.O_RDWR | os.O_CREAT, 0o600)
+        fd = os.open(str(path) + STORE_LOCK_SUFFIX, os.O_RDWR | os.O_CREAT, 0o600)
     except PermissionError as exc:
         raise CoreError("denied", str(exc)) from exc
     except OSError as exc:
         raise CoreError("io", str(exc)) from exc
     locked = False
     try:
-        locked = _lock(fd)
+        _lock(fd)
+        locked = True
         yield
     finally:
         if locked:
@@ -801,22 +805,22 @@ def store_lock(path):
 
 
 def _lock(fd):
-    """True once locked; False when the file system cannot lock (logged by the caller's absence of a lock)."""
-    if fcntl is not None:
+    """Take the lock or raise: a store file is never written unlocked, since another window could lose its save.
+    "timeout" after LOCK_WAIT seconds of another window holding it; "io" when the file system cannot lock."""
+    deadline = time.monotonic() + LOCK_WAIT
+    while True:
         try:
-            fcntl.flock(fd, fcntl.LOCK_EX)
-            return True
+            if fcntl is not None:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            else:  # pragma: no cover - Windows
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)  # byte 0
+            return
         except OSError as exc:
-            if exc.errno in (errno.ENOTSUP, errno.ENOLCK, errno.EOPNOTSUPP):
-                return False
-            raise CoreError("io", str(exc)) from exc
-    while True:  # pragma: no cover - Windows
-        try:
-            msvcrt.locking(fd, msvcrt.LK_LOCK, 1)  # byte 0; LK_LOCK gives up after ~10 s with EDEADLOCK: wait again
-            return True
-        except OSError as exc:
-            if exc.errno not in (errno.EDEADLK, errno.EACCES):
-                return False
+            if exc.errno not in (errno.EWOULDBLOCK, errno.EAGAIN, errno.EACCES, errno.EDEADLK):
+                raise CoreError("io", "cannot lock %s: %s" % (STORE_LOCK_SUFFIX, exc)) from exc
+        if time.monotonic() >= deadline:
+            raise CoreError("timeout", "another window holds the store lock")
+        time.sleep(LOCK_POLL)
 
 
 def load_store(path, kind):
