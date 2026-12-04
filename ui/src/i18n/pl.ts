@@ -598,6 +598,8 @@ export const pl: Record<MessageKey | PluralExtraKey, string> = {
   "host.unreadable": "Nie można odczytać zapisanych plików ({files}), więc zmiany nie są zapisywane. Sprawdź uprawnienia plików w folderze danych OrcaSlicer.",
   "host.notLoaded": "Zapisane pliki ({files}) nie zostały jeszcze wczytane: OrcaSlicer nie otworzył folderu danych wtyczki (czeka na sieć). Do czasu wczytania zmiany nie są zapisywane; wczytanie nastąpi samo.",
   "host.settingsLoaded": "Zapisane ustawienia zostały wczytane i zastępują te pokazywane do tej pory.",
+  "host.restored": "Zapisane pliki ({files}) były uszkodzone. Wczytano ostatnią dobrą kopię, a uszkodzony plik zachowano obok niej w folderze danych OrcaSlicer.",
+  "host.reset": "Zapisane pliki ({files}) były uszkodzone i nie ma wcześniejszej kopii, więc zaczynają od wartości domyślnych. Uszkodzony plik zachowano w folderze danych OrcaSlicer.",
   "host.error.timeout": "OrcaSlicer nie odpowiedział na czas. Spróbuj ponownie.",
   "common.undo": "Cofnij",
   "draft.undoClose": "Zamknięto wycenę. Niezapisane zmiany nie zostały zapisane.",

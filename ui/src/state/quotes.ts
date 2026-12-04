@@ -5,13 +5,14 @@ import { intlLocale, t } from "../i18n";
 import { quoteNo } from "../format";
 import { confirmZero, type Gap } from "./completeness";
 import { newDraft } from "./defaults";
+import { parseQuotes } from "./validate";
 import { changeDraft } from "./draftUndo";
 import { ref } from "vue";
 import { filesText } from "../files";
 import { newKey } from "../ids";
 import { CALC_VERSION, LEGACY_CALC } from "../engine/quote";
 import { defaultsDiff, defaultsFromInput, safeDigits } from "./derive";
-import { RECOVER_CODES, currency, derived, flushSettings, patchSettings, recoverState, setPlates, store } from "./store";
+import { RECOVER_CODES, currency, seen, derived, flushSettings, patchSettings, recoverState, setPlates, store } from "./store";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
 import type { Draft, SavedQuote, SheetDetails } from "./types";
 
@@ -32,7 +33,11 @@ function persist(update: (cur: SavedQuote[]) => SavedQuote[]): Promise<boolean> 
     const quotes = update(before);
     store.quotes = quotes;
     try {
-      await call("save_quotes", { quotes: [...quotes, ...(store.quarantined as SavedQuote[])] });
+      const sent = [...quotes, ...(store.quarantined as SavedQuote[])];
+      const saved = await call("save_quotes", { quotes: sent, base: seen.quotes });
+      // The host merged this save with what other windows saved meanwhile (and renumbered a quote whose number was taken).
+      seen.quotes = JSON.parse(JSON.stringify(Array.isArray(saved?.quotes) ? saved.quotes : sent)); // a copy: never edited with the list
+      if (Array.isArray(saved?.quotes)) { const p = parseQuotes(saved.quotes); store.quotes = p.quotes; store.quarantined = p.bad; }
       return true;
     } catch (e) {
       // A timed-out write may still land on disk: keep the list as sent, so the next write cannot drop it, and Try again resends it.
@@ -144,6 +149,7 @@ async function doSave(asNew: boolean): Promise<SavedQuote | null> {
     return prev ? cur.map((q) => (q.id === prev.id ? record : q)) : [...cur, record];
   });
   if (!ok) return null;
+  record = store.quotes.find((q) => q.id === record.id) ?? record; // the host may have given it the next free number
   const no = record.no;
   if (!prev) await bumpNextNo(no);
   store.draft = { ...store.draft, quoteId: record.id };
@@ -170,6 +176,7 @@ export async function duplicateQuote(id: string): Promise<void> {
   const sheet = sheetNow();
   let copy!: SavedQuote;
   if (!(await persist((cur) => { copy = { ...q, id: newKey("q"), no: freshNo(cur), createdAt: now, updatedAt: now, sheet }; return [...cur, copy]; }))) return;
+  copy = store.quotes.find((x) => x.id === copy.id) ?? copy; // the host may have given it the next free number
   await bumpNextNo(copy.no);
   showToast({ title: t("quote.duplicated", { no: quoteNo(copy.no, intlLocale()) }) });
 }

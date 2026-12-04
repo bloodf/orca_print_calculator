@@ -24,6 +24,7 @@ import orca
 from . import core
 
 log = logging.getLogger("orca_print_calculator")
+STORE_KEYS = {core.SETTINGS_FILE: "settings", core.QUOTES_FILE: "quotes"}  # file -> the name the page uses
 log.propagate = False
 
 LOG_FILE = "plugin.log"
@@ -212,6 +213,7 @@ class Host:
         self.unreadable = set()  # store files that could neither be read nor set aside: never overwritten
         self.unloaded = set()    # store files not read because storage was unavailable: never overwritten until read
         self.storage_warned = False
+        self.notes = {"restored": [], "reset": []}  # store files restored from .bak or reset; told once
 
     # -- UI thread
     def storage(self):
@@ -325,31 +327,48 @@ class Host:
             return None
         path = os.path.join(self.storage(), name)
         try:
-            data = core.load_json(path, None)
-            if data is not None and not isinstance(data, kind):
-                core._set_aside(Path(path))
-                data = None
+            with core.store_lock(path):   # not while another window saves (Windows refuses os.replace on an open file)
+                data, note = core.load_store(path, kind)
         except core.CoreError as exc:
             log.warning("%s unreadable (%s): loading without it, saves refused", name, exc.code)
             self.unreadable.add(name)
             return None
+        if note:
+            log.warning("%s was damaged: set aside, %s", name, "restored from .bak" if note == "restored" else "no .bak to restore")
+            self.notes[note].append(STORE_KEYS[name])
         self.unreadable.discard(name)
         self.unloaded.discard(name)
         return data
 
-    def save(self, name, obj):
+    def save(self, name, obj, base=None):
+        """Re-read under the store lock and merge with what other windows saved since this page last read the file
+        (`base`, sent by the page: only it knows which reply it took in), keep the file being replaced as `.bak`,
+        write. Returns the document as saved."""
         if name in self.unreadable or name in self.unloaded:   # unloaded: the page holds defaults, not the file
             raise core.CoreError("unreadable", name)
-        core.save_json(os.path.join(self.storage_or_raise(), name), obj)
+        path = os.path.join(self.storage_or_raise(), name)
+        kind = list if name == core.QUOTES_FILE else dict
+        with core.store_lock(path):   # serializes this process's saves too: each holds its own descriptor
+            disk, note = core.load_store(path, kind)
+            if note:
+                log.warning("%s was damaged when saving: set aside, %s", name, note)
+                self.notes[note].append(STORE_KEYS[name])
+            merge = core.merge_quotes if kind is list else core.merge_settings
+            merged = merge(base, obj, disk) if disk is not None else obj
+            if disk is not None:
+                core.save_json(path + core.BAK_SUFFIX, disk)
+            core.save_json(path, merged)
+        return merged
 
     def state(self):
         settings, quotes = self.load(core.SETTINGS_FILE, dict), self.load(core.QUOTES_FILE, list)
         unreadable = [key for key, name in (("settings", core.SETTINGS_FILE), ("quotes", core.QUOTES_FILE))
                       if name in self.unreadable or name in self.unloaded]  # null + listed here = "can't read", not "first run"
+        notes, self.notes = self.notes, {"restored": [], "reset": []}
         unloaded = [key for key, name in (("settings", core.SETTINGS_FILE), ("quotes", core.QUOTES_FILE))
                     if name in self.unloaded]  # no storage folder yet: the page reads them again before saving
         return {"host": self.host_info(), "plates": self.plate_list(), "settings": settings, "quotes": quotes,
-                **self.spooler_state(), "unreadable": unreadable, "unloaded": unloaded}
+                **self.spooler_state(), "unreadable": unreadable, "unloaded": unloaded, **notes}
 
     def on_message(self, page, data):
         self.page = page
@@ -515,14 +534,20 @@ def cmd_check_requirements(host, args, rid):
     return host.spooler_state()
 
 
+def _base(args, kind):
+    """The document as the page last took it from the host; None (older page, or never read) keeps the file's rows."""
+    value = args.get("base")
+    return value if isinstance(value, kind) else None
+
+
 def cmd_save_settings(host, args, rid):
-    host.save(core.SETTINGS_FILE, _arg(args, "settings", dict))
-    return {}
+    """Answers the settings as saved, merged with what other windows changed meanwhile."""
+    return {"settings": host.save(core.SETTINGS_FILE, _arg(args, "settings", dict), _base(args, dict))}
 
 
 def cmd_save_quotes(host, args, rid):
-    host.save(core.QUOTES_FILE, _arg(args, "quotes", list))
-    return {}
+    """Answers the list as saved: with other windows' quotes and, for a quote whose number was taken, its new one."""
+    return {"quotes": host.save(core.QUOTES_FILE, _arg(args, "quotes", list), _base(args, list))}
 
 
 def cmd_spoolman_fetch(host, args, rid):

@@ -2,7 +2,7 @@
 import { ref } from "vue";
 import { call, errorCode } from "../../bridge";
 import { t } from "../../i18n";
-import { fetchSpoolman, setPlates, store } from "../../state/store";
+import { fetchSpoolman, noteDamaged, setPlates, store } from "../../state/store";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
 
 export const refreshing = ref(false);
@@ -13,6 +13,7 @@ export async function refresh(): Promise<void> {
   try {
     const s = await call("get_state", {});
     store.host = s.host ?? store.host;
+    noteDamaged(s); // the host tells a damaged file once, whichever get_state asks
     setPlates(s.plates ?? []);
     void fetchSpoolman(true);
   } catch (e) {

@@ -22,8 +22,8 @@ declare global {
 export type Commands = {
   get_state: { args: Record<string, unknown>; data: HostState };
   check_requirements: { args: Record<string, unknown>; data: { spooler: SpoolerInfo; spoolerLooked?: string[] } };
-  save_settings: { args: { settings: Settings }; data: Record<string, never> };
-  save_quotes: { args: { quotes: SavedQuote[] }; data: Record<string, never> };
+  save_settings: { args: { settings: Settings; base?: unknown }; data: { settings?: unknown } };
+  save_quotes: { args: { quotes: SavedQuote[]; base?: unknown }; data: { quotes?: unknown[] } }; // the list as saved, merged with other windows
   spoolman_fetch: { args: { url: string }; data: SpoolmanData };
   import_sliced: { args: { name: string; b64: string }; data: { plates: HostPlate[] } };
   export_file: { args: { name: string; text: string }; data: { path: string } };

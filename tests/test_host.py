@@ -22,7 +22,7 @@ SRC = ROOT / "src"
 
 # Field lists copied from ui/src/state/types.ts (HostState, HostInfo, HostPlate, HostSlot, SpoolerInfo)
 # and ui/src/engine/match.ts (SpoolmanFilament, SpoolmanSpool).
-STATE_KEYS = {"host", "plates", "settings", "quotes", "spooler", "spoolerLooked", "unreadable", "unloaded"}
+STATE_KEYS = {"host", "plates", "settings", "quotes", "spooler", "spoolerLooked", "unreadable", "unloaded", "restored", "reset"}
 HOST_KEYS = {"projectName", "printerModel", "printerVendor", "printerPreset", "pluginVersion", "appLanguage"}
 PLATE_KEYS = {"index", "name", "seconds", "stale", "thumb", "slicedAt", "source", "fileName", "slots", "consumption"}
 SLOT_KEYS = {"n", "preset", "grams", "color", "costPerKg", "notes", "material"}
@@ -280,7 +280,7 @@ class Rpc(HostCase):
 
     def test_settings_and_quotes_round_trip(self):
         settings = {"version": 1, "language": "pt-BR"}
-        self.assertEqual(self.cmd("save_settings", {"settings": settings}), {"type": "res", "id": 1, "ok": True, "data": {}})
+        self.assertEqual(self.cmd("save_settings", {"settings": settings}), {"type": "res", "id": 1, "ok": True, "data": {"settings": settings}})  # answers the settings as saved
         self.assertTrue(self.cmd("save_quotes", {"quotes": [{"id": "q"}]})["ok"])
         state = self.cmd("get_state")["data"]
         self.assertEqual(state["settings"], settings)
