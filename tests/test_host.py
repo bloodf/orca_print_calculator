@@ -14,7 +14,7 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
-from fakes import LifecycleEvent as LE, LifecycleEvtCode as Code, Preset, ctx, install_orca, install_spooler, load_plugin
+from fakes import LifecycleEvent as LE, LifecycleEvtCode as Code, Preset, ctx, install_orca, run_spooler, load_plugin
 
 ROOT = Path(__file__).resolve().parents[1]
 FIX = ROOT / "tests" / "fixtures"
@@ -305,7 +305,7 @@ class Rpc(HostCase):
 
     def test_spooler_detected(self):
         datadir = Path(self.orca.storage_dir).parents[2]
-        install_spooler(datadir)
+        run_spooler(datadir)
         (datadir / "spooler").mkdir()
         (datadir / "spooler" / "spooler_settings.json").write_text(json.dumps({"spoolman_url": "http://10.0.0.2:7912"}))
         (datadir / "spooler" / "profiles.json").write_text(json.dumps({"filaments": {"3": {"U1": "Generic PLA @U1"}},
@@ -324,12 +324,11 @@ class Rpc(HostCase):
     def test_spooler_found_later_is_seen_without_restart(self):  # nothing read before is kept: a miss is never sticky
         self.assertIsNone(self.cmd("get_state")["data"]["spooler"])
         self.spooler_files()
-        install_spooler(Path(self.orca.storage_dir).parents[2])
-        self.pkg.HOST.mesh_view().installed(force=True)   # the install state scan is kept 60 s
+        run_spooler(Path(self.orca.storage_dir).parents[2])
         self.assertEqual(self.cmd("get_state")["data"]["spooler"]["url"], "http://10.0.0.2:7912")
 
     def test_spooler_changes_reach_the_next_get_state(self):  # Spooler's Sync Presets rewrites profiles.json
-        install_spooler(Path(self.orca.storage_dir).parents[2])
+        run_spooler(Path(self.orca.storage_dir).parents[2])
         root = Path(self.orca.storage_dir).parents[2] / "spooler"
         root.mkdir()
         profiles = root / "profiles.json"
@@ -342,12 +341,12 @@ class Rpc(HostCase):
     def test_check_again_rereads(self):
         self.assertIsNone(self.cmd("get_state")["data"]["spooler"])
         self.spooler_files()
-        install_spooler(Path(self.orca.storage_dir).parents[2])   # Check again reads the install state afresh
+        run_spooler(Path(self.orca.storage_dir).parents[2])   # Spooler started since
         looked = [str(Path(self.orca.storage_dir).parents[2] / "spooler")]
         self.assertEqual(self.cmd("check_requirements")["data"], {"spooler": {"url": "http://10.0.0.2:7912", "presetToFilament": {}, "presetToSpool": {}},
-                                                                  "spoolerState": "not_loaded", "spoolerLooked": looked})
+                                                                  "spoolerState": "running", "spoolerLooked": looked})
 
-    def test_spooler_installed_but_not_set_up_is_detected(self):  # Bambu Lab source or no Spoolman yet: no URL, no presets
+    def test_spooler_running_but_not_set_up_is_detected(self):  # Bambu Lab source or no Spoolman yet: no URL, no presets
         root = Path(self.orca.storage_dir).parents[2] / "spooler"
         state = self.cmd("get_state")["data"]
         self.assertIsNone(state["spooler"])
@@ -355,8 +354,7 @@ class Rpc(HostCase):
         root.mkdir()
         (root / "presence.json").write_text(json.dumps({"schema": "orca-plugin-presence", "plugin": "spooler"}))
         self.assertIsNone(self.cmd("get_state")["data"]["spooler"])   # files alone are not Spooler (an uninstall leaves them)
-        install_spooler(root.parent)
-        self.pkg.HOST.mesh_view().installed(force=True)
+        run_spooler(root.parent)
         self.assertEqual(self.cmd("get_state")["data"]["spooler"], {"url": None, "presetToFilament": {}, "presetToSpool": {}})
 
     def test_spooler_found_from_the_package_folder_without_storage(self):  # cloud install, storage not up yet
@@ -364,7 +362,7 @@ class Rpc(HostCase):
         pkg = datadir / "orca_plugins" / "_subscribed" / "owner" / "uuid" / "__whl_extracted__" / "orca_print_calculator"
         (datadir / "spooler").mkdir(parents=True)
         (datadir / "spooler" / "spooler.log").write_text("loaded")
-        install_spooler(datadir)
+        run_spooler(datadir)
         with mock.patch.object(self.host_mod.Host, "storage", lambda host: ""), \
                 mock.patch.object(self.host_mod, "__file__", str(pkg / "host.py")):
             self.assertEqual(self.pkg.HOST.spooler_folders(), [datadir / "spooler"])

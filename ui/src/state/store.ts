@@ -45,7 +45,7 @@ export const store = reactive({
   quarantined: [] as unknown[],
   spooler: null as SpoolerInfo,
   spoolerLooked: [] as string[],
-  /** Spooler on the plugin mesh: running, stale, other_process, not_loaded, off, missing (absent from an older host). */
+  /** Spooler on the plugin mesh: running, stale, other_process, newer, incompatible, update or absent ("" from an older host). */
   spoolerState: "" as string,
   spoolman: { state: "unset" as SpoolmanState, data: { currency: null, filaments: [], spools: [] } as SpoolmanData, error: null as string | null },
   draft: newDraft(defaultSettings(null, "Direct")),

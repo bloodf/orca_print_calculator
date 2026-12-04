@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from fakes import LifecycleEvent as LE, LifecycleEvtCode as Code, ctx, install_spooler
+from fakes import LifecycleEvent as LE, LifecycleEvtCode as Code, ctx, run_spooler
 from test_host import HostCase, gcode_file, sliced_3mf
 
 
@@ -26,7 +26,7 @@ class Messages(HostCase):
     def test_get_state_survives_spooler_nesting_bomb(self):
         spooler = Path(self.orca.storage_dir).parents[2] / "spooler"
         spooler.mkdir()
-        install_spooler(spooler.parent)
+        run_spooler(spooler.parent)
         (spooler / "profiles.json").write_text("[" * 200000 + "]" * 200000)
         res = self.cmd("get_state")
         self.assertTrue(res["ok"])

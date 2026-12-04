@@ -695,10 +695,8 @@ export const pl: Record<MessageKey | PluralExtraKey, string> = {
   "req.spooler.why": "Uzupełnia za ciebie adres Spoolman i przypisanie filamentów.",
   "req.spooler.how": "Zasubskrybuj Spooler w Orca Cloud, potem w OrcaSlicer otwórz Wtyczki, odśwież i włącz go. Na macOS Wtyczki są w menu Plik na pasku menu. Na Windows i Linux kliknij małą strzałkę obok Plik w lewym górnym rogu okna.",
   "req.spooler.link": "Kopiuj link do Spooler w Orca Cloud",
-  "req.spooler.notFound": "Spooler nie jest zainstalowany w tym OrcaSlicer.",
-  "req.spooler.off": "Spooler jest zainstalowany, ale wyłączony. Włącz go w Wtyczkach i sprawdź ponownie.",
+  "req.spooler.notFound": "Spooler nie działa w tym OrcaSlicer.",
   "req.spooler.version": "Ta wersja Spoolera nie może udostępniać danych Kalkulatorowi. Zaktualizuj oba do najnowszej wersji.",
-  "req.spooler.notLoaded": "Spooler jest zainstalowany, ale jeszcze nie wczytany: uruchom ponownie OrcaSlicer, aby w pełni go używać.",
   "req.linkCopied": "Link skopiowany. Wklej go w przeglądarce.",
   "req.spooler.noFolder": "OrcaSlicer nie przekazał jeszcze tej wtyczce, gdzie jest jej folder danych. Poczekaj chwilę i sprawdź ponownie.",
 };

@@ -659,10 +659,8 @@ export const es: Record<MessageKey, string> = {
   "req.spooler.why": "Rellena por usted la dirección de Spoolman y la asignación de filamentos.",
   "req.spooler.how": "Suscríbase a Spooler en Orca Cloud y luego, en OrcaSlicer, abra Plugins, actualice y actívelo. En macOS, Plugins está en el menú Archivo de la barra de menús. En Windows y Linux, haga clic en la flechita junto a Archivo, arriba a la izquierda de la ventana.",
   "req.spooler.link": "Copiar enlace de Spooler en Orca Cloud",
-  "req.spooler.notFound": "Spooler no está instalado en este OrcaSlicer.",
-  "req.spooler.off": "Spooler está instalado pero desactivado. Actívelo en Plugins y vuelva a comprobar.",
+  "req.spooler.notFound": "Spooler no se está ejecutando en este OrcaSlicer.",
   "req.spooler.version": "Esta versión de Spooler no puede compartir sus datos con la Calculadora. Actualice ambos a su última versión.",
-  "req.spooler.notLoaded": "Spooler está instalado pero aún no se ha cargado: reinicie OrcaSlicer para usarlo por completo.",
   "req.linkCopied": "Enlace copiado. Péguelo en su navegador.",
   "req.spooler.noFolder": "OrcaSlicer aún no le ha indicado a este plugin dónde está su carpeta de datos. Espere un momento y vuelva a comprobar.",
 };

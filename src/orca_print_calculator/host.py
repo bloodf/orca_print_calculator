@@ -26,9 +26,10 @@ from . import core, mesh  # mesh: ui-foundation's plugin mesh (python/mesh.py), 
 log = logging.getLogger("orca_print_calculator")
 MESH_ID = "print_calculator"
 MESH_NAME = "Print Calculator"
-# Spooler counts as present when the mesh sees it running (here or in another window), or installed and turned on
-# but not loaded yet. Files it left behind after an uninstall, or a turned-off install, are not Spooler.
-SPOOLER_PRESENT = ("running", "stale", "other_process", "not_loaded")
+# Spooler counts as present when the mesh sees it running: here (or stopped answering lately), or fresh in another
+# window. OrcaSlicer 2.5 denies plugins its .install_state.json, so a Spooler that is not running reads "absent" whether
+# it is turned off or not installed; files it left behind are never Spooler.
+SPOOLER_PRESENT = ("running", "stale", "other_process")
 STORE_KEYS = {core.SETTINGS_FILE: "settings", core.QUOTES_FILE: "quotes"}  # file -> the name the page uses
 log.propagate = False
 
@@ -54,15 +55,6 @@ _ASYNC = object()  # handler answers later from its own thread
 
 opener = None  # None = core.open_url (same-origin redirects only); replaced in tests
 clock = time.monotonic  # replaced in tests
-
-
-def _fresh_presence(doc):
-    """A legacy presence file that is active and written within mesh.FRESH seconds (not ahead of the clock)."""
-    ts = doc.get("ts") if isinstance(doc, dict) else None
-    if not isinstance(ts, (int, float)) or isinstance(ts, bool) or doc.get("state") != "active":
-        return False
-    age = time.time() - ts
-    return -mesh.FUTURE_SLACK <= age <= mesh.FRESH
 
 
 class BadArgs(Exception):
@@ -337,23 +329,12 @@ class Host:
             self.mesh_reader = mesh.Mesh(MESH_ID, MESH_NAME, self.version, log=log.info)
         view = self.mesh or self.mesh_reader
         root = self.data_root()
-        if view.root != root:   # another data folder: what was found installed under the old one does not count
-            view.root, view._installed = root, (None, 0.0)
+        view.root = root
         return view
 
     def spooler_companion(self):
-        """Spooler's state on the mesh: running, stale, other_process, not_loaded, off, missing, update, newer.
-        OrcaSlicer's install state is read afresh each time (a small folder scan): an install or uninstall shows at
-        once. A presence file alone (an older Spooler, not on the mesh) counts only while it is fresh and active:
-        mesh.legacy_state reads any file of another process as other_process, even one an earlier run left stopped."""
-        view = self.mesh_view()
-        installed = view.installed(force=True)
-        state = view.companions(ids=["spooler"])[0]["state"]
-        peer = view.peer("spooler")
-        if peer is not None and peer.source == "file" and state in SPOOLER_PRESENT and not _fresh_presence(peer.legacy):
-            have = installed.get("spooler")
-            state = "missing" if have is None else "not_loaded" if have["enabled"] else "off"
-        return state
+        """Spooler's state on the mesh: running, stale, other_process, newer, incompatible, update or absent."""
+        return self.mesh_view().companions(ids=["spooler"])[0]["state"]
 
     def spooler(self, state):
         if state not in SPOOLER_PRESENT:
@@ -366,7 +347,7 @@ class Host:
                 "presetToSpool": info["preset_to_spool"]}
 
     def spooler_state(self):
-        """`spooler` (None when the mesh does not see it), `spoolerState` (its mesh state) and `spoolerLooked`, the
+        """`spooler` (None unless the mesh sees it running), `spoolerState` (its mesh state) and `spoolerLooked`, the
         folders searched for its files."""
         state = self.spooler_companion()
         return {"spooler": self.spooler(state), "spoolerState": state,
