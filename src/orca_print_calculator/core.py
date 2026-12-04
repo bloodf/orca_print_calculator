@@ -5,6 +5,7 @@ Layout facts come from docs/spike.md.
 """
 import contextlib
 import copy
+import errno
 import io
 import json
 import math
@@ -775,33 +776,53 @@ _MISSING = object()
 
 @contextlib.contextmanager
 def store_lock(path):
-    """Exclusive lock on `<path>.lock`, opened by path, held across a re-read and write so two OrcaSlicer windows
-    (two processes, one storage folder) take turns."""
-    fd = os.open(str(path) + ".lock", os.O_RDWR | os.O_CREAT, 0o600)
+    """Exclusive lock on `<path>.lock`, opened by path, held across a read or a re-read and write so two OrcaSlicer
+    windows (two processes, one storage folder) take turns. A folder that cannot lock at all (some network shares)
+    runs unlocked rather than refusing every save."""
     try:
-        if fcntl is not None:
-            fcntl.flock(fd, fcntl.LOCK_EX)
-        else:  # pragma: no cover - Windows
-            while True:
-                try:
-                    msvcrt.locking(fd, msvcrt.LK_LOCK, 1)  # LK_LOCK gives up after ~10 s: try again
-                    break
-                except OSError:
-                    continue
+        fd = os.open(str(path) + ".lock", os.O_RDWR | os.O_CREAT, 0o600)
+    except PermissionError as exc:
+        raise CoreError("denied", str(exc)) from exc
+    except OSError as exc:
+        raise CoreError("io", str(exc)) from exc
+    locked = False
+    try:
+        locked = _lock(fd)
         yield
     finally:
-        if fcntl is not None:
-            fcntl.flock(fd, fcntl.LOCK_UN)
-        else:  # pragma: no cover - Windows
-            os.lseek(fd, 0, os.SEEK_SET)
-            msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+        if locked:
+            if fcntl is not None:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+            else:  # pragma: no cover - Windows
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
         os.close(fd)
+
+
+def _lock(fd):
+    """True once locked; False when the file system cannot lock (logged by the caller's absence of a lock)."""
+    if fcntl is not None:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            return True
+        except OSError as exc:
+            if exc.errno in (errno.ENOTSUP, errno.ENOLCK, errno.EOPNOTSUPP):
+                return False
+            raise CoreError("io", str(exc)) from exc
+    while True:  # pragma: no cover - Windows
+        try:
+            msvcrt.locking(fd, msvcrt.LK_LOCK, 1)  # byte 0; LK_LOCK gives up after ~10 s with EDEADLOCK: wait again
+            return True
+        except OSError as exc:
+            if exc.errno not in (errno.EDEADLK, errno.EACCES):
+                return False
 
 
 def load_store(path, kind):
     """(data, note) for a store file. data: the parsed `kind`, or None when absent. A damaged file (bad JSON or the
     wrong type) is set aside as `<name>.corrupt-<stamp>` and never reset silently: the last good copy, `<name>.bak`,
-    is put back (note "restored"), else note "reset". CoreError when it can be neither read nor set aside."""
+    is put back (note "restored"), else note "reset". CoreError when it can be neither read nor set aside.
+    Call it under store_lock."""
     path = Path(path)
     if not path.exists():
         return None, None
@@ -812,24 +833,51 @@ def load_store(path, kind):
         _set_aside(path)
     bak = path.with_name(path.name + BAK_SUFFIX)
     try:
-        good = json.loads(bak.read_bytes().decode("utf-8-sig")) if bak.stat().st_size <= STORE_LOAD_CAP else None
+        raw = bak.read_bytes() if bak.stat().st_size <= STORE_LOAD_CAP else b""
+        good = json.loads(raw.decode("utf-8-sig"))
     except (OSError, ValueError, RecursionError):
         good = None
     if isinstance(good, kind):
-        _atomic_write(path, bak.read_bytes())
+        _atomic_write(path, raw)
         return good, "restored"
     return None, "reset"
 
 
 def _key(item):
-    if isinstance(item, dict) and isinstance(item.get("id"), str):
-        return "id:" + item["id"]
+    """A row's identity: its `id` (quotes, channels) or `key` (catalog extras), else its whole content."""
+    if isinstance(item, dict):
+        for field in ("id", "key"):
+            if isinstance(item.get(field), str):
+                return field + ":" + item[field]
     return "raw:" + json.dumps(item, sort_keys=True)
+
+
+def _id_rows(value):
+    return isinstance(value, list) and all(isinstance(x, dict) and not _key(x).startswith("raw:") for x in value)
+
+
+def _merge_rows(base, mine, disk):
+    """Three-way merge of a list of rows by identity. This window's adds, edits and deletes since `base` win; rows
+    another window added or edited meanwhile are kept, and its deletes stay deleted. None base: never read here, so
+    nothing counts as deleted here."""
+    base_by = {_key(q): q for q in (base if isinstance(base, list) else [])}
+    disk_by = {_key(q): q for q in disk}
+    out = []
+    for q in mine:
+        k = _key(q)
+        if k in base_by and q == base_by[k]:   # untouched here: the file has the latest (or it was deleted there)
+            if k in disk_by:
+                out.append(disk_by[k])
+        else:
+            out.append(q)
+    mine_keys = {_key(q) for q in mine}
+    return out + [q for k, q in disk_by.items() if k not in mine_keys and k not in base_by]
 
 
 def merge_settings(base, mine, disk):
     """Three-way merge: what this window changed since it last read (`base`) wins, everything else comes from disk.
-    Lists are one value. The next quote number never goes down."""
+    Lists of rows with an id (channels, catalog extras) merge row by row; other lists are one value. A raised next
+    quote number never goes below the other window's."""
     if not isinstance(disk, dict):
         return mine
     if not isinstance(base, dict):  # never read here: nothing to call a delete, keep what only the file has
@@ -842,32 +890,27 @@ def merge_settings(base, mine, disk):
         elif isinstance(mine[k], dict) and isinstance(base.get(k), dict) and isinstance(disk.get(k), dict):
             out[k] = merge_settings(base[k], mine[k], disk[k])
         elif mine[k] != base.get(k, _MISSING):
-            out[k] = mine[k]
-    sheets = [d.get("sheet") for d in (mine, disk)]
-    nos = [s["nextNo"] for s in sheets if isinstance(s, dict) and type(s.get("nextNo")) is int]
-    if nos and isinstance(out.get("sheet"), dict):
-        out["sheet"] = {**out["sheet"], "nextNo": max(nos)}
+            out[k] = _merge_rows(base.get(k), mine[k], disk[k]) if _id_rows(mine[k]) and _id_rows(disk.get(k)) else mine[k]
+    mine_no, disk_no = _next_no(mine), _next_no(disk)
+    if mine_no is not None and disk_no is not None and mine_no > (_next_no(base) or 0) and isinstance(out.get("sheet"), dict):  # raised here
+        out["sheet"] = {**out["sheet"], "nextNo": max(mine_no, disk_no)}
     return out
 
 
+def _next_no(doc):
+    sheet = doc.get("sheet") if isinstance(doc, dict) else None
+    no = sheet.get("nextNo") if isinstance(sheet, dict) else None
+    return no if type(no) is int else None
+
+
 def merge_quotes(base, mine, disk):
-    """Three-way merge of saved quotes by id. This window's adds, edits and deletes since it last read (`base`) win;
-    quotes another window added or edited meanwhile are kept, and its deletes stay deleted. A quote new here whose
-    number another window already used gets the next free number."""
+    """Three-way merge of saved quotes by id (see _merge_rows). A quote new here, or renumbered by an earlier save this
+    page has not seen yet, whose number another quote holds gets the next free number."""
     if not isinstance(disk, list):
         return list(mine)
-    base_by = {_key(q): q for q in (base if isinstance(base, list) else [])}  # never read: no deletes
+    base_keys = {_key(q) for q in (base if isinstance(base, list) else [])}
     disk_by = {_key(q): q for q in disk}
-    out = []
-    for q in mine:
-        k = _key(q)
-        if k in base_by and q == base_by[k]:   # untouched here: the file has the latest (or it was deleted there)
-            if k in disk_by:
-                out.append(disk_by[k])
-        else:
-            out.append(q)
-    mine_keys = {_key(q) for q in mine}
-    out += [q for k, q in disk_by.items() if k not in mine_keys and k not in base_by]
+    out = _merge_rows(base, mine, disk)
     used = {}
     for q in out:
         if isinstance(q, dict) and type(q.get("no")) is int:
@@ -877,7 +920,8 @@ def merge_quotes(base, mine, disk):
     for q in out:
         k = _key(q)
         clash = isinstance(q, dict) and type(q.get("no")) is int and len(used[q["no"]]) > 1
-        if clash and k not in base_by and k not in disk_by:  # new here, and the number is taken: renumber this one
+        theirs = disk_by.get(k)
+        if clash and k not in base_keys and (theirs is None or theirs.get("no") != q["no"]):
             used[q["no"]].remove(q)
             top += 1
             q = {**q, "no": top}

@@ -1,12 +1,14 @@
 """Two OrcaSlicer windows (two processes, one storage folder) each hold their own copy of settings and quotes and
 save the whole document. A save re-reads the file under a sidecar lock and merges, so neither window loses the
 other's change, and two windows never keep the same quote number. A damaged store falls back to its .bak."""
+import errno
 import json
 import logging
 import shutil
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from fakes import install_orca, load_plugin
 
@@ -127,6 +129,54 @@ class TwoWindows(unittest.TestCase):
         self.assertIsNone(state["settings"])
         self.assertEqual(state["reset"], ["settings"])
 
+
+    def test_channel_rows_from_both_windows_are_kept(self):
+        ch = lambda i, fee=0: {"id": i, "name": i, "taxBp": fee}
+        base = {"channels": [ch("direct")]}
+        self.settings(self.a, base, {})
+        self.settings(self.a, {"channels": [ch("direct"), ch("etsy")]}, base)
+        self.settings(self.b, {"channels": [ch("direct", 500)]}, base)
+        self.assertEqual(self.disk("settings.json")["channels"], [ch("direct", 500), ch("etsy")])
+
+    def test_next_number_lowered_on_purpose_is_kept(self):
+        base = {"sheet": {"nextNo": 50}}
+        self.settings(self.a, base, {})
+        self.settings(self.a, {"sheet": {"nextNo": 10}}, base)
+        self.assertEqual(self.disk("settings.json")["sheet"]["nextNo"], 10)
+
+    def test_renumbered_quote_the_page_never_heard_of_stays_apart(self):
+        self.quotes(self.a, [quote("qa", 1)], [])
+        self.quotes(self.b, [quote("qb", 1)], [])          # qb became 2, but say the answer never reached b
+        self.quotes(self.b, [quote("qb", 1), quote("qc", 3)], [])
+        got = {q["id"]: q["no"] for q in self.disk("quotes.json")}
+        self.assertEqual(len(set(got.values())), 3, got)
+
+    def test_damage_found_while_saving_is_told_next_load(self):
+        self.quotes(self.a, [quote("q1", 1)], [])
+        self.quotes(self.a, [quote("q1", 1), quote("q2", 2)], [quote("q1", 1)])
+        (self.store / "quotes.json").write_text("[oops", "utf-8")
+        self.quotes(self.a, [quote("q1", 1), quote("q2", 2), quote("q3", 3)], [quote("q1", 1), quote("q2", 2)])
+        self.assertEqual(self.load(self.a)[0]["restored"], ["quotes"])
+
+    def test_folder_that_cannot_lock_still_saves(self):
+        with mock.patch.object(self.h.core.fcntl, "flock", side_effect=OSError(errno.ENOTSUP, "no locks")):
+            self.quotes(self.a, [quote("q1", 1)], [])
+        self.assertEqual(self.disk("quotes.json"), [quote("q1", 1)])
+
+    def test_lock_errors_are_reported_as_store_errors(self):
+        core = self.h.core
+        with mock.patch.object(core.fcntl, "flock", side_effect=OSError(errno.EIO, "io")):
+            with self.assertRaises(core.CoreError) as cm:
+                self.quotes(self.a, [quote("q1", 1)], [])
+        self.assertEqual(cm.exception.code, "io")
+        with mock.patch.object(core.os, "open", side_effect=PermissionError("no")):
+            with self.assertRaises(core.CoreError) as cm:
+                self.quotes(self.a, [quote("q1", 1)], [])
+        self.assertEqual(cm.exception.code, "denied")
+        with mock.patch.object(core.os, "open", side_effect=OSError("disk")):
+            with self.assertRaises(core.CoreError) as cm:
+                self.quotes(self.a, [quote("q1", 1)], [])
+        self.assertEqual(cm.exception.code, "io")
 
 class Merges(unittest.TestCase):
     def setUp(self):

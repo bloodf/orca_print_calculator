@@ -87,8 +87,14 @@ export async function flushSettings(quiet = false, retried = false): Promise<voi
   if (store.unreadable.includes("settings")) return;
   try {
     const sent = JSON.parse(JSON.stringify(store.settings)) as Settings;
-    await call("save_settings", { settings: sent, base: seen.settings });
-    seen.settings = sent;
+    const saved = await call("save_settings", { settings: sent, base: seen.settings });
+    // The host merged in what other windows changed meanwhile: show it, unless this page changed something since sending.
+    const merged = saved?.settings ? settingsFrom({ settings: saved.settings } as HostState).settings : null;
+    if (merged && JSON.stringify(store.settings) === JSON.stringify(sent)) {
+      store.settings = merged;
+      setLocale(store.settings.language, store.host.appLanguage);
+    }
+    seen.settings = merged ? JSON.parse(JSON.stringify(merged)) : sent;
     if (!quiet) {
       store.saveStatus = "saved";
       clearTimeout(savedTimer);
@@ -243,7 +249,7 @@ export const seen: { settings: unknown; quotes: unknown } = { settings: null, qu
 const namesOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 const unreadableOf = (s: HostState): string[] => namesOf(s.unreadable);
 /** A damaged store file the host set aside: restored from its last good copy, or started from defaults. Never silent. */
-function noteDamaged(s: HostState): void {
+export function noteDamaged(s: HostState): void {
   const restored = namesOf(s.restored), reset = namesOf(s.reset);
   if (restored.length) showToast({ title: t("host.restored", { files: filesText(restored) }), tone: "warn" });
   if (reset.length) showToast({ title: t("host.reset", { files: filesText(reset) }), tone: "warn" });
@@ -271,14 +277,14 @@ export async function recoverState(all = false): Promise<boolean> {
       // the file wins over what the page showed meanwhile (built-ins, maybe edited): say so when that changes anything
       if (JSON.stringify(settings) !== JSON.stringify(store.settings)) showToast({ title: t("host.settingsLoaded") });
       store.settings = settings;
-      seen.settings = s.settings;
+      seen.settings = JSON.parse(JSON.stringify(settings)); // as shown (normalized), so only real edits count as changed
       store.settingsReset = reset;
       setLocale(store.settings.language, store.host.appLanguage);
     } else still.push("settings");
   }
   if (wanted.includes("quotes") && !still.includes("quotes")) {
     const parsed = quotesFrom(s);
-    if (parsed) { store.quotes = parsed.quotes; store.quarantined = parsed.bad; store.skippedQuotes = parsed.bad.length; seen.quotes = s.quotes; }
+    if (parsed) { store.quotes = parsed.quotes; store.quarantined = parsed.bad; store.skippedQuotes = parsed.bad.length; seen.quotes = JSON.parse(JSON.stringify(s.quotes)); }
     else still.push("quotes");
   }
   store.unreadable = still;
@@ -332,8 +338,8 @@ function applyState(s: HostState): void {
   store.quotes = quotes;
   store.quarantined = bad;
   store.skippedQuotes = bad.length;
-  seen.settings = s.settings;
-  seen.quotes = s.quotes;
+  seen.settings = fromFile.settings ? JSON.parse(JSON.stringify(store.settings)) : null; // as shown (normalized)
+  seen.quotes = JSON.parse(JSON.stringify(s.quotes ?? null));
   store.spooler = s.spooler ?? null;
   store.spoolerLooked = s.spoolerLooked ?? [];
   store.plates = s.plates ?? [];

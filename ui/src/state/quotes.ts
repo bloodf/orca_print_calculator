@@ -36,7 +36,7 @@ function persist(update: (cur: SavedQuote[]) => SavedQuote[]): Promise<boolean> 
       const sent = [...quotes, ...(store.quarantined as SavedQuote[])];
       const saved = await call("save_quotes", { quotes: sent, base: seen.quotes });
       // The host merged this save with what other windows saved meanwhile (and renumbered a quote whose number was taken).
-      seen.quotes = Array.isArray(saved?.quotes) ? saved.quotes : sent;
+      seen.quotes = JSON.parse(JSON.stringify(Array.isArray(saved?.quotes) ? saved.quotes : sent)); // a copy: never edited with the list
       if (Array.isArray(saved?.quotes)) { const p = parseQuotes(saved.quotes); store.quotes = p.quotes; store.quarantined = p.bad; }
       return true;
     } catch (e) {
@@ -149,6 +149,7 @@ async function doSave(asNew: boolean): Promise<SavedQuote | null> {
     return prev ? cur.map((q) => (q.id === prev.id ? record : q)) : [...cur, record];
   });
   if (!ok) return null;
+  record = store.quotes.find((q) => q.id === record.id) ?? record; // the host may have given it the next free number
   const no = record.no;
   if (!prev) await bumpNextNo(no);
   store.draft = { ...store.draft, quoteId: record.id };
@@ -175,6 +176,7 @@ export async function duplicateQuote(id: string): Promise<void> {
   const sheet = sheetNow();
   let copy!: SavedQuote;
   if (!(await persist((cur) => { copy = { ...q, id: newKey("q"), no: freshNo(cur), createdAt: now, updatedAt: now, sheet }; return [...cur, copy]; }))) return;
+  copy = store.quotes.find((x) => x.id === copy.id) ?? copy; // the host may have given it the next free number
   await bumpNextNo(copy.no);
   showToast({ title: t("quote.duplicated", { no: quoteNo(copy.no, intlLocale()) }) });
 }

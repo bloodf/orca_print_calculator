@@ -280,7 +280,7 @@ class Rpc(HostCase):
 
     def test_settings_and_quotes_round_trip(self):
         settings = {"version": 1, "language": "pt-BR"}
-        self.assertEqual(self.cmd("save_settings", {"settings": settings}), {"type": "res", "id": 1, "ok": True, "data": {}})
+        self.assertEqual(self.cmd("save_settings", {"settings": settings}), {"type": "res", "id": 1, "ok": True, "data": {"settings": settings}})  # answers the settings as saved
         self.assertTrue(self.cmd("save_quotes", {"quotes": [{"id": "q"}]})["ok"])
         state = self.cmd("get_state")["data"]
         self.assertEqual(state["settings"], settings)

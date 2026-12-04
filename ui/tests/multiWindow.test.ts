@@ -5,20 +5,21 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { nextTick } from "vue";
 import { setLocale } from "../src/i18n";
 import { HOST, plates, savedQuotes, settings as fxSettings } from "../src/mock/fixtures";
-import { deleteQuote } from "../src/state/quotes";
+import { deleteQuote, duplicateQuote } from "../src/state/quotes";
+import { refresh } from "../src/components/plates/refresh";
 import * as S from "../src/state/store";
 import { clearToasts, toastList as toasts } from "@orca-plugins/ui-foundation/src/components/toast";
 
 const flush = async () => { for (let i = 0; i < 8; i++) { await vi.advanceTimersByTimeAsync(50); await nextTick(); } };
 let stop: (() => void) | null = null;
-function boot(state: Record<string, unknown>, saveAnswer: (args: Record<string, unknown>) => unknown = () => ({})): void {
+function boot(state: Record<string, unknown>, saveAnswer: (args: Record<string, unknown>) => unknown = () => ({}), settingsAnswer: (args: Record<string, unknown>) => unknown = () => ({})): void {
   const handlers: ((m: unknown) => void)[] = [];
   window.orca = {
     onMessage: (cb) => { handlers.push(cb); },
     postMessage: (m) => {
       const x = m as { type: string; id: number; cmd: string; args: Record<string, unknown> };
       if (x.type !== "cmd") return;
-      const data = x.cmd === "get_state" ? state : x.cmd === "save_quotes" ? saveAnswer(x.args) : {};
+      const data = x.cmd === "get_state" ? state : x.cmd === "save_quotes" ? saveAnswer(x.args) : x.cmd === "save_settings" ? settingsAnswer(x.args) : {};
       setTimeout(() => handlers.forEach((fn) => fn({ type: "res", id: x.id, ok: true, data })), 5);
     },
   };
@@ -54,6 +55,33 @@ describe("merge base", () => {
     const after = JSON.parse(JSON.stringify(S.store.quotes));
     done = deleteQuote(S.store.quotes[0]!.id); await flush(); await done;
     expect(sent[1]!.base).toEqual(after);
+  });
+});
+
+describe("host answers", () => {
+  test("a duplicated quote the host renumbered is announced with its new number", async () => {
+    boot(base(), (args) => ({ quotes: (args.quotes as { id: string; no: number }[]).map((q, i, all) => (i === all.length - 1 ? { ...q, no: 4242 } : q)) }));
+    await flush();
+    const done = duplicateQuote(S.store.quotes[0]!.id); await flush(); await done;
+    expect(toasts.list.some((x) => x.title.includes("4242"))).toBe(true);
+  });
+
+  test("settings saved by another window meanwhile show up after this page saves", async () => {
+    boot(base(), undefined, (args) => ({ settings: { ...(args.settings as object), currency: "JPY" } }));
+    await flush();
+    S.patchSettings({ onboarded: true });
+    await vi.advanceTimersByTimeAsync(700);
+    await flush();
+    expect(S.store.settings.currency).toBe("JPY");
+    expect(S.store.settings.onboarded).toBe(true);
+  });
+
+  test("a damage notice that arrives with Refresh is shown", async () => {
+    boot({ ...base(), restored: ["settings"], reset: [] });
+    await flush();
+    clearToasts();
+    const done = refresh(); await flush(); await done;
+    expect(toasts.list.some((x) => /damaged/i.test(x.title))).toBe(true);
   });
 });
 
