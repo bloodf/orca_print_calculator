@@ -311,8 +311,9 @@ def parse_slice_info(xml_text):
 
 
 # What zipfile raises on encrypted entries, unknown compression, bad deflate/bz2/lzma data and lying headers.
+# ValueError: a lying central-directory offset makes zipfile seek to a negative position.
 _ZIP_ERRORS = (zipfile.BadZipFile, zipfile.LargeZipFile, RuntimeError, NotImplementedError, OSError, EOFError,
-               zlib.error, struct.error)
+               zlib.error, struct.error, ValueError)
 
 
 def _open_zip(data):
@@ -636,7 +637,7 @@ def _read_small_json(path):
         if path.stat().st_size > JSON_FILE_CAP:
             return None
         data = json.loads(path.read_text("utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):  # RecursionError: nesting bomb
         return None
     return data if isinstance(data, dict) else None
 
@@ -649,7 +650,7 @@ def _invert_profiles(profiles, section="filaments"):
     if not isinstance(filaments, dict):
         return out
     for key, printers in filaments.items():
-        if not (isinstance(key, str) and key.isdigit() and isinstance(printers, dict)):
+        if not (isinstance(key, str) and key.isdecimal() and isinstance(printers, dict)):
             continue
         for value in printers.values():
             if isinstance(value, str) and value:

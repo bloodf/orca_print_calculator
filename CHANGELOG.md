@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- Money and number fields no longer fail on a number that mixes a typed space and a pasted no-break space as thousands marks (for example "1 234 567,89" in Polish), or a tab inside the number.
+- A deeply nested or odd Spooler `profiles.json` no longer stops the page from loading, and a filament key such as "²" no longer hides Spooler.
+- A damaged 3MF whose directory points before the start of the file is reported as not a 3MF instead of as an internal error.
+- A deeply nested message from the page is ignored instead of raising into OrcaSlicer.
+- The focus page check waits for the page to reload and for the focus outline to finish fading in, so it no longer fails now and then on a busy machine.
+
 ### Changed
 - Screenshot and page-check scripts use ui-foundation 5.18.0's shared headless Chrome launcher: one browser per run, pages as workers (`WORKERS`, default 2), at most 4 browsers on the machine. The plugin itself is unchanged.
 

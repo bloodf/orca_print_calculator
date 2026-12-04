@@ -138,4 +138,11 @@ def load_plugin(path):
     sys.path[:] = [p for p in sys.path if p != str(path)]
     sys.path.insert(0, str(path))
     importlib.invalidate_caches()
-    return importlib.import_module("orca_print_calculator")
+    pkg = importlib.import_module("orca_print_calculator")
+    # The host also looks for Spooler above the package's own orca_plugins folder. A checkout that sits under a folder
+    # named orca_plugins would then read a real Spooler install next to it: place the package in the fake Orca instead.
+    if any(p.name == "orca_plugins" for p in Path(pkg.host.__file__).resolve().parents):
+        storage = Path(sys.modules["orca"].storage_dir)
+        plugins = next((p for p in storage.parents if p.name == "orca_plugins"), storage)
+        pkg.host.__file__ = str(plugins / "orca_print_calculator" / "host.py")
+    return pkg
