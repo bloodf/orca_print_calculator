@@ -113,9 +113,11 @@ const SCALARS: Record<string, (v: unknown) => boolean> = {
   currency: (v) => v === null || (typeof v === "string" && /^[A-Z]{3}$/.test(v)), defaultsCurrency: (v) => v === null || (typeof v === "string" && /^[A-Z]{3}$/.test(v)),
   comparedChannelIds: (v) => Array.isArray(v) && v.every((x) => typeof x === "string"), defaultChannelId: (v) => typeof v === "string",
 };
+/** Highest quote number a settings file keeps; the Quote sheet field uses the same limit. */
+export const NEXT_NO_MAX = 999_999_999;
 const NESTED: Record<string, Record<string, (v: unknown) => boolean>> = {
   spoolman: { url: (v) => typeof v === "string", refreshS: (v) => v === 0 || int(10, 300)(v) },
-  sheet: { shopName: (v) => typeof v === "string", footer: (v) => typeof v === "string", validityDays: int(0, 3650), nextNo: int(1, 999_999_999), showMade: bool, ...BRAND_SHAPES },
+  sheet: { shopName: (v) => typeof v === "string", footer: (v) => typeof v === "string", validityDays: int(0, 3650), nextNo: int(1, NEXT_NO_MAX), showMade: bool, ...BRAND_SHAPES },
   ui: { open: (v) => isRec(v) && Object.values(v).every(bool), sheetMode: (v) => v === "itemized" || v === "summary" },
 };
 /** Names of every setting in a raw settings file that will be reset to a built-in value (for the one-time notice). */

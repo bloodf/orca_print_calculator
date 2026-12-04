@@ -8,6 +8,7 @@ import { computed, ref } from "vue";
 import { t } from "../../i18n";
 import { logoFromFile } from "../../logoFile";
 import { sampleSheetModel } from "../../quoteExport";
+import { NEXT_NO_MAX } from "../../state/defaults";
 import { DEFAULT_ACCENT } from "../../state/sheet";
 import { currency, patchSettings, store } from "../../state/store";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
@@ -99,7 +100,7 @@ function removeLogo(): void {
             :model-value="sheet.validityDays" :label="t('sheet.validity')" :scale="1" :step="1" :max="3650" :unit="t('sheet.validityUnit')" :helper="t('sheet.validityHelp')"
             @update:model-value="(v) => v !== null && patchSheet({ validityDays: v })"
           />
-          <NumberField :model-value="sheet.nextNo" :label="t('sheet.nextNo')" :scale="1" :step="1" :min="1" :max="999999" @update:model-value="(v) => v !== null && patchSheet({ nextNo: v })" />
+          <NumberField :model-value="sheet.nextNo" :label="t('sheet.nextNo')" :scale="1" :step="1" :min="1" :max="NEXT_NO_MAX" @update:model-value="(v) => v !== null && patchSheet({ nextNo: v })" />
         </div>
       </fieldset>
     </div>

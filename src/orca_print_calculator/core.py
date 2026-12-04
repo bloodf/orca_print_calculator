@@ -756,7 +756,7 @@ def load_json(path, default):
     try:
         if raw is None:
             raise ValueError("too large")
-        return json.loads(raw.decode("utf-8"))
+        return json.loads(raw.decode("utf-8-sig"))  # -sig: Windows Notepad saves UTF-8 with a BOM
     except (ValueError, RecursionError):  # JSONDecodeError, UnicodeDecodeError, nesting bomb
         _set_aside(path)
         return copy.deepcopy(default)
