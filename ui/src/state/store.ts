@@ -93,8 +93,8 @@ export async function flushSettings(quiet = false, retried = false): Promise<voi
     if (merged && JSON.stringify(store.settings) === JSON.stringify(sent)) {
       store.settings = merged;
       setLocale(store.settings.language, store.host.appLanguage);
-    }
-    seen.settings = merged ? JSON.parse(JSON.stringify(merged)) : sent;
+      seen.settings = JSON.parse(JSON.stringify(merged));
+    } else seen.settings = sent; // edited meanwhile: the merge was not shown, so the base stays what this page sent
     if (!quiet) {
       store.saveStatus = "saved";
       clearTimeout(savedTimer);

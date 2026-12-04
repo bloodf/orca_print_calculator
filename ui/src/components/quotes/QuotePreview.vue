@@ -26,7 +26,7 @@ const model = computed(() => {
   const saved = savedOf();
   return buildSheetModel({
     no: saved?.no ?? null, dateIso: saved?.updatedAt ?? now, title: store.draft.title || store.host.projectName || "",
-    customer: store.draft.customer, note: store.draft.note, currency: saved?.currency ?? currency.value,
+    customer: store.draft.customer, note: store.draft.note, currency: currency.value, // the draft's currency: the saved quote's while frozen, today's after Use current slice
     plates: d.quoteInput.plates, quantity: store.draft.quantity, result: d.result, selected: sel,
     sheet: { ...store.settings.sheet, ...saved?.sheet }, itemized: mode.value === "itemized",
   });

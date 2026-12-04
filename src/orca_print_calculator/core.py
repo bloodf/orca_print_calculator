@@ -780,6 +780,7 @@ def store_lock(path):
     windows (two processes, one storage folder) take turns. A folder that cannot lock at all (some network shares)
     runs unlocked rather than refusing every save."""
     try:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)  # first run: the storage folder may not exist yet
         fd = os.open(str(path) + ".lock", os.O_RDWR | os.O_CREAT, 0o600)
     except PermissionError as exc:
         raise CoreError("denied", str(exc)) from exc

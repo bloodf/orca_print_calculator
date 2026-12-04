@@ -92,7 +92,7 @@ function viewOf(plateIndex: number, slot: HostSlot, i: DeriveInput): SlotMatchVi
   const fromSpoolman = m.priceSource === "spool" || m.priceSource === "filament";
   if (!fromSpoolman && typeof manual === "number" && manual > 0) {
     const pricePerKg = manual / 10 ** safeDigits(i.currency);
-    return { plateIndex, slot, key: slotKey("manual", null, null, slot.preset), source: "manual", filamentId: m.filamentId, spoolId: null, pricePerKg, priceSource: "manual" };
+    return { plateIndex, slot, key: slotKey("manual", null, null, slot.preset), source: "manual", filamentId: m.filamentId, spoolId: m.spoolId, pricePerKg, priceSource: "manual", spoolPinned: m.spoolPinned };
   }
   // The engine merges slots by key and needs one price per key: a preset-priced match is keyed by its preset, not the filament.
   const keySource = fromSpoolman ? m.source : m.priceSource === "preset" ? "preset" : "none";
