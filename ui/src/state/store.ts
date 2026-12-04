@@ -253,8 +253,12 @@ let busyTimer: ReturnType<typeof setTimeout> | undefined;
 function takeBusy(s: HostState): void {
   store.busy = namesOf(s.busy);
   store.noLock = namesOf(s.noLock);
+  armBusy();
+}
+/** One timer while anything is busy. A read that failed (or threw) leaves store.busy as it was: ask again. */
+function armBusy(): void {
   clearTimeout(busyTimer);
-  busyTimer = store.busy.length ? setTimeout(() => void recoverState(), BUSY_RETRY) : undefined;
+  busyTimer = store.busy.length ? setTimeout(() => { busyTimer = undefined; void recoverState().catch(() => false).finally(() => { if (busyTimer === undefined) armBusy(); }); }, BUSY_RETRY) : undefined;
 }
 /** Each file as this page last took it from the host (a get_state it applied, or its own save): sent with every save
  * as the merge base, so the host keeps what other windows saved meanwhile and only this page's own changes win. */

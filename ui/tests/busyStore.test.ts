@@ -74,6 +74,32 @@ describe("a store busy in another window", () => {
   });
 });
 
+describe("polling a busy store", () => {
+  test("keeps asking after a get_state that failed", async () => {
+    const handlers: ((m: unknown) => void)[] = [];
+    const answers: unknown[] = [BUSY(), "fail", READY()];
+    let asked = 0;
+    window.orca = {
+      onMessage: (cb) => { handlers.push(cb); },
+      postMessage: (m) => {
+        const x = m as { type: string; id: number; cmd: string };
+        if (x.type !== "cmd" || x.cmd !== "get_state") return;
+        asked += 1;
+        const a = answers.length > 1 ? answers.shift() : answers[0];
+        const msg = a === "fail" ? { type: "res", id: x.id, ok: false, error: "host_error" } : { type: "res", id: x.id, ok: true, data: a };
+        setTimeout(() => handlers.forEach((fn) => fn(msg)), 5);
+      },
+    };
+    stop = S.init();
+    await flush();
+    await vi.advanceTimersByTimeAsync(3_100); await flush();   // second ask: fails
+    await vi.advanceTimersByTimeAsync(3_100); await flush();   // third ask: must still happen
+    expect(asked).toBeGreaterThanOrEqual(3);
+    expect(S.store.busy).toEqual([]);
+    expect(S.store.quotes.length).toBe(savedQuotes().length);
+  });
+});
+
 test("a folder that cannot lock says what to do", () => {
   const text = failText("Saving failed.", "no_lock");
   expect(text).not.toBe("Saving failed.");

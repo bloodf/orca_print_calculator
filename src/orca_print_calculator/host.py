@@ -328,6 +328,8 @@ class Host:
             self.unloaded.add(name)
             return None
         path = os.path.join(self.storage(), name)
+        for marks in (self.unreadable, self.unloaded, self.busy, self.no_lock):   # each load says afresh what is wrong
+            marks.discard(name)
         try:
             with core.store_lock(path, core.LOAD_WAIT):   # not while another window saves (Windows refuses os.replace on an open file)
                 data, note = core.load_store(path, kind)
@@ -345,10 +347,6 @@ class Host:
         if note:
             log.warning("%s was damaged: set aside, %s", name, "restored from .bak" if note == "restored" else "no .bak to restore")
             self.notes[note].append(STORE_KEYS[name])
-        self.unreadable.discard(name)
-        self.unloaded.discard(name)
-        self.busy.discard(name)
-        self.no_lock.discard(name)
         return data
 
     def save(self, name, obj, base=None):

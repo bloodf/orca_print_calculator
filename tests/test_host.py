@@ -122,10 +122,14 @@ class Loading(HostCase):
         self.pkg.PrintCalculator().register_capabilities()
         self.assertEqual(len(self.orca.registered), 1)
 
+    @unittest.skipUnless((SRC / "orca_print_calculator" / "app.html").is_file(),
+                         "app.html is built by python3 scripts/build.py (CI builds before the tests)")
+    def test_page_serves_the_built_app(self):
+        self.assertEqual(self.page.get_ui(), (Path(self.pkg.__file__).parent / "app.html").read_text("utf-8"))
+
     def test_page_basics(self):
         self.assertEqual(self.page.get_name(), "Print Calculator")
         self.assertEqual(self.page.get_type(), "Pages")
-        self.assertEqual(self.page.get_ui(), (Path(self.pkg.__file__).parent / "app.html").read_text("utf-8"))
         icon = self.page.get_icon()
         self.assertTrue(icon.startswith(self.orca.storage_dir))
         self.assertTrue(icon.endswith("orca_print_calculator-icon.png"))

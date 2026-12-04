@@ -222,9 +222,6 @@ class Merges(unittest.TestCase):
         self.assertEqual([q["no"] for q in m([], [quote("n1", 3), quote("n2", 3)], [quote("o", 3)])], [4, 5, 3])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class BusyOrUnlockable(unittest.TestCase):
     """A store another window holds is busy, never unreadable: the page keeps what it shows and asks again. A folder
@@ -271,3 +268,34 @@ class BusyOrUnlockable(unittest.TestCase):
             self.assertEqual(cm.exception.code, "no_lock")
             state = self.h.cmd_get_state(self.h.Host("t"), {}, 1)
         self.assertEqual(state["noLock"], ["settings", "quotes"])
+
+    def test_busy_then_failing_load_is_no_longer_busy(self):
+        held = os.open(str(self.store / "quotes.json") + ".lock", os.O_RDWR)
+        self.addCleanup(os.close, held)
+        self.core.fcntl.flock(held, self.core.fcntl.LOCK_EX)
+        with mock.patch.object(self.core, "LOAD_WAIT", 0.1):
+            self.assertEqual(self.h.cmd_get_state(self.host, {}, 1)["busy"], ["quotes"])
+        self.core.fcntl.flock(held, self.core.fcntl.LOCK_UN)
+        with mock.patch.object(self.core, "load_store", side_effect=self.core.CoreError("io", "disk")):
+            state = self.h.cmd_get_state(self.host, {}, 1)
+        self.assertEqual(state["busy"], [])                  # the page stops polling
+        self.assertNotIn("quotes", state["unloaded"])        # and shows the unreadable notice, not "loading soon"
+        self.assertIn("quotes", state["unreadable"])
+
+    def test_unlock_error_closes_the_descriptor_and_keeps_the_bodys_error(self):
+        core = self.core
+        closed = []
+        real_close = os.close
+        with mock.patch.object(core.os, "close", side_effect=lambda fd: (closed.append(fd), real_close(fd))), \
+                mock.patch.object(core.fcntl, "flock", side_effect=[None, OSError(errno.EIO, "unlock")]):
+            with self.assertRaises(KeyError):
+                with core.store_lock(self.store / "quotes.json"):
+                    raise KeyError("body")
+        self.assertEqual(len(closed), 1)
+        with mock.patch.object(core.fcntl, "flock", side_effect=[None, OSError(errno.EIO, "unlock")]):
+            with core.store_lock(self.store / "quotes.json"):
+                pass   # an unlock error with no body error is not raised: closing the descriptor releases the lock
+
+
+if __name__ == "__main__":
+    unittest.main()
