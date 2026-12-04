@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.11.14] - 2026-12-04
+
 ### Fixed
 - Saves are never written without the store lock. On a folder that cannot lock (some network shares) the save now fails with a disk error instead of writing unlocked, where another window could lose its save. While another window holds the lock, a save waits up to 10 seconds and then fails with "didn't answer in time, try again" instead of waiting forever.
 
