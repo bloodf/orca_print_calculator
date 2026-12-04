@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-04
+
 ### Fixed
 - Spooler's state no longer depends on OrcaSlicer's install records, which OrcaSlicer 2.5 doesn't let plugins read: 0.12.0's attempt was refused and logged by OrcaSlicer. Spooler is connected while it runs, in this or another OrcaSlicer window; otherwise Settings › Connections says "Spooler isn't running in this OrcaSlicer" and shows how to get it. The "turned off" and "not loaded" messages are gone, since neither can be known.
 
