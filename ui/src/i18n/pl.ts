@@ -697,6 +697,7 @@ export const pl: Record<MessageKey | PluralExtraKey, string> = {
   "req.spooler.link": "Kopiuj link do Spooler w Orca Cloud",
   "req.spooler.notFound": "Spooler nie jest zainstalowany w tym OrcaSlicer.",
   "req.spooler.off": "Spooler jest zainstalowany, ale wyłączony. Włącz go w Wtyczkach i sprawdź ponownie.",
+  "req.spooler.version": "Ta wersja Spoolera nie może udostępniać danych Kalkulatorowi. Zaktualizuj oba do najnowszej wersji.",
   "req.spooler.notLoaded": "Spooler jest zainstalowany, ale jeszcze nie wczytany: uruchom ponownie OrcaSlicer, aby w pełni go używać.",
   "req.linkCopied": "Link skopiowany. Wklej go w przeglądarce.",
   "req.spooler.noFolder": "OrcaSlicer nie przekazał jeszcze tej wtyczce, gdzie jest jej folder danych. Poczekaj chwilę i sprawdź ponownie.",

@@ -74,6 +74,56 @@ class SpoolerPresence(Case):
         self.assertEqual(state["spooler"], {"url": None, "presetToFilament": {}, "presetToSpool": {}})
         self.assertEqual(state["spoolerState"], "running")
 
+    def legacy(self, pid, age, state="active"):
+        root = self.datadir / "spooler"
+        root.mkdir(exist_ok=True)
+        import time
+        (root / "presence.json").write_text(json.dumps({
+            "schema": "orca-plugin-presence", "version": 1, "plugin": "spooler", "plugin_version": "0.38.0",
+            "session": "abc", "pid": pid, "started": 1, "ts": time.time() - age, "state": state}))
+
+    def test_an_old_presence_file_from_an_earlier_run_is_not_spooler(self):
+        self.spooler_files()
+        self.legacy(pid=1, age=30 * 86400, state="stopped")
+        state = self.state()
+        self.assertIsNone(state["spooler"])
+        self.assertEqual(state["spoolerState"], "missing")
+        self.legacy(pid=1, age=30 * 86400)           # active but long gone
+        self.assertIsNone(self.state()["spooler"])
+
+    def test_a_fresh_older_spooler_in_another_window_is_spooler(self):
+        self.legacy(pid=1, age=2)
+        state = self.state()
+        self.assertEqual(state["spoolerState"], "other_process")
+        self.assertIsNotNone(state["spooler"])
+
+    def test_install_and_uninstall_show_at_once(self):
+        self.spooler_files()
+        self.assertIsNone(self.state()["spooler"])
+        folder = install_spooler(self.datadir)
+        self.assertIsNotNone(self.state()["spooler"])       # no 60 s wait
+        shutil.rmtree(folder)
+        self.assertIsNone(self.state()["spooler"])
+
+    def test_running_with_no_data_folder_reads_no_relative_path(self):
+        spooler = self.h.mesh.Mesh("spooler", "Spooler", "0.40.0", "")
+        spooler.join()
+        self.addCleanup(spooler.leave)
+        from unittest import mock
+        with mock.patch.object(self.h.Host, "spooler_folders", lambda host, ask_storage=True: []), \
+                mock.patch.object(self.h.core, "read_spooler_files", side_effect=AssertionError("read a file")):
+            self.assertEqual(self.host.spooler_state()["spooler"], {"url": None, "presetToFilament": {}, "presetToSpool": {}})
+
+    def test_a_spooler_on_another_mesh_version_is_not_spooler(self):
+        spooler = self.h.mesh.Mesh("spooler", "Spooler", "9.0.0", str(self.datadir))
+        spooler.join()
+        self.addCleanup(spooler.leave)
+        reg = sys.modules["orca_plugin_mesh"]
+        reg.entries = {**reg.entries, "spooler": {**reg.entries["spooler"], "mesh": 2}}
+        state = self.state()
+        self.assertIsNone(state["spooler"])
+        self.assertEqual(state["spoolerState"], "newer")
+
     def test_check_again_sees_a_spooler_installed_since(self):
         self.spooler_files()
         self.assertIsNone(self.state()["spooler"])
@@ -93,6 +143,10 @@ class Joining(Case):
         self.assertIsNone(spooler.peer("print_calculator", legacy=False))
         page.on_load()   # the tab opened again
         self.assertEqual(spooler.peer("print_calculator", legacy=False).state, "running")
+        page.on_unload()
+        page.on_load()   # unloaded and loaded again at once: still one beat thread
+        import threading
+        self.assertEqual(sum(1 for t in threading.enumerate() if t.name == "print_calculator-mesh" and t.is_alive()), 1)
 
     def test_the_mesh_writes_no_file(self):
         before = {p for p in self.datadir.rglob("*")}

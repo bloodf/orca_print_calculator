@@ -660,6 +660,7 @@ export const messages = {
   "req.spooler.link": ["Copy link to Spooler on Orca Cloud", "Copiar link do Spooler no Orca Cloud"],
   "req.spooler.notFound": ["Spooler isn't installed in this OrcaSlicer.", "O Spooler não está instalado neste OrcaSlicer."],
   "req.spooler.off": ["Spooler is installed but turned off. Turn it on in Plugins, then check again.", "O Spooler está instalado, mas desativado. Ative-o em Plugins e verifique de novo."],
+  "req.spooler.version": ["This Spooler version can't share its data with the Calculator. Update both to their latest versions.", "Esta versão do Spooler não consegue compartilhar dados com a Calculadora. Atualize os dois para a versão mais recente."],
   "req.spooler.notLoaded": ["Spooler is installed but not loaded yet: restart OrcaSlicer to use it fully.", "O Spooler está instalado, mas ainda não foi carregado: reinicie o OrcaSlicer para usá-lo por completo."],
   "req.linkCopied": ["Link copied. Paste it into your browser.", "Link copiado. Cole no seu navegador."],
   "req.spooler.noFolder": ["OrcaSlicer hasn't told this plugin where its data folder is yet. Wait a moment, then Check again.", "O OrcaSlicer ainda não informou a este plugin onde fica a pasta de dados. Aguarde um pouco e verifique de novo."],

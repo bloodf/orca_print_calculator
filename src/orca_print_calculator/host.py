@@ -56,6 +56,15 @@ opener = None  # None = core.open_url (same-origin redirects only); replaced in 
 clock = time.monotonic  # replaced in tests
 
 
+def _fresh_presence(doc):
+    """A legacy presence file that is active and written within mesh.FRESH seconds (not ahead of the clock)."""
+    ts = doc.get("ts") if isinstance(doc, dict) else None
+    if not isinstance(ts, (int, float)) or isinstance(ts, bool) or doc.get("state") != "active":
+        return False
+    age = time.time() - ts
+    return -mesh.FUTURE_SLACK <= age <= mesh.FRESH
+
+
 class BadArgs(Exception):
     pass
 
@@ -327,28 +336,39 @@ class Host:
         if self.mesh is None and self.mesh_reader is None:
             self.mesh_reader = mesh.Mesh(MESH_ID, MESH_NAME, self.version, log=log.info)
         view = self.mesh or self.mesh_reader
-        view.root = self.data_root()
+        root = self.data_root()
+        if view.root != root:   # another data folder: what was found installed under the old one does not count
+            view.root, view._installed = root, (None, 0.0)
         return view
 
-    def spooler_companion(self, fresh=False):
-        """Spooler's state on the mesh: running, stale, other_process, not_loaded, off, missing, update, newer."""
+    def spooler_companion(self):
+        """Spooler's state on the mesh: running, stale, other_process, not_loaded, off, missing, update, newer.
+        OrcaSlicer's install state is read afresh each time (a small folder scan): an install or uninstall shows at
+        once. A presence file alone (an older Spooler, not on the mesh) counts only while it is fresh and active:
+        mesh.legacy_state reads any file of another process as other_process, even one an earlier run left stopped."""
         view = self.mesh_view()
-        if fresh:
-            view.installed(force=True)
-        return view.companions(ids=["spooler"])[0]["state"]
+        installed = view.installed(force=True)
+        state = view.companions(ids=["spooler"])[0]["state"]
+        peer = view.peer("spooler")
+        if peer is not None and peer.source == "file" and state in SPOOLER_PRESENT and not _fresh_presence(peer.legacy):
+            have = installed.get("spooler")
+            state = "missing" if have is None else "not_loaded" if have["enabled"] else "off"
+        return state
 
     def spooler(self, state):
         if state not in SPOOLER_PRESENT:
             return None
         infos = [core.read_spooler_files(folder.parent) for folder in self.spooler_folders()]
-        info = next((i for i in infos if i["detected"]), None) or (infos[0] if infos else core.read_spooler_files(""))
+        info = next((i for i in infos if i["detected"]), None) or (infos[0] if infos else None)
+        if info is None:   # no data folder known: nothing to read (never a path relative to OrcaSlicer's own folder)
+            return {"url": None, "presetToFilament": {}, "presetToSpool": {}}
         return {"url": info["spoolman_url"], "presetToFilament": info["preset_to_filament"],
                 "presetToSpool": info["preset_to_spool"]}
 
-    def spooler_state(self, fresh=False):
+    def spooler_state(self):
         """`spooler` (None when the mesh does not see it), `spoolerState` (its mesh state) and `spoolerLooked`, the
         folders searched for its files."""
-        state = self.spooler_companion(fresh)
+        state = self.spooler_companion()
         return {"spooler": self.spooler(state), "spoolerState": state,
                 "spoolerLooked": [str(f) for f in self.spooler_folders()]}
 
@@ -359,7 +379,11 @@ class Host:
             self.mesh = mesh.Mesh(MESH_ID, MESH_NAME, self.version, self.data_root(False), log=log.info)
         if not self.mesh._joined:
             self.mesh.join(page={"kind": "tab"})
-            self.mesh.start()
+            beat = self.mesh._beat
+            if beat is not None and beat.is_alive():   # unloaded and loaded again before the old beat saw the stop
+                self.mesh._stop.clear()
+            else:
+                self.mesh.start()
 
     def leave_mesh(self):
         if self.mesh is not None:
@@ -586,7 +610,7 @@ def cmd_get_state(host, args, rid):
 
 def cmd_check_requirements(host, args, rid):
     """Settings › Requirements › Check again: re-read Spooler's files."""
-    return host.spooler_state(fresh=True)  # Check again: read the install state now
+    return host.spooler_state()
 
 
 def _base(args, kind):

@@ -661,6 +661,7 @@ export const zhCN: Record<MessageKey, string> = {
   "req.spooler.link": "复制 Spooler 的 Orca Cloud 链接",
   "req.spooler.notFound": "此 OrcaSlicer 中未安装 Spooler。",
   "req.spooler.off": "Spooler 已安装但已关闭。请在插件中启用它，然后重新检查。",
+  "req.spooler.version": "此版本的 Spooler 无法与计算器共享数据。请将两者都更新到最新版本。",
   "req.spooler.notLoaded": "Spooler 已安装但尚未加载：请重启 OrcaSlicer 以完整使用。",
   "req.linkCopied": "链接已复制。请粘贴到浏览器中。",
   "req.spooler.noFolder": "OrcaSlicer 尚未告知此插件其数据文件夹的位置。请稍候，然后再次检查。",

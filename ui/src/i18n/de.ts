@@ -661,6 +661,7 @@ export const de: Record<MessageKey, string> = {
   "req.spooler.link": "Link zu Spooler in Orca Cloud kopieren",
   "req.spooler.notFound": "Spooler ist in diesem OrcaSlicer nicht installiert.",
   "req.spooler.off": "Spooler ist installiert, aber ausgeschaltet. Schalten Sie es unter Plugins ein und prüfen Sie erneut.",
+  "req.spooler.version": "Diese Spooler-Version kann ihre Daten nicht mit dem Rechner teilen. Aktualisieren Sie beide auf die neueste Version.",
   "req.spooler.notLoaded": "Spooler ist installiert, aber noch nicht geladen: Starten Sie OrcaSlicer neu, um es voll zu nutzen.",
   "req.linkCopied": "Link kopiert. Fügen Sie ihn in Ihren Browser ein.",
   "req.spooler.noFolder": "OrcaSlicer hat diesem Plugin seinen Datenordner noch nicht mitgeteilt. Kurz warten, dann erneut prüfen.",

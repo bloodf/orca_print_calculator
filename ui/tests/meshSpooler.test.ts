@@ -33,6 +33,22 @@ describe("Spooler on the plugin mesh", () => {
     expect(t("req.spooler.notFound")).not.toMatch(/open its tab/);
   });
 
+  test.each(["newer", "incompatible", "update"])("a Spooler on another mesh version (%s) is never said to be missing", (state) => {
+    store.spooler = null; store.spoolerLooked = ["/x"]; store.spoolerState = state;
+    installHost();
+    const r = row(mountComponent(RequirementsSettings));
+    expect(r.textContent).toContain(t("req.spooler.version"));
+    expect(r.textContent).not.toContain(t("req.spooler.notFound"));
+  });
+
+  test("the dev mock host answers Check again with the mesh state", async () => {
+    const { createMockHost } = await import("../src/mock/host");
+    const host = createMockHost("ok");
+    const got = new Promise<unknown>((res) => host.onMessage((m) => res((m as { data: unknown }).data)));
+    host.postMessage({ type: "cmd", id: 1, cmd: "check_requirements", args: {} });
+    expect(await got).toHaveProperty("spoolerState");
+  });
+
   test("Check again takes the mesh state", async () => {
     installHost({ check_requirements: () => ({ spooler: null, spoolerLooked: ["/x"], spoolerState: "off" }) });
     await checkRequirements();
