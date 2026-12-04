@@ -19,7 +19,9 @@ const run = async (theme, lang, w, h, dpr, label) => {
   await call("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: dpr, mobile: false });
   const prev = await call("Page.addScriptToEvaluateOnNewDocument", { source: `try { localStorage.clear(); } catch {} new MutationObserver((_, o) => { if (document.documentElement) { document.documentElement.setAttribute("data-orca-theme", "${theme}"); o.disconnect(); } }).observe(document, { childList: true }); ${inject}\nwindow.__opcInstall("ok");` });
   const before = events.length;
-  await call("Page.navigate", { url: pathToFileURL(html).href });
+  // goto waits for the new document's load event: right after Page.navigate the old page (same URL, same panel) still
+  // answers, so waitFor passed at once and the Tabs and reads raced the reload.
+  await b.goto(pathToFileURL(html).href);
   const r = { label, theme, lang, w, dpr, steps: {} };
   await waitFor(call, "document.querySelector('[data-price-panel]')");
   await delay(400);

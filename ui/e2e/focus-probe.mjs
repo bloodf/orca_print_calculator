@@ -16,14 +16,17 @@ for (const [theme, reduce] of [["light", false], ["dark", false], ["dark", true]
   await call("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   await call("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: reduce ? "reduce" : "no-preference" }] });
   const id = await call("Page.addScriptToEvaluateOnNewDocument", { source: `try { localStorage.clear(); } catch {} new MutationObserver((_, o) => { if (document.documentElement) { document.documentElement.setAttribute("data-orca-theme", "${theme}"); o.disconnect(); } }).observe(document, { childList: true }); ${inject}\nwindow.__opcInstall("ok");` });
-  await call("Page.navigate", { url: pathToFileURL(html).href });
+  // goto waits for the new document's load event: right after Page.navigate the old page (same URL, same panel) still
+  // answers, so waitFor passed at once and the Tabs and reads raced the reload.
+  await b.goto(pathToFileURL(html).href);
   await waitFor(call, "document.querySelector('[data-price-panel]')");
   await delay(500);
   const seen = {};
   for (let i = 0; i < 60; i++) {
     for (const type of ["keyDown", "keyUp"]) await call("Input.dispatchKeyEvent", { type, key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
-    await delay(260); // the outline colour transitions in (0.15 s) unless reduced motion is on
-    const f = await evaluate(call, `const e = document.activeElement; if (!e || !e.matches(':focus-visible')) return null; const cs = getComputedStyle(e); const kind = [...e.classList].filter(c => /^p-button-(secondary|info|success|warn|danger)$|^p-button$|^p-tab$|^p-inputtext$|^p-select-label$/.test(c)).join('.') || e.tagName; return { kind, outlineStyle: cs.outlineStyle, outlineWidth: cs.outlineWidth, outlineColor: cs.outlineColor, shadow: cs.boxShadow !== 'none', text: (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 24) };`);
+    // The outline colour transitions in unless reduced motion is on. A fixed wait read it mid-transition on a busy machine:
+    // wait for the focused element's own transitions to finish instead.
+    const f = await evaluate(call, `const e = document.activeElement; if (!e || !e.matches(':focus-visible')) return null; await Promise.all(e.getAnimations().map((a) => a.finished.catch(() => {}))); const cs = getComputedStyle(e); const kind = [...e.classList].filter(c => /^p-button-(secondary|info|success|warn|danger)$|^p-button$|^p-tab$|^p-inputtext$|^p-select-label$/.test(c)).join('.') || e.tagName; return { kind, outlineStyle: cs.outlineStyle, outlineWidth: cs.outlineWidth, outlineColor: cs.outlineColor, shadow: cs.boxShadow !== 'none', text: (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 24) };`);
     if (f && !seen[f.kind]) seen[f.kind] = f;
   }
   const motion = await evaluate(call, `const el = document.querySelector('.p-button'); const cs = getComputedStyle(el); return { transitionDuration: cs.transitionDuration, matches: matchMedia('(prefers-reduced-motion: reduce)').matches };`);
