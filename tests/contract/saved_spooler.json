@@ -347,7 +347,7 @@
      "spoolerLooked": [
       "/orca-data/spooler"
      ],
-     "spoolerState": "not_loaded",
+     "spoolerState": "running",
      "unloaded": [],
      "unreadable": []
     },
@@ -887,7 +887,7 @@
      "spoolerLooked": [
       "/orca-data/spooler"
      ],
-     "spoolerState": "not_loaded",
+     "spoolerState": "running",
      "unloaded": [],
      "unreadable": []
     },

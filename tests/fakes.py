@@ -3,6 +3,7 @@
 
 import enum
 import importlib
+import importlib.util
 import sys
 import tempfile
 import threading
@@ -48,6 +49,7 @@ class Preset:
 
 def install_orca(storage=None):
     """Register a fake `orca` in sys.modules and return it. `orca.state` drives what the host sees."""
+    sys.modules.pop("orca_plugin_mesh", None)   # a fresh OrcaSlicer: no plugin on the mesh yet
     orca = types.ModuleType("orca")
     orca.violations = []
     orca.registered = []
@@ -133,6 +135,18 @@ def install_spooler(datadir, enabled=True, version="0.39.17"):
     (folder / ".install_state.json").write_text(
         '{"plugin_name": "Spooler", "installed_version": "%s", "enabled": %s}' % (version, "true" if enabled else "false"))
     return folder
+
+
+def run_spooler(datadir, version="0.40.0"):
+    """A Spooler running in this OrcaSlicer: its entry on the plugin mesh (the shared registry install_orca resets).
+    The mesh module is the foundation's, loaded from the source tree; the entry is plain data, so any copy reads it."""
+    src = Path(__file__).resolve().parents[1] / "src" / "orca_print_calculator" / "mesh.py"
+    spec = importlib.util.spec_from_file_location("_fake_spooler_mesh", src)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    m = mod.Mesh("spooler", "Spooler", version, str(datadir))
+    m.join(caps={"stock": {"v": 1}})
+    return m
 
 
 def load_plugin(path):

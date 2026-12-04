@@ -30,10 +30,10 @@ const spoolman = computed<Row>(() => {
   if (sp.state === "offline") return { status: "missing", label: t("req.notFound"), detail: spoolmanErrorMessage(sp.error ?? "unknown") };
   return checking();
 });
-// The host asks the plugin mesh: installed and turned off is said as such (no "get it" line), not loaded yet gets a hint.
+// The host asks the plugin mesh. OrcaSlicer 2.5 denies plugins its install records, so a Spooler that isn't running can't
+// be told apart from one that isn't installed: it "isn't running in this OrcaSlicer", with how to get it.
 const spooler = computed<Row>(() => (busy.value ? checking()
-  : store.spooler ? { status: "found", label: t("req.connected"), detail: store.spoolerState === "not_loaded" ? t("req.spooler.notLoaded") : undefined }
-  : store.spoolerState === "off" ? { status: "missing", label: t("req.notConnected"), detail: t("req.spooler.off") }
+  : store.spooler ? { status: "found", label: t("req.connected") }
   : VERSION_GAP.includes(store.spoolerState) ? { status: "missing", label: t("req.notConnected"), detail: t("req.spooler.version") }
   : { status: "missing", label: t("req.notConnected"), absent: true, detail: t(store.spoolerLooked.length ? "req.spooler.notFound" : "req.spooler.noFolder") }));
 

@@ -3,9 +3,14 @@ present only when the mesh says so (running, in another window, or installed and
 behind. The mesh never writes a file for the Calculator."""
 import json
 import logging
+import os
 import shutil
+import subprocess
 import sys
+import textwrap
+import time
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from fakes import install_orca, install_spooler, load_plugin
@@ -46,48 +51,48 @@ class Case(unittest.TestCase):
 
 
 class SpoolerPresence(Case):
-    def test_files_left_by_an_uninstalled_spooler_are_not_spooler(self):
-        self.spooler_files()
-        state = self.state()
-        self.assertIsNone(state["spooler"])
-        self.assertEqual(state["spoolerState"], "missing")
-
-    def test_installed_and_on_is_present_with_its_settings(self):
-        self.spooler_files()
-        install_spooler(self.datadir)
-        state = self.state()
-        self.assertEqual(state["spooler"]["url"], "http://192.0.2.10:7912")
-        self.assertEqual(state["spoolerState"], "not_loaded")
-
-    def test_installed_but_turned_off_is_not_present(self):
-        self.spooler_files()
-        install_spooler(self.datadir, enabled=False)
-        state = self.state()
-        self.assertIsNone(state["spooler"])
-        self.assertEqual(state["spoolerState"], "off")
-
-    def test_running_on_the_mesh_is_present_even_before_it_wrote_files(self):
-        spooler = self.h.mesh.Mesh("spooler", "Spooler", "0.40.0", str(self.datadir))
-        spooler.join(caps={"stock": {"v": 1}})
-        self.addCleanup(spooler.leave)
-        state = self.state()
-        self.assertEqual(state["spooler"], {"url": None, "presetToFilament": {}, "presetToSpool": {}})
-        self.assertEqual(state["spoolerState"], "running")
+    """OrcaSlicer 2.5 denies plugins .install_state.json, so whether a stopped Spooler is installed can't be known:
+    Spooler is there when it runs (here, or fresh in another window), else absent, whatever files it left."""
 
     def legacy(self, pid, age, state="active"):
         root = self.datadir / "spooler"
         root.mkdir(exist_ok=True)
-        import time
         (root / "presence.json").write_text(json.dumps({
             "schema": "orca-plugin-presence", "version": 1, "plugin": "spooler", "plugin_version": "0.38.0",
             "session": "abc", "pid": pid, "started": 1, "ts": time.time() - age, "state": state}))
 
+    def running_spooler(self, mesh_version=None):
+        spooler = self.h.mesh.Mesh("spooler", "Spooler", "0.40.0", str(self.datadir))
+        spooler.join(caps={"stock": {"v": 1}})
+        self.addCleanup(spooler.leave)
+        if mesh_version is not None:
+            reg = sys.modules["orca_plugin_mesh"]
+            reg.entries = {**reg.entries, "spooler": {**reg.entries["spooler"], "mesh": mesh_version}}
+        return spooler
+
+    def test_files_left_behind_are_not_spooler(self):
+        self.spooler_files()
+        install_spooler(self.datadir)   # OrcaSlicer's record is there, but plugins may not read it
+        state = self.state()
+        self.assertIsNone(state["spooler"])
+        self.assertEqual(state["spoolerState"], "absent")
+
+    def test_running_on_the_mesh_is_present_with_its_settings(self):
+        self.spooler_files()
+        self.running_spooler()
+        state = self.state()
+        self.assertEqual(state["spooler"]["url"], "http://192.0.2.10:7912")
+        self.assertEqual(state["spoolerState"], "running")
+
+    def test_running_before_it_wrote_files(self):
+        self.running_spooler()
+        state = self.state()
+        self.assertEqual(state["spooler"], {"url": None, "presetToFilament": {}, "presetToSpool": {}})
+
     def test_an_old_presence_file_from_an_earlier_run_is_not_spooler(self):
         self.spooler_files()
         self.legacy(pid=1, age=30 * 86400, state="stopped")
-        state = self.state()
-        self.assertIsNone(state["spooler"])
-        self.assertEqual(state["spoolerState"], "missing")
+        self.assertEqual((self.state()["spooler"], self.state()["spoolerState"]), (None, "absent"))
         self.legacy(pid=1, age=30 * 86400)           # active but long gone
         self.assertIsNone(self.state()["spooler"])
 
@@ -97,38 +102,60 @@ class SpoolerPresence(Case):
         self.assertEqual(state["spoolerState"], "other_process")
         self.assertIsNotNone(state["spooler"])
 
-    def test_install_and_uninstall_show_at_once(self):
-        self.spooler_files()
-        self.assertIsNone(self.state()["spooler"])
-        folder = install_spooler(self.datadir)
-        self.assertIsNotNone(self.state()["spooler"])       # no 60 s wait
-        shutil.rmtree(folder)
+    def test_a_spooler_on_another_mesh_version_is_not_spooler(self):
+        self.running_spooler(mesh_version=2)
+        state = self.state()
+        self.assertIsNone(state["spooler"])
+        self.assertEqual(state["spoolerState"], "newer")
+
+    def test_stops_and_starts_show_at_once(self):
+        spooler = self.running_spooler()
+        self.assertIsNotNone(self.state()["spooler"])
+        spooler.leave()
         self.assertIsNone(self.state()["spooler"])
 
     def test_running_with_no_data_folder_reads_no_relative_path(self):
         spooler = self.h.mesh.Mesh("spooler", "Spooler", "0.40.0", "")
         spooler.join()
         self.addCleanup(spooler.leave)
-        from unittest import mock
         with mock.patch.object(self.h.Host, "spooler_folders", lambda host, ask_storage=True: []), \
                 mock.patch.object(self.h.core, "read_spooler_files", side_effect=AssertionError("read a file")):
             self.assertEqual(self.host.spooler_state()["spooler"], {"url": None, "presetToFilament": {}, "presetToSpool": {}})
 
-    def test_a_spooler_on_another_mesh_version_is_not_spooler(self):
-        spooler = self.h.mesh.Mesh("spooler", "Spooler", "9.0.0", str(self.datadir))
-        spooler.join()
-        self.addCleanup(spooler.leave)
-        reg = sys.modules["orca_plugin_mesh"]
-        reg.entries = {**reg.entries, "spooler": {**reg.entries["spooler"], "mesh": 2}}
-        state = self.state()
-        self.assertIsNone(state["spooler"])
-        self.assertEqual(state["spoolerState"], "newer")
 
-    def test_check_again_sees_a_spooler_installed_since(self):
-        self.spooler_files()
-        self.assertIsNone(self.state()["spooler"])
-        install_spooler(self.datadir)
-        self.assertIsNotNone(self.h.cmd_check_requirements(self.host, {}, 1)["spooler"])
+class DeniedInstallState(unittest.TestCase):
+    """OrcaSlicer 2.5 lists .install_state.json among the names a plugin may never open, reads included."""
+
+    CHILD = textwrap.dedent(r"""
+        import json, os, sys
+        sys.path.insert(0, sys.argv[1])
+        from fakes import install_orca, install_spooler, load_plugin
+        from pathlib import Path
+        orca = install_orca()
+        datadir = Path(orca.storage_dir).parents[2]
+        install_spooler(datadir)
+        touched = []
+        def hook(event, args):
+            if event in ("open", "os.listdir", "os.scandir") and args and ".install_state.json" in str(args[0]):
+                touched.append(str(args[0]))
+                raise PermissionError("denied filename")
+        sys.addaudithook(hook)
+        pkg = load_plugin(sys.argv[2])
+        pkg.PrintCalculator().register_capabilities()
+        page = pkg.CalculatorPage()
+        page.on_load()
+        state = pkg.host.cmd_get_state(pkg.HOST, {}, 1)
+        again = pkg.host.cmd_check_requirements(pkg.HOST, {}, 1)
+        page.on_unload()
+        print(json.dumps({"touched": touched, "state": state["spoolerState"], "again": again["spoolerState"]}))
+    """)
+
+    def test_install_state_is_never_opened(self):
+        r = subprocess.run([sys.executable, "-c", self.CHILD, str(ROOT / "tests"), str(SRC)],
+                           capture_output=True, text=True, timeout=60, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        out = json.loads(r.stdout.strip().splitlines()[-1])
+        self.assertEqual(out, {"touched": [], "state": "absent", "again": "absent"})
 
 
 class Joining(Case):

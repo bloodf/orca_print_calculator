@@ -26,7 +26,7 @@ OUT = ROOT / "tests" / "contract"
 FIX = ROOT / "tests" / "fixtures"
 sys.path.insert(0, str(ROOT / "tests"))
 
-from fakes import LifecycleEvent as LE, LifecycleEvtCode as Code, ctx, install_orca, install_spooler, load_plugin  # noqa: E402
+from fakes import LifecycleEvent as LE, LifecycleEvtCode as Code, ctx, install_orca, run_spooler, load_plugin  # noqa: E402
 
 NOW = "2026-11-10T12:00:00Z"
 STORAGE = "/orca-data/orca_plugins/plugin_data/orca_print_calculator"  # stands in for the temp storage dir
@@ -116,7 +116,7 @@ class Run:
         self.datadir = self.storage.parents[2]
         self.tmp = Path(tempfile.mkdtemp())
         if spooler:
-            install_spooler(self.datadir)
+            run_spooler(self.datadir)
             (self.datadir / "spooler").mkdir()
             (self.datadir / "spooler" / "spooler_settings.json").write_text(
                 json.dumps({"spoolman_url": "http://192.168.1.10:7912"}))
