@@ -797,13 +797,17 @@ def store_lock(path, wait=None):
         locked = True
         yield
     finally:
-        if locked:
-            if fcntl is not None:
-                fcntl.flock(fd, fcntl.LOCK_UN)
-            else:  # pragma: no cover - Windows
-                os.lseek(fd, 0, os.SEEK_SET)
-                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
-        os.close(fd)
+        try:
+            if locked:
+                if fcntl is not None:
+                    fcntl.flock(fd, fcntl.LOCK_UN)
+                else:  # pragma: no cover - Windows
+                    os.lseek(fd, 0, os.SEEK_SET)
+                    msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+        except OSError:  # closing the descriptor below releases the lock anyway; keep the body's own error
+            pass
+        finally:
+            os.close(fd)
 
 
 def _lock(fd, wait):
