@@ -24,8 +24,12 @@ const saved = computed(() => (frozen.value ? savedOf() : null));
 const open = computed(() => lead(saved.value ? t("quote.openBanner", { no: quoteNo(saved.value.no, intlLocale()), date: date(saved.value.updatedAt, locale.value) }) : t("quote.openDraft")));
 const reset = computed(() => lead(t("settings.reset", { names: store.settingsReset.map(settingLabel).join(", ") })));
 // Files not read only because OrcaSlicer had no storage folder yet get their own words: nothing is wrong with them.
-const notLoaded = computed(() => store.unreadable.filter((f) => store.unloaded.includes(f)));
-const broken = computed(() => store.unreadable.filter((f) => !store.unloaded.includes(f)));
+const notLoaded = computed(() => store.unreadable.filter((f) => store.unloaded.includes(f) && !store.busy.includes(f)));
+const broken = computed(() => store.unreadable.filter((f) => !store.unloaded.includes(f) && !store.noLock.includes(f)));
+const busyFiles = computed(() => store.unreadable.filter((f) => store.busy.includes(f)));
+const lockless = computed(() => store.unreadable.filter((f) => store.noLock.includes(f)));
+const inUse = computed(() => lead(t("host.busy", { files: filesText(busyFiles.value) })));
+const noLock = computed(() => lead(t("host.noLock", { files: filesText(lockless.value) })));
 const unreadable = computed(() => lead(t("host.unreadable", { files: filesText(broken.value) })));
 const waiting = computed(() => lead(t("host.notLoaded", { files: filesText(notLoaded.value) })));
 const off = computed(() => lead(t("spoolman.offlineAlert")));
@@ -42,6 +46,8 @@ const sliceKey = (plates: readonly { index: number; seconds: number | null }[] |
 const keys = computed(() => ({
   unreadable: `unreadable:${broken.value.join(",")}`,
   notLoaded: `not-loaded:${notLoaded.value.join(",")}`,
+  busy: `busy:${busyFiles.value.join(",")}`,
+  noLock: `no-lock:${lockless.value.join(",")}`,
   quote: `quote-open:${saved.value?.id ?? "draft"}:${otherCurrency.value ?? ""}:${sliceKey(store.pendingPlates)}`,
   offline: `spoolman-down:${store.settings.spoolman.url}:${store.spoolman.error ?? ""}`,
   stale: `stale:${store.plates.filter((p) => p.stale).map((p) => p.index).join(",")}`,
@@ -54,6 +60,8 @@ const keys = computed(() => ({
 <template>
   <OuiBanner v-if="store.settingsReset.length" tone="warn" :title="reset[0]" data-settings-reset dismissible :close-label="close" @dismiss="dismissSettingsReset">{{ reset[1] }}</OuiBanner>
   <OuiBanner :show="broken.length > 0" tone="error" :title="unreadable[0]" data-unreadable dismissible :dismiss-key="keys.unreadable" :close-label="close">{{ unreadable[1] }}</OuiBanner>
+  <OuiBanner :show="busyFiles.length > 0" tone="info" :title="inUse[0]" data-busy dismissible :dismiss-key="keys.busy" :close-label="close">{{ inUse[1] }}</OuiBanner>
+  <OuiBanner :show="lockless.length > 0" tone="error" :title="noLock[0]" data-no-lock dismissible :dismiss-key="keys.noLock" :close-label="close">{{ noLock[1] }}</OuiBanner>
   <OuiBanner :show="notLoaded.length > 0" tone="info" :title="waiting[0]" data-not-loaded dismissible :dismiss-key="keys.notLoaded" :close-label="close">{{ waiting[1] }}</OuiBanner>
   <OuiBanner :show="frozen" tone="info" :title="open[0]" data-quote-banner dismissible :dismiss-key="keys.quote" :close-label="close">
     {{ open[1] }} <span v-if="otherCurrency">{{ t("quote.currencyNote", { old: otherCurrency, now: liveCurrency }) }} </span><span v-if="store.pendingPlates">{{ t("plates.newSlice") }}</span>

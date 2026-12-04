@@ -38,6 +38,10 @@ export const store = reactive({
   unreadable: [] as string[],
   /** Of those, the ones not read only because the host had no storage folder yet: read again before any save. */
   unloaded: [] as string[],
+  /** Of `unloaded`: files another OrcaSlicer window held when the host read them; asked again by itself. */
+  busy: [] as string[],
+  /** Files on a folder that cannot lock: never written, so other windows' work is safe. */
+  noLock: [] as string[],
   quarantined: [] as unknown[],
   spooler: null as SpoolerInfo,
   spoolerLooked: [] as string[],
@@ -243,6 +247,15 @@ export async function checkRequirements(): Promise<void> {
 /** A save refused with this code is retried once after the files are read again (get_state): the host refuses to
  * write over a file it has not read, e.g. one it could not read before its storage folder was available. */
 export const RECOVER_CODES = ["unreadable"];
+const BUSY_RETRY = 3000;
+let busyTimer: ReturnType<typeof setTimeout> | undefined;
+/** Busy files are read again by themselves until they load; meanwhile the page keeps what it shows and saves nothing. */
+function takeBusy(s: HostState): void {
+  store.busy = namesOf(s.busy);
+  store.noLock = namesOf(s.noLock);
+  clearTimeout(busyTimer);
+  busyTimer = store.busy.length ? setTimeout(() => void recoverState(), BUSY_RETRY) : undefined;
+}
 /** Each file as this page last took it from the host (a get_state it applied, or its own save): sent with every save
  * as the merge base, so the host keeps what other windows saved meanwhile and only this page's own changes win. */
 export const seen: { settings: unknown; quotes: unknown } = { settings: null, quotes: null };
@@ -289,6 +302,7 @@ export async function recoverState(all = false): Promise<boolean> {
   }
   store.unreadable = still;
   store.unloaded = namesOf(s.unloaded);
+  takeBusy(s);
   // As at boot: a number is never reused, whichever of the two files arrived now.
   store.settings = { ...store.settings, sheet: { ...store.settings.sheet, nextNo: freshNextNo(store.settings.sheet.nextNo, store.quotes) } };
   return !wanted.some((n) => still.includes(n));
@@ -322,6 +336,7 @@ function applyState(s: HostState): void {
   noteDamaged(s);
   store.unreadable = unreadableOf(s);
   store.unloaded = namesOf(s.unloaded);
+  takeBusy(s);
   // Anything we cannot make sense of is treated as an unreadable file for this session: built-ins on screen, nothing written.
   const fromFile = settingsFrom(s);
   const savedCurrency = s.settings && typeof s.settings.currency === "string" ? s.settings.currency : null;
@@ -375,6 +390,6 @@ export function init(): () => void {
   ready();
   void loadState();
   const stopAuto = startAutoRefresh();
-  booted = () => { offs.forEach((o) => o()); document.removeEventListener("visibilitychange", onHide); stopAuto(); };
+  booted = () => { offs.forEach((o) => o()); document.removeEventListener("visibilitychange", onHide); stopAuto(); clearTimeout(busyTimer); };
   return booted;
 }
