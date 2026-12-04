@@ -21,9 +21,14 @@ from pathlib import Path
 
 import orca
 
-from . import core
+from . import core, mesh  # mesh: ui-foundation's plugin mesh (python/mesh.py), copied by scripts/build.py
 
 log = logging.getLogger("orca_print_calculator")
+MESH_ID = "print_calculator"
+MESH_NAME = "Print Calculator"
+# Spooler counts as present when the mesh sees it running (here or in another window), or installed and turned on
+# but not loaded yet. Files it left behind after an uninstall, or a turned-off install, are not Spooler.
+SPOOLER_PRESENT = ("running", "stale", "other_process", "not_loaded")
 STORE_KEYS = {core.SETTINGS_FILE: "settings", core.QUOTES_FILE: "quotes"}  # file -> the name the page uses
 log.propagate = False
 
@@ -49,6 +54,15 @@ _ASYNC = object()  # handler answers later from its own thread
 
 opener = None  # None = core.open_url (same-origin redirects only); replaced in tests
 clock = time.monotonic  # replaced in tests
+
+
+def _fresh_presence(doc):
+    """A legacy presence file that is active and written within mesh.FRESH seconds (not ahead of the clock)."""
+    ts = doc.get("ts") if isinstance(doc, dict) else None
+    if not isinstance(ts, (int, float)) or isinstance(ts, bool) or doc.get("state") != "active":
+        return False
+    age = time.time() - ts
+    return -mesh.FUTURE_SLACK <= age <= mesh.FRESH
 
 
 class BadArgs(Exception):
@@ -213,6 +227,8 @@ class Host:
         self.unreadable = set()  # store files that could neither be read nor set aside: never overwritten
         self.unloaded = set()    # store files not read because storage was unavailable: never overwritten until read
         self.storage_warned = False
+        self.mesh = None         # joined while the tab is loaded (join_mesh, leave_mesh)
+        self.mesh_reader = None  # reads the mesh before the tab joins
         self.notes = {"restored": [], "reset": []}  # store files restored from .bak or reset; told once
         self.busy = set()        # store files another window held at the last load: unloaded, asked again
         self.no_lock = set()     # store files on a folder that cannot lock: never written
@@ -298,28 +314,80 @@ class Host:
     def push_plates(self, **extra):
         self.event("plates", {"plates": self.plate_list(), **extra})
 
-    def spooler_folders(self):
+    def spooler_folders(self, ask_storage=True):
         """Where Spooler keeps its files: <data folder>/spooler, the data folder being the one above orca_plugins.
         Found from the storage folder (orca_plugins/plugin_data/[_subscribed/<user>/]<key>) and from this package's
         own folder (orca_plugins/[_subscribed/<user>/<uuid>/__whl_extracted__/]...), known before storage is."""
         out = []
-        for start in (self.storage(), os.path.dirname(os.path.abspath(__file__))):
+        for start in (self.storage() if ask_storage else "", os.path.dirname(os.path.abspath(__file__))):
             datadir = next((p.parent for p in Path(start).parents if p.name == "orca_plugins"), None) if start else None
             if datadir and datadir / "spooler" not in out:
                 out.append(datadir / "spooler")
         return out
 
-    def spooler(self):
-        for folder in self.spooler_folders():
-            info = core.read_spooler_files(folder.parent)
-            if info["detected"]:
-                return {"url": info["spoolman_url"], "presetToFilament": info["preset_to_filament"],
-                        "presetToSpool": info["preset_to_spool"]}
-        return None
+    def data_root(self, ask_storage=True):
+        """OrcaSlicer's data folder (the one above orca_plugins), or "" when neither storage nor this package tells.
+        ask_storage False: from this package's folder only (on_load never asks for storage, see CalculatorPage)."""
+        folders = self.spooler_folders(ask_storage)
+        return str(folders[0].parent) if folders else ""
+
+    def mesh_view(self):
+        """The Calculator's mesh handle (joined while the tab is loaded), else a reader that never joins."""
+        if self.mesh is None and self.mesh_reader is None:
+            self.mesh_reader = mesh.Mesh(MESH_ID, MESH_NAME, self.version, log=log.info)
+        view = self.mesh or self.mesh_reader
+        root = self.data_root()
+        if view.root != root:   # another data folder: what was found installed under the old one does not count
+            view.root, view._installed = root, (None, 0.0)
+        return view
+
+    def spooler_companion(self):
+        """Spooler's state on the mesh: running, stale, other_process, not_loaded, off, missing, update, newer.
+        OrcaSlicer's install state is read afresh each time (a small folder scan): an install or uninstall shows at
+        once. A presence file alone (an older Spooler, not on the mesh) counts only while it is fresh and active:
+        mesh.legacy_state reads any file of another process as other_process, even one an earlier run left stopped."""
+        view = self.mesh_view()
+        installed = view.installed(force=True)
+        state = view.companions(ids=["spooler"])[0]["state"]
+        peer = view.peer("spooler")
+        if peer is not None and peer.source == "file" and state in SPOOLER_PRESENT and not _fresh_presence(peer.legacy):
+            have = installed.get("spooler")
+            state = "missing" if have is None else "not_loaded" if have["enabled"] else "off"
+        return state
+
+    def spooler(self, state):
+        if state not in SPOOLER_PRESENT:
+            return None
+        infos = [core.read_spooler_files(folder.parent) for folder in self.spooler_folders()]
+        info = next((i for i in infos if i["detected"]), None) or (infos[0] if infos else None)
+        if info is None:   # no data folder known: nothing to read (never a path relative to OrcaSlicer's own folder)
+            return {"url": None, "presetToFilament": {}, "presetToSpool": {}}
+        return {"url": info["spoolman_url"], "presetToFilament": info["preset_to_filament"],
+                "presetToSpool": info["preset_to_spool"]}
 
     def spooler_state(self):
-        """`spooler` plus `spoolerLooked`, the folders searched, which the page shows when Spooler isn't found."""
-        return {"spooler": self.spooler(), "spoolerLooked": [str(f) for f in self.spooler_folders()]}
+        """`spooler` (None when the mesh does not see it), `spoolerState` (its mesh state) and `spoolerLooked`, the
+        folders searched for its files."""
+        state = self.spooler_companion()
+        return {"spooler": self.spooler(state), "spoolerState": state,
+                "spoolerLooked": [str(f) for f in self.spooler_folders()]}
+
+    def join_mesh(self):
+        """On the tab's load: publish the Calculator on the mesh, with a beat thread. ready() is never called, so the
+        mesh writes no file for the Calculator (it needs no legacy presence: no older plugin reads one)."""
+        if self.mesh is None:
+            self.mesh = mesh.Mesh(MESH_ID, MESH_NAME, self.version, self.data_root(False), log=log.info)
+        if not self.mesh._joined:
+            self.mesh.join(page={"kind": "tab"})
+            beat = self.mesh._beat
+            if beat is not None and beat.is_alive():   # unloaded and loaded again before the old beat saw the stop
+                self.mesh._stop.clear()
+            else:
+                self.mesh.start()
+
+    def leave_mesh(self):
+        if self.mesh is not None:
+            self.mesh.leave()
 
     def load(self, name, kind):
         """Parsed file or None. Wrong JSON type is set aside like a corrupt file. A file that can be neither

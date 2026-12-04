@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- The Calculator joins the shared plugin mesh (ui-foundation 5.20.0) as Print Calculator, so companion plugins in the same OrcaSlicer can see it. It writes no file for this.
+- Spooler counts as connected only when it is installed and on, or running in this or another OrcaSlicer window. Files an uninstalled Spooler left behind no longer show it as connected. Settings › Connections says when Spooler is installed but turned off, or installed but not loaded until a restart.
+
 ## [0.11.17] - 2026-12-04
 
 ### Fixed

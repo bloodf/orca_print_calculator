@@ -29,7 +29,7 @@ describe("Settings › Connections", () => {
     }
     expect(root.textContent).toContain(t("req.spoolman.how"));
     expect(root.textContent).toContain(t("req.spooler.how"));
-    expect(row(root, "spooler").textContent).toContain("Spooler was not found. If it is installed, open its tab once, then check again.");
+    expect(row(root, "spooler").textContent).toContain("Spooler isn't installed in this OrcaSlicer.");
     expect(root.textContent).not.toMatch(LEAKS);
     expect(root.innerHTML).not.toMatch(LEAKS); // not in an attribute either: nothing on the page leads out of it
     expect(root.querySelector("a")).toBeNull();

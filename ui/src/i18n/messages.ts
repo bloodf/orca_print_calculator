@@ -658,7 +658,10 @@ export const messages = {
   "req.spooler.why": ["Fills in the Spoolman address and the filament mapping for you.", "Preenche o endereço do Spoolman e o mapeamento de filamentos para você."],
   "req.spooler.how": ["Subscribe to Spooler on Orca Cloud, then open Plugins in OrcaSlicer, refresh and enable it. On macOS, Plugins is in the File menu of the menu bar. On Windows and Linux, click the small arrow next to File at the top left of the window.", "Assine o Spooler no Orca Cloud e depois, no OrcaSlicer, abra Plugins, atualize e ative o plugin. No macOS, Plugins fica no menu Arquivo da barra de menus. No Windows e no Linux, clique na setinha ao lado de Arquivo, no canto superior esquerdo da janela."],
   "req.spooler.link": ["Copy link to Spooler on Orca Cloud", "Copiar link do Spooler no Orca Cloud"],
-  "req.spooler.notFound": ["Spooler was not found. If it is installed, open its tab once, then check again.", "O Spooler não foi encontrado. Se estiver instalado, abra a aba dele uma vez e verifique de novo."],
+  "req.spooler.notFound": ["Spooler isn't installed in this OrcaSlicer.", "O Spooler não está instalado neste OrcaSlicer."],
+  "req.spooler.off": ["Spooler is installed but turned off. Turn it on in Plugins, then check again.", "O Spooler está instalado, mas desativado. Ative-o em Plugins e verifique de novo."],
+  "req.spooler.version": ["This Spooler version can't share its data with the Calculator. Update both to their latest versions.", "Esta versão do Spooler não consegue compartilhar dados com a Calculadora. Atualize os dois para a versão mais recente."],
+  "req.spooler.notLoaded": ["Spooler is installed but not loaded yet: restart OrcaSlicer to use it fully.", "O Spooler está instalado, mas ainda não foi carregado: reinicie o OrcaSlicer para usá-lo por completo."],
   "req.linkCopied": ["Link copied. Paste it into your browser.", "Link copiado. Cole no seu navegador."],
   "req.spooler.noFolder": ["OrcaSlicer hasn't told this plugin where its data folder is yet. Wait a moment, then Check again.", "O OrcaSlicer ainda não informou a este plugin onde fica a pasta de dados. Aguarde um pouco e verifique de novo."],
 } satisfies Record<string, readonly [string, string?]>;

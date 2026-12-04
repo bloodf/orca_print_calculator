@@ -16,6 +16,8 @@ const SPOOLMAN_URL = "https://github.com/Donkie/Spoolman";
 const SPOOLER_URL = "https://cloud.orcaslicer.com/p/50c35dcbd6f3";
 /** `absent`: optional and not there (a neutral chip, with how to get it); otherwise `missing` is what was set up and does not answer. */
 type Row = { status: "found" | "missing" | "checking" | "unknown"; label: string; detail?: string; absent?: boolean };
+/** Spooler runs, but on another version of the plugin mesh: it is there, it just can't share its data with this one. */
+const VERSION_GAP = ["newer", "incompatible", "update"];
 const busy = ref(false);
 const saved = computed(() => store.settings.spoolman.url.trim());
 const checking = (): Row => ({ status: "checking", label: t("req.checking") });
@@ -28,8 +30,11 @@ const spoolman = computed<Row>(() => {
   if (sp.state === "offline") return { status: "missing", label: t("req.notFound"), detail: spoolmanErrorMessage(sp.error ?? "unknown") };
   return checking();
 });
+// The host asks the plugin mesh: installed and turned off is said as such (no "get it" line), not loaded yet gets a hint.
 const spooler = computed<Row>(() => (busy.value ? checking()
-  : store.spooler ? { status: "found", label: t("req.connected") }
+  : store.spooler ? { status: "found", label: t("req.connected"), detail: store.spoolerState === "not_loaded" ? t("req.spooler.notLoaded") : undefined }
+  : store.spoolerState === "off" ? { status: "missing", label: t("req.notConnected"), detail: t("req.spooler.off") }
+  : VERSION_GAP.includes(store.spoolerState) ? { status: "missing", label: t("req.notConnected"), detail: t("req.spooler.version") }
   : { status: "missing", label: t("req.notConnected"), absent: true, detail: t(store.spoolerLooked.length ? "req.spooler.notFound" : "req.spooler.noFolder") }));
 
 async function again(): Promise<void> {

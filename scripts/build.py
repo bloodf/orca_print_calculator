@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PKG = "orca_print_calculator"
 SRC = ROOT / "src" / PKG
 UI = ROOT / "ui"
-MODULES = ("core", "host")
+MODULES = ("core", "host", "mesh")  # mesh.py: copied from ui-foundation by copy_vendored()
 
 
 ICON = ROOT / "brand" / "plugin-icon.png"  # the store tile at 40 px; OrcaSlicer draws it 20 px high
@@ -46,6 +46,13 @@ def build_ui():
     if not index.is_file():
         raise SystemExit("ui build produced no %s" % index.relative_to(ROOT))
     return index.read_text("utf-8")
+
+
+def copy_vendored():
+    """ui-foundation's plugin mesh, as installed in ui/node_modules: the wheel ships that copy (committed too, so the
+    Python tests run on a fresh checkout)."""
+    src = UI / "node_modules" / "@orca-plugins" / "ui-foundation" / "python" / "mesh.py"
+    (SRC / "mesh.py").write_bytes(src.read_bytes().replace(b"\r\n", b"\n"))
 
 
 def write_assets(html, png):
@@ -110,6 +117,7 @@ def build(out_dir=ROOT / "dist", release_tag=None):
     if release_tag is not None and release_tag.lstrip("v") != project["version"]:
         raise SystemExit("tag %s does not match version %s" % (release_tag, project["version"]))
     write_assets(build_ui(), icon_png())
+    copy_vendored()
     files = wheel_files(project)
     files.update(dist_info(project, files))
     out_dir.mkdir(parents=True, exist_ok=True)
