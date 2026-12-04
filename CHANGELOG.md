@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.11.12] - 2026-12-04
+
+### Changed
+- The shared Orca UI foundation is 5.19.5 (was 5.18.1): Vue 3.5.47 and the newer icon set. Nothing else in the page changes.
+
 ## [0.11.11] - 2026-12-04
 
 ### Fixed
