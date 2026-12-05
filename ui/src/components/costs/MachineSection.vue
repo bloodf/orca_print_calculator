@@ -62,7 +62,7 @@ const summary = computed(() => {
 // A quote priced before calc 4 reprints the whole plate under "expected_waste": it says so, and offers no second whole-plate choice.
 const olderFailure = computed(() => (derived.value.quoteInput.calc ?? LEGACY_CALC) < PIECE_CALC);
 const modeLabel = (v: FailureMode): string => t(`field.failureMode.${v === "expected_waste" && olderFailure.value ? "plate_waste" : v}`);
-const modes = computed(() => (olderFailure.value ? (["markup", "expected_waste"] as const) : (["expected_waste", "plate_waste", "markup"] as const)).map((v) => ({ value: v, label: modeLabel(v) })));
+const modes = computed(() => (olderFailure.value && mode.value.value !== "plate_waste" ? (["markup", "expected_waste"] as const) : (["expected_waste", "plate_waste", "markup"] as const)).map((v) => ({ value: v, label: modeLabel(v) })));
 const wearText = (b: boolean) => t(b ? "common.on" : "common.off");
 const amount = computed(() => sectionAmount("energy", "depreciation", "maintenance", "fixed", "failure"));
 </script>
