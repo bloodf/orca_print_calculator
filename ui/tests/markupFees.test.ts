@@ -91,13 +91,13 @@ describe("quotes saved before calc 3 keep their prices", () => {
     expect(c.flags.belowTarget).toBe(false);
   });
   test("an unknown version is still refused", () => {
-    expect(computeQuote(input(10_000, channel(), 4))).toMatchObject({ ok: false, problems: [{ code: "invalid_option", path: "calc" }] });
+    expect(computeQuote(input(10_000, channel(), 5))).toMatchObject({ ok: false, problems: [{ code: "invalid_option", path: "calc" }] });
   });
   test("a saved calc 2 quote with a fee channel reopens at its saved price and offers the reprice", async () => {
     load("ok");
     store.quotes = [];
     const fresh = (await saveQuote())!;
-    expect(fresh.input.calc).toBe(3);
+    expect(fresh.input.calc).toBe(CALC_VERSION);
     const fee: QuoteChannel = { ...fresh.input.channels.find((c) => c.id === fresh.channelId)!, tiers: [tier(0, 2000)] };
     const v2Input: QuoteInput = { ...fresh.input, calc: 2, channels: fresh.input.channels.map((c) => (c.id === fee.id ? fee : c)) };
     const v2 = computeQuote(v2Input);

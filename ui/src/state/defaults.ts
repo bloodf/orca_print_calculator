@@ -88,7 +88,7 @@ const int = (min: number, max: number) => (v: unknown): boolean => typeof v === 
 const bool = (v: unknown): boolean => typeof v === "boolean";
 const SHAPES: { [K in keyof Defaults]: (v: unknown) => boolean } = {
   energyPerKwh: (v) => v === null || (typeof v === "string" && /^\d{1,9}(\.\d{1,9})?$/.test(v)),
-  failureBp: int(0, 9500), failureMode: (v) => v === "markup" || v === "expected_waste", failureIncludesMachine: bool, depreciationEnabled: bool,
+  failureBp: int(0, 9500), failureMode: (v) => v === "markup" || v === "expected_waste" || v === "plate_waste", failureIncludesMachine: bool, depreciationEnabled: bool,
   maintenancePerHourMinor: int(0, BIG), fixedPerPrintHourMinor: int(0, BIG), laborPerHourMinor: (v) => v === null || int(0, BIG)(v),
   laborMinutes: int(0, 6000), setupMinutes: int(0, 6000), targetMarginBp: int(0, MAX_MARGIN_BP),
   pretty: (v) => (PRETTY_MODES as readonly unknown[]).includes(v), minOrderMinor: int(0, BIG),

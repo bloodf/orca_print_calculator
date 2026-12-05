@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import Checkbox from "primevue/checkbox";
 import { computed, nextTick, ref, useId, watch } from "vue";
-import type { PlateRow } from "../../engine/quote";
+import { LEGACY_CALC, PIECE_CALC, type PlateRow } from "../../engine/quote";
 import { duration, grams, money, slicedTime, date } from "../../format";
 import { t } from "../../i18n";
-import { currency, locale, store } from "../../state/store";
+import { currency, derived, locale, store } from "../../state/store";
 import type { HostPlate, PlateSnapshot, SlotMatchView } from "../../state/types";
 import { OuiIcon, OuiThumb } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
@@ -42,6 +42,8 @@ const savedDate = computed(() => {
 watch(() => pickRequest.seq, () => { if (pickRequest.plate === props.plate.index) open.value = true; });
 // a cost that leaves out an unknown time or weight is partial, and says so
 const partial = computed(() => !!props.row && (seconds.value === null || totalGrams.value === null));
+// calc 4, several pieces per run: this plate's share of one piece, so the plate that drives the cost stands out
+const perPiece = computed(() => (props.include && props.row && store.draft.unitsPerSet > 1 && (derived.value.quoteInput.calc ?? LEGACY_CALC) >= PIECE_CALC ? props.row.pieceMinor : null));
 const unpriced = computed(() => props.include && props.matches.some((m) => m.pricePerKg === null));
 
 async function toggle(slotN: number): Promise<void> {
@@ -85,6 +87,7 @@ async function toggle(slotN: number): Promise<void> {
       </p>
       <span v-if="include && partial" class="oui-chip" data-tone="warn">{{ t("price.partial") }}</span>
       <p v-else-if="include && copies > 1" class="oui-meta num">{{ t("plate.costTimes", { n: copies }) }}</p>
+      <p v-if="perPiece !== null" class="oui-meta num" data-testid="plate-per-piece">{{ t("plate.perPiece", { amount: money(perPiece, currency, locale) }) }}</p>
     </div>
     <div v-if="open" :id="id" ref="list" class="rows">
       <MaterialRow v-for="m in matches" :key="m.slot.n" :match="m" />

@@ -2,7 +2,7 @@
 import type { ChannelDef } from "../engine/channels";
 import type { Lang } from "../i18n";
 import type { MatchSource, SlotOverride, SpoolmanFilament, SpoolmanSpool } from "../engine/match";
-import type { ChannelQuote, DiscountTier, PrettyMode, QuoteExtra, QuoteInput, QuoteResult, QuoteSlot } from "../engine/quote";
+import type { ChannelQuote, DiscountTier, FailureMode, PrettyMode, QuoteExtra, QuoteInput, QuoteResult, QuoteSlot } from "../engine/quote";
 
 export type { ChannelDef, DiscountTier, PrettyMode, QuoteExtra, QuoteInput, QuoteResult, QuoteSlot, SlotOverride };
 
@@ -36,7 +36,7 @@ export type CatalogExtra = { key: string; label: string; unitMinor: number; qtyE
 export type SheetBrand = { logo: string; taxId: string; phone: string; email: string; website: string; address: string; payment: string; accent: string };
 export type Defaults = {
   energyPerKwh: string | null; // canonical "0.95" (dot decimal, major units); null = not set
-  failureBp: number; failureMode: "markup" | "expected_waste"; failureIncludesMachine: boolean;
+  failureBp: number; failureMode: FailureMode; failureIncludesMachine: boolean;
   depreciationEnabled: boolean; maintenancePerHourMinor: number; fixedPerPrintHourMinor: number;
   laborPerHourMinor: number | null; laborMinutes: number; setupMinutes: number;
   targetMarginBp: number; pretty: PrettyMode; minOrderMinor: number;

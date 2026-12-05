@@ -118,7 +118,7 @@ describe("H03: older quotes keep their numbers", () => {
     expect(ok(base({ calc: 1 })).orderCost).toBe(100);
   });
   test("an unknown calculation version is refused, not guessed", () => {
-    const r = computeQuote(base({ calc: 4 }));
+    const r = computeQuote(base({ calc: 5 }));
     expect(r).toMatchObject({ ok: false, problems: [{ code: "invalid_option", path: "calc" }] });
   });
   test("new quotes are stamped; reopening an old one and saving it does not stamp it", async () => {

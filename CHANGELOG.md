@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- When one run of the plates makes several pieces, the cost per piece is now the run's cost divided by the pieces it makes, and the price, profit per piece and batch table use it. Before, an order smaller than a run charged the whole run to the pieces ordered, so one piece of an 11-piece run cost as much as the run.
+- The Costs panel shows the cost per run and the cost of this order under the cost per piece. Pieces an order prints beyond what was asked are a line of their own; the order profit still counts them, and the price panel shows the price per piece with them charged as well.
+- Each plate shows its share of one piece, so the plate that drives the cost stands out. Plate costs no longer include the labor time, which is paid once per run.
+- Failure cost: "Reprint only the failed part" (the default) charges a failure as one part of the plate; "Reprint the whole plate" keeps the earlier behaviour. Quotes saved before this version keep their numbers until they are repriced.
+
 ## [0.12.1] - 2026-12-04
 
 ### Fixed

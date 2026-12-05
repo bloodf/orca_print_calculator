@@ -9,7 +9,9 @@ export type EngineInput = {
   unitsPerPrint: number; // >= 1
   machine: { wattsW10: number; acquisitionCents: number; lifetimeHours: number };
   kwhE4: number;
-  failure: { bp: number; mode: "markup" | "expected_waste"; includesMachine: boolean };
+  // "plate_waste" is "expected_waste" by name (the quote layer tells them apart). partsPerPrint: a failure reprints one of
+  // that many parts, not the whole print (failure line / partsPerPrint). Omitted = 1.
+  failure: { bp: number; mode: "markup" | "expected_waste" | "plate_waste"; includesMachine: boolean; partsPerPrint?: number };
   depreciationEnabled: boolean;
   maintenancePerHourCents: number;
   labor: { perHourCents: number; minutes: number };
@@ -58,7 +60,8 @@ function runFractions(i: EngineInput) {
   const { wattsW10, acquisitionCents, lifetimeHours } = i.machine;
   [wattsW10, acquisitionCents, lifetimeHours, i.kwhE4, i.maintenancePerHourCents, i.labor.perHourCents, i.labor.minutes, i.fixedCostPerPrintHourCents]
     .forEach((v) => nat(v, "cost input"));
-  if (i.failure.mode !== "markup" && i.failure.mode !== "expected_waste") bad(`unknown failure.mode ${String(i.failure.mode)}`);
+  if (!["markup", "expected_waste", "plate_waste"].includes(i.failure.mode)) bad(`unknown failure.mode ${String(i.failure.mode)}`);
+  const parts = nat(i.failure.partsPerPrint ?? 1, "failure.partsPerPrint", 1);
   nat(i.failure.bp, "failure.bp"); if (i.failure.bp > 10000) bad("failure.bp must be <= 10000");
   i.extras.forEach((e) => {
     nat(e.unitCents, `extra ${e.key} unitCents`); nat(e.qtyE3, `extra ${e.key} qtyE3`);
@@ -75,8 +78,8 @@ function runFractions(i: EngineInput) {
   let base = add(filament, energy);
   if (i.failure.includesMachine) base = add(add(base, depreciation), maintenance);
   // expected_waste caps p at 95%
-  const bp = i.failure.mode === "expected_waste" ? Math.min(i.failure.bp, 9500) : i.failure.bp;
-  const failure: Q = i.failure.mode === "markup" ? [base[0] * big(bp), base[1] * 10000n] : [base[0] * big(bp), base[1] * big(10000 - bp)];
+  const bp = i.failure.mode !== "markup" ? Math.min(i.failure.bp, 9500) : i.failure.bp;
+  const failure: Q = i.failure.mode === "markup" ? [base[0] * big(bp), base[1] * 10000n * big(parts)] : [base[0] * big(bp), base[1] * big(10000 - bp) * big(parts)];
   const labor = q(i.labor.perHourCents, i.labor.minutes, 60);
   const fixed = q(i.fixedCostPerPrintHourCents, sec, 3600);
   return { u, materialQ, qs: { filament, energy, depreciation, maintenance, failure, labor, fixed } as Record<Exclude<LineId, "extras">, Q> };

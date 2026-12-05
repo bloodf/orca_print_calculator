@@ -4,7 +4,7 @@
 import Button from "primevue/button";
 import { computed, ref } from "vue";
 import { mulDivRound } from "../../engine/costs";
-import { EXACT_COST_CALC, LEGACY_CALC } from "../../engine/quote";
+import { EXACT_COST_CALC, LEGACY_CALC, PIECE_CALC } from "../../engine/quote";
 import { t } from "../../i18n";
 import { derived, result } from "../../state/store";
 import { OuiIcon, type OuiTone } from "@orca-plugins/ui-foundation/src/components";
@@ -36,8 +36,11 @@ const rows = computed<Row[]>(() => {
     if (l.perPiece <= 0 && why) { seen.add(l.id); out.push({ id: l.id, label: t(`line.${l.id}`), minor: 0, why }); continue; } // unknown, not free
     if (l.perPiece <= 0) continue;
     seen.add(l.id);
-    const orderDetail = l.id === "orderExtras" || (derived.value.quoteInput.calc ?? LEGACY_CALC) >= EXACT_COST_CALC;
-    const scale = (x: number) => mulDivRound(x, orderDetail ? 1 : r.piecesPrinted, q);
+    const calc = derived.value.quoteInput.calc ?? LEGACY_CALC;
+    const orderDetail = l.id === "orderExtras" || calc >= EXACT_COST_CALC;
+    // calc 4: production detail is shared over every piece printed (spares are their own cost), order detail over the pieces ordered
+    const per = l.id !== "orderExtras" && calc >= PIECE_CALC ? r.piecesPrinted : q;
+    const scale = (x: number) => mulDivRound(x, orderDetail ? 1 : r.piecesPrinted, per);
     out.push({ id: l.id, label: t(`line.${l.id}`), minor: l.perPiece, ...(why ? { partial: why } : {}), ...(l.detail?.length ? { detail: l.detail.map((d) => ({ label: labels.get(d.key) ?? d.key, minor: scale(d.minor) })) } : {}) });
   }
   for (const [id, why] of Object.entries(unk)) if (why && !seen.has(id)) out.push({ id, label: t(`line.${id}`), minor: 0, why }); // the engine left it out: it is still a line
