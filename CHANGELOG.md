@@ -5,14 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-05
+
 ### Changed
-- When one run of the plates makes several pieces, the cost per piece is now the run's cost divided by the pieces it makes, and the price, profit per piece and batch table use it. Before, an order smaller than a run charged the whole run to the pieces ordered, so one piece of an 11-piece run cost as much as the run.
-- The Costs panel shows the cost per run and the cost of this order under the cost per piece. Pieces an order prints beyond what was asked are a line of their own; the order profit still counts them, and the price panel shows the price per piece with them charged as well.
-- Each plate shows its share of one piece, so the plate that drives the cost stands out. Plate costs no longer include the labor time, which is paid once per run.
-- Failure cost: "Reprint only the failed part" (the default) charges a failure as one part of the plate; "Reprint the whole plate" keeps the earlier behaviour. Quotes saved before this version keep their numbers until they are repriced.
+- Cost per piece is now what one piece really costs. When one run of the plates makes several pieces, the run's cost is split across all of them. Before, an order smaller than a run paid for the whole run: one piece of an 11-piece run cost as much as the run. The price, the profit per piece and the batch table use the new cost.
+- The Costs panel shows three amounts: the cost per piece, the cost per run (one print of all plates) and the cost of this order.
+- Pieces a run makes beyond what was ordered (spare pieces) are a line of their own. The order profit still counts them, and the price panel also shows the price per piece if you charge for them.
+- Each plate shows its share of one piece, so you can see which plate drives the cost. Plate costs leave out labor time, which is paid once per run.
+- Failures: the new default, "Reprint only the failed part", charges a failure as one part of the plate. "Reprint the whole plate" keeps the earlier way. With the new numbers, an order of 1 piece now shows the warning "The order loses ..." when the spare pieces cost more than the order brings in.
+- Saved quotes keep their numbers. They change only when you reprice them.
+- Shared Orca UI foundation 5.22.1 (was 5.21.3).
 
 ### Fixed
-- When a new slice's G-code can't be read (OrcaSlicer refused the plugin access, or the file is gone), the page now says which plate and what to do, and flags that plate's old numbers as out of date. Before, the plate silently kept its previous numbers.
+- When a new slice's G-code can't be read (OrcaSlicer refused the plugin access, or the file is gone), the page now says which plate it is and what to do, and marks that plate's old numbers as out of date. Before, the plate kept its previous numbers without saying so.
 
 ## [0.12.1] - 2026-12-04
 
