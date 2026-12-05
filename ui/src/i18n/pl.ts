@@ -78,6 +78,8 @@ export const pl: Record<MessageKey | PluralExtraKey, string> = {
   "plates.useNewSlice": "Użyj",
   "plates.staleAlert": "Płyty mogą być nieaktualne. Potnij ponownie w OrcaSlicer, aby je odświeżyć.",
   "plates.staleBlind": "Odbicie lustrzane, wyśrodkowanie i niezapisane zmiany ustawień nie oznaczają płyt. Po nich potnij ponownie.",
+  "plates.readDenied": "Nie można odczytać nowego cięcia płyty {n}: OrcaSlicer odmówił dostępu. Zezwól, gdy OrcaSlicer zapyta, albo daj Print Calculator dostęp do plików w oknie Plugins w OrcaSlicer, a potem potnij ponownie.",
+  "plates.readFailed": "Nie można odczytać nowego cięcia płyty {n}. Potnij ponownie w OrcaSlicer; jeśli to się powtarza, przyczyna jest w dzienniku wtyczki.",
   "plates.unitsPerSet_one": "Jeden cykl tych płyt daje {control} sztukę",
   "plates.unitsPerSet_few": "Jeden cykl tych płyt daje {control} sztuki",
   "plates.unitsPerSet_many": "Jeden cykl tych płyt daje {control} sztuk",

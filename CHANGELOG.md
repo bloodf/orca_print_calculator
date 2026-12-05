@@ -11,6 +11,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Each plate shows its share of one piece, so the plate that drives the cost stands out. Plate costs no longer include the labor time, which is paid once per run.
 - Failure cost: "Reprint only the failed part" (the default) charges a failure as one part of the plate; "Reprint the whole plate" keeps the earlier behaviour. Quotes saved before this version keep their numbers until they are repriced.
 
+### Fixed
+- When a new slice's G-code can't be read (OrcaSlicer refused the plugin access, or the file is gone), the page now says which plate and what to do, and flags that plate's old numbers as out of date. Before, the plate silently kept its previous numbers.
+
 ## [0.12.1] - 2026-12-04
 
 ### Fixed

@@ -70,6 +70,8 @@ export const de: Record<MessageKey, string> = {
   "plates.useNewSlice": "Übernehmen",
   "plates.staleAlert": "Die Platten sind möglicherweise veraltet. Slicen Sie in OrcaSlicer erneut, um sie zu aktualisieren.",
   "plates.staleBlind": "Spiegeln, Zentrieren und nicht gespeicherte Einstellungsänderungen markieren keine Platten. Slicen Sie danach erneut.",
+  "plates.readDenied": "Der neue Slice von Platte {n} konnte nicht gelesen werden: OrcaSlicer hat den Zugriff verweigert. Erlauben Sie ihn, wenn OrcaSlicer fragt, oder geben Sie Print Calculator im Plugins-Fenster von OrcaSlicer Dateizugriff, und slicen Sie dann erneut.",
+  "plates.readFailed": "Der neue Slice von Platte {n} konnte nicht gelesen werden. Slicen Sie in OrcaSlicer erneut; wenn es wieder passiert, steht der Grund im Plugin-Protokoll.",
   "plates.unitsPerSet_one": "Ein Durchlauf dieser Platten ergibt {control} Stück",
   "plates.unitsPerSet_other": "Ein Durchlauf dieser Platten ergibt {control} Stück",
   "plate.title": "Platte {n}",

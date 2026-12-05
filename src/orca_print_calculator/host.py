@@ -543,7 +543,11 @@ class Host:
         try:
             head, tail = core.read_gcode_parts(path)
         except core.CoreError as exc:
+            # The page says so and flags the plate's old numbers as out of date, instead of keeping them silently.
             log.warning("G-code read failed: %s", exc.code)
+            if index in self.plates:
+                self.plates = {**self.plates, index: {**self.plates[index], "stale": True}}
+            self.push_plates(readError={"plate": index, "code": exc.code})
             return
         parsed = core.parse_gcode(head, tail)
         slots = slots_from(parsed, [(s["n"], s["grams"], None) for s in parsed["slots"]], self.preset_slots())

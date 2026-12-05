@@ -70,6 +70,8 @@ export const es: Record<MessageKey, string> = {
   "plates.useNewSlice": "Usarlo",
   "plates.staleAlert": "Las camas pueden estar desactualizadas. Lamine de nuevo en OrcaSlicer para actualizarlas.",
   "plates.staleBlind": "Reflejar, centrar y cambiar ajustes sin guardar no marcan las camas. Lamine de nuevo después.",
+  "plates.readDenied": "El nuevo laminado de la cama {n} no se pudo leer: OrcaSlicer denegó el acceso. Permítalo cuando OrcaSlicer lo pida, o dé acceso a archivos a Print Calculator en la ventana Plugins de OrcaSlicer, y lamine de nuevo.",
+  "plates.readFailed": "El nuevo laminado de la cama {n} no se pudo leer. Lamine de nuevo en OrcaSlicer; si se repite, el registro del plugin dice por qué.",
   "plates.unitsPerSet_one": "Una tanda de estas camas produce {control} pieza",
   "plates.unitsPerSet_other": "Una tanda de estas camas produce {control} piezas",
   "plate.title": "Cama {n}",
