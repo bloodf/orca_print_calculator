@@ -2,7 +2,7 @@
 // Quote actions live in state/quotes.ts.
 import { computed, reactive, watch } from "vue";
 import { autoRefresh, cleanEvery, userBusy } from "../autorefresh";
-import { call, errorCode, on, ready, type HostEvent, type PlatesEvent } from "../bridge";
+import { call, errorCode, on, ready, type HostEvent, type PlatesEvent, type ReadError } from "../bridge";
 import { filesText } from "../files";
 import { failText } from "../hostError";
 import { currentLocale, intlLocale, setLocale, t, type Lang, type Locale } from "../i18n";
@@ -28,6 +28,8 @@ export const store = reactive({
   plates: [] as HostPlate[],
   /** A live slice that arrived while imported or saved plates are on screen (shown as "New slice" with "Use it"). */
   pendingPlates: null as HostPlate[] | null,
+  /** The last slice whose G-code the host couldn't read: a banner until a later plates event comes without one. */
+  readError: null as ReadError | null,
   settings: defaultSettings(null, "Direct"),
   quotes: [] as SavedQuote[],
   /** Rows of quotes.json that could not be read: counted for a notice, and written back untouched on every save. */
@@ -178,6 +180,7 @@ function onPlates(data: unknown): void {
   const d = data as PlatesEvent;
   const plates = Array.isArray(d) ? d : d?.plates;
   if (!Array.isArray(plates)) return;
+  store.readError = Array.isArray(d) ? null : d.readError ?? null;
   // imported or saved plates stay until the user opts in; an empty list (project closed) is nothing to offer
   if (plateOrigin.value !== "live") store.pendingPlates = plates.length ? plates : null;
   else setPlates(plates, Array.isArray(d) ? undefined : d.deleted);

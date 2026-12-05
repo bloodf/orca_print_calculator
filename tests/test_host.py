@@ -439,9 +439,27 @@ class Capture(HostCase):
         self.page.on_lifecycle_event(LE.SlicingJobComplete, ctx())
         self.assertEqual(self.events("plates"), [])
 
-    def test_unreadable_gcode_no_update(self):
+    def test_unreadable_gcode_tells_the_page(self):
         self.slice(0, os.path.join(self.tmp, "missing.gcode"))
-        self.assertEqual(self.events("plates"), [])
+        self.assertEqual(self.events("plates")[-1], {"plates": [], "readError": {"plate": 0, "code": "missing"}})
+
+    def test_refused_read_marks_the_old_plate_stale(self):
+        self.slice(0, gcode_file(self.tmp))
+        real = self.host_mod.core.read_gcode_parts
+
+        def refuse(path):
+            raise self.host_mod.core.CoreError("denied", "audit permission required")
+        self.host_mod.core.read_gcode_parts = refuse
+        try:
+            self.slice(0, gcode_file(self.tmp, name=".1.5.gcode"))
+        finally:
+            self.host_mod.core.read_gcode_parts = real
+        last = self.events("plates")[-1]
+        self.assertEqual(last["readError"], {"plate": 0, "code": "denied"})
+        self.assertTrue(last["plates"][0]["stale"])
+        self.assertEqual(last["plates"][0]["seconds"], 607)  # the old numbers stay, flagged
+        self.slice(0, gcode_file(self.tmp, name=".1.6.gcode"))
+        self.assertNotIn("readError", self.events("plates")[-1])
 
     def test_export_handler_never_touches_orca(self):
         self.on_worker(LE.GCodeExportFinished, ctx(msg=gcode_file(self.tmp)))

@@ -70,6 +70,8 @@ export const zhCN: Record<MessageKey, string> = {
   "plates.useNewSlice": "使用",
   "plates.staleAlert": "盘的数据可能已过期。请在 OrcaSlicer 中重新切片以刷新。",
   "plates.staleBlind": "镜像、居中和未保存的设置更改不会标记盘。完成这些操作后请重新切片。",
+  "plates.readDenied": "无法读取盘 {n} 的新切片：OrcaSlicer 拒绝了访问。请在 OrcaSlicer 询问时允许，或在 OrcaSlicer 的插件窗口中为 Print Calculator 授予文件访问权限，然后重新切片。",
+  "plates.readFailed": "无法读取盘 {n} 的新切片。请在 OrcaSlicer 中重新切片；如果反复出现，插件日志会说明原因。",
   "plates.unitsPerSet_one": "这些盘每轮可产出 {control} 件",
   "plates.unitsPerSet_other": "这些盘每轮可产出 {control} 件",
   "plate.title": "盘 {n}",

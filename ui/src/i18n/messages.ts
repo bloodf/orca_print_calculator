@@ -69,6 +69,8 @@ export const messages = {
   "plates.useNewSlice": ["Use it", "Usar"],
   "plates.staleAlert": ["Plates may be out of date. Slice again in OrcaSlicer to refresh them.", "As placas podem estar desatualizadas. Fatie de novo no OrcaSlicer para atualizá-las."],
   "plates.staleBlind": ["Mirroring, centering and unsaved setting changes don't mark plates. Slice again after them.", "Espelhar, centralizar e mudar ajustes sem salvar não marcam as placas. Fatie de novo depois disso."],
+  "plates.readDenied": ["Plate {n}'s new slice couldn't be read: OrcaSlicer refused access. Allow it when OrcaSlicer asks, or give Print Calculator file access in OrcaSlicer's Plugins window, then slice again.", "O novo fatiamento da placa {n} não pôde ser lido: o OrcaSlicer recusou o acesso. Permita quando o OrcaSlicer perguntar, ou dê acesso a arquivos ao Print Calculator na janela Plugins do OrcaSlicer, e fatie de novo."],
+  "plates.readFailed": ["Plate {n}'s new slice couldn't be read. Slice again in OrcaSlicer; if it keeps happening, the plugin log says why.", "O novo fatiamento da placa {n} não pôde ser lido. Fatie de novo no OrcaSlicer; se continuar, o log do plugin diz o motivo."],
   "plates.unitsPerSet_one": ["One run of these plates makes {control} piece", "Uma rodada destas placas rende {control} peça"],
   "plates.unitsPerSet_other": ["One run of these plates makes {control} pieces", "Uma rodada destas placas rende {control} peças"],
   "plate.title": ["Plate {n}", "Placa {n}"],

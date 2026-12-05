@@ -142,6 +142,20 @@ describe("a preset price is a normal state, not a warning", () => {
 });
 
 describe("page notices", () => {
+  test("a refused G-code read says which plate and what to do, not a silent old number", async () => {
+    load("ok");
+    store.readError = { plate: 1, code: "denied" };
+    const el = await show(PlateNotices);
+    const banner = el.querySelector("[data-read-error]")!;
+    expect(txt(banner)).toContain("Plate 2's new slice couldn't be read: OrcaSlicer refused access.");
+    expect(txt(banner)).toContain("then slice again");
+    store.readError = { plate: 0, code: "io" };
+    await nextTick();
+    expect(txt(el.querySelector("[data-read-error]"))).toContain("Plate 1's new slice couldn't be read.");
+    store.readError = null;
+    await nextTick();
+    expect(el.querySelector("[data-read-error]")).toBeNull();
+  });
   test("stale plates: one short sentence with the way out, and the fine print is in the guide", async () => {
     load("stale");
     const el = await show(PlateNotices);

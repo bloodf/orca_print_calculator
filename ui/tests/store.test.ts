@@ -201,6 +201,13 @@ describe("events", () => {
     expect(S.store.plates[0]!.stale).toBe(true);
     expect(S.store.draft.plates).toEqual({ 0: { include: true, copies: 3 } });
   });
+  test("a G-code read failure is kept for the page and cleared by the next good slice", async () => {
+    await boot("ok");
+    push("plates", { plates: S.store.plates, readError: { plate: 1, code: "denied" } });
+    expect(S.store.readError).toEqual({ plate: 1, code: "denied" });
+    push("plates", { plates: S.store.plates });
+    expect(S.store.readError).toBeNull();
+  });
   test("ProjectOpened resets the draft", async () => {
     await boot("ok");
     S.patchDraft({ quantity: 50 });
