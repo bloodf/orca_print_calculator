@@ -41,7 +41,7 @@ describe("breakdown bars", () => {
       for (let n = row.nextElementSibling; n?.classList.contains("det"); n = n.nextElementSibling) details.push(amount(n.querySelector(".amt")));
       expect(details.length).toBeGreaterThan(0);
       expect(Math.abs(details.reduce((a, b) => a + b, 0) - amount(row.querySelector(".amt")))).toBeLessThanOrEqual(details.length);
-      if (id === "extras") expect(details).toEqual(quantity === 2 ? [50, 80] : [60, 96]);
+      if (id === "extras") expect(details).toEqual(legacy && quantity === 10 ? [60, 96] : [50, 80]); // calc 4: per piece printed; the spares are their own line
     }
   });
   test("rows carry amount, share and a bar scaled to the largest row", async () => {

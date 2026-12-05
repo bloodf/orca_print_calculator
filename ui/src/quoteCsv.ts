@@ -1,7 +1,7 @@
 // Internal CSV (docs/ux.md §9.3): UTF-8 BOM, CRLF, RFC 4180 quoting, "." decimals, major units, no symbols.
 // This is the owner's breakdown, never the customer sheet.
 import { mulDivRound } from "./engine/costs";
-import type { ChannelOk, QuoteOk, QuoteInput } from "./engine/quote";
+import { LEGACY_CALC, PIECE_CALC, type ChannelOk, type QuoteOk, type QuoteInput } from "./engine/quote";
 import { safeDigits } from "./state/derive";
 import type { SavedQuote } from "./state/types";
 import { decimalString } from "./format";
@@ -32,11 +32,15 @@ export function buildCsv(s: CsvSource): string {
   const row = (kind: string, item: string, piece = "", order = "") => [...head, kind, csvText(item), piece, order].join(",");
   const taxBp = s.input.channels.find((c) => c.id === sel.id)?.taxBp ?? 0;
   const tax = mulDivRound(sel.price, taxBp, 10000);
+  const piece = (s.input.calc ?? LEGACY_CALC) >= PIECE_CALC;
   const plateLabel = (p: QuoteOk["plates"][number]) => (p.name ? t("plate.titleNamed", { n: p.index + 1, name: p.name }) : t("plate.title", { n: p.index + 1 }));
   const rows = [
-    ...r.plates.filter((p) => p.include).map((p) => row("plate", plateLabel(p), m(p.unitMinor), m(p.totalMinor * r.runs))),
+    // calc 4: a plate's per-piece cell is its share of one piece; before, it was the plate's own cost
+    ...r.plates.filter((p) => p.include).map((p) => row("plate", plateLabel(p), m(piece ? p.pieceMinor : p.unitMinor), m(p.totalMinor * r.runs))),
     ...r.lines.map((l) => row("cost", t(`line.${l.id}`), m(l.perPiece), m(l.perOrder))),
     row("cost_total", t("line.costTotal"), m(r.unitCostAtQuantity), m(r.orderCost)),
+    ...(piece ? [row("run_cost", t("costs.perRun"), "", m(r.runCost))] : []),
+    ...(piece && r.spareCost > 0 ? [row("spares", t("price.spare", { n: r.sparePieces }), "", m(r.spareCost))] : []),
     row("fee", t("line.fees"), m(sel.fees - tax), m((sel.fees - tax) * q)),
     row("tax", t("line.tax"), m(tax), m(tax * q)),
     row("price", t("sheet.unitPrice"), m(sel.price), m(sel.orderTotal)),

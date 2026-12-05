@@ -1,6 +1,6 @@
 // The cost lines of one piece add up to "Cost per piece", to the minor unit, at any quantity and in every calc version.
 import { describe, expect, test } from "vitest";
-import { CALC_VERSION, computeQuote, LEGACY_CALC, perPieceShares, type QuoteInput, type QuoteLine, type QuoteOk } from "../src/engine/quote";
+import { computeQuote, LEGACY_CALC, MARKUP_CALC, PIECE_CALC, perPieceShares, type QuoteInput, type QuoteLine, type QuoteOk } from "../src/engine/quote";
 
 const costs: QuoteInput["costs"] = {
   machine: { wattsW10: 1100, acquisitionCents: 250000, lifetimeHours: 4000 }, kwhE4: 10241,
@@ -8,7 +8,7 @@ const costs: QuoteInput["costs"] = {
   maintenancePerHourCents: 37, labor: { perHourCents: 2500, minutes: 7 }, fixedCostPerPrintHourCents: 11,
 };
 const input = (over: Partial<QuoteInput> = {}): QuoteInput => ({
-  calc: CALC_VERSION,
+  calc: MARKUP_CALC,
   plates: [
     { index: 1, seconds: 3 * 3600 + 17, include: true, copies: 2, slots: [{ n: 1, gramsMg: 50_333, pricePerKgMinor: 12_990, label: "PLA", key: "pla" }] },
     { index: 2, seconds: 4111, include: true, copies: 1, slots: [{ n: 1, gramsMg: 7_777, pricePerKgMinor: 21_500, label: "PETG", key: "petg" }] },
@@ -34,6 +34,15 @@ describe("cost lines reconcile with the cost per piece", () => {
     expect(sum(r.lines.map((l) => l.perOrder))).toBe(r.orderCost);
     expect(sum(r.lines.map((l) => l.perPiece))).toBe(r.unitCostAtQuantity);
     expect(r.unitCostAtQuantity).toBe(Math.ceil(r.orderCost / quantity));
+  });
+  test.each([1, 2, 3, 7, 10, 13, 100, 999])("calc 4, %i pieces: lines add up to the cost per piece; the piece cost plus the spares is the order cost", (quantity) => {
+    const r = ok(input({ calc: PIECE_CALC, quantity }));
+    expect(sum(r.lines.map((l) => l.perOrder))).toBe(r.orderCost);
+    expect(sum(r.lines.map((l) => l.perPiece))).toBe(r.unitCostAtQuantity);
+    // with spares the two add up exactly; without, only the two ceilings (production, order costs) separate them
+    if (r.sparePieces > 0) expect(r.unitCostAtQuantity * quantity + r.spareCost).toBe(r.orderCost);
+    else expect(r.unitCostAtQuantity * quantity - r.orderCost).toBeLessThan(2 * quantity);
+    expect(r.spareCost > 0).toBe(r.sparePieces > 0);
   });
   test.each([1, 4, 7, 50])("quotes saved before calc versions (calc 1), %i pieces: the same holds", (quantity) => {
     const { calc: _c, ...legacy } = input({ quantity });

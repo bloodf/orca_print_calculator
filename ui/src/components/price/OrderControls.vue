@@ -4,7 +4,9 @@ import { computed } from "vue";
 import { t } from "../../i18n";
 import MarkupField from "../base/MarkupField.vue";
 import Stepper from "../base/Stepper.vue";
+import { LEGACY_CALC, PIECE_CALC } from "../../engine/quote";
 import { derived, patchDraft, result, store } from "../../state/store";
+import { m } from "./priceState";
 import { useDefault } from "../costs/shared";
 import ChannelSelect from "./ChannelSelect.vue";
 
@@ -22,6 +24,13 @@ const run = computed(() => {
   if (store.draft.quantity === 1 && per === 1 && !multiCopy) return null;
   return { summary: t("qty.summary", { pieces: t("qty.pieces", { n: store.draft.quantity }), runs: t("qty.runs", { n: r.runs }), per: t("qty.pieces", { n: per }) }), plates: multiCopy ? t("qty.platesPerRun", { n: perRun }) : "" };
 });
+// calc 4: the spares are a cost of their own, and the price that would charge them to the pieces sold is shown beside the real one
+const spareText = computed(() => {
+  const r = result.value;
+  if (!r.ok || (derived.value.quoteInput.calc ?? LEGACY_CALC) < PIECE_CALC) return null;
+  const ch = r.channelsWithSpares.find((c) => c.id === derived.value.selectedChannelId);
+  return { why: t("price.spareCost", { set: store.draft.unitsPerSet, n: r.sparePieces, amount: m(r.spareCost) }), price: ch?.ok ? t("price.withSpares", { price: m(ch.price) }) : "" };
+});
 const margin = useDefault("targetMarginBp"); // same set/reset (toast + Undo) as every section field
 const onMargin = (v: number | null): void => { if (v !== null) margin.set(v); };
 </script>
@@ -38,7 +47,9 @@ const onMargin = (v: number | null): void => { if (v !== null) margin.set(v); };
     </div>
     <p v-if="run || spare > 0" class="oui-meta oc-note">
       <span v-if="run" class="oc-sum" data-testid="qty-summary">{{ run.summary }}<template v-if="run.plates"><br>{{ run.plates }}</template></span>
-      <span v-if="spare > 0" class="num oc-spare">{{ t("price.spare", { n: spare }) }}. {{ t('price.spareWhy', { set: store.draft.unitsPerSet, n: spare }) }}</span>
+      <span v-if="spare > 0 && spareText" class="num oc-spare" data-testid="spare-note">{{ t("price.spare", { n: spare }) }}. {{ spareText.why }}</span>
+      <span v-if="spare > 0 && spareText?.price" class="num oc-with" data-testid="price-with-spares">{{ spareText.price }}</span>
+      <span v-else-if="spare > 0 && !spareText" class="num oc-spare">{{ t("price.spare", { n: spare }) }}. {{ t('price.spareWhy', { set: store.draft.unitsPerSet, n: spare }) }}</span>
     </p>
     <MarkupField
       id="price-margin" class="oc-markup" :model-value="derived.defaults.targetMarginBp" :label="t('field.margin')" :helper="t('field.marginHelp')"
@@ -52,6 +63,7 @@ const onMargin = (v: number | null): void => { if (v !== null) margin.set(v); };
 .oc-lbl { font-size: var(--oui-text-sm); font-weight: 600; color: var(--oui-muted); }
 .oc-note { grid-column: 1 / -1; display: grid; gap: 2px; white-space: normal; margin-top: calc(-1 * var(--oui-s1)); }
 .oc-spare { white-space: normal; }
+.oc-with { font-weight: 600; color: var(--oui-text); white-space: normal; }
 /* Markup: the field on the left, what it means beside it, so the one long explanation does not push the form down. */
 .oc-markup { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--oui-s3); align-items: start; }
 .oc-markup :deep(.nf-head), .oc-markup :deep(.nf-box) { grid-column: 1; }

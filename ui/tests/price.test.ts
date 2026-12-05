@@ -164,17 +164,17 @@ describe("spare pieces", () => {
   };
   test("none when the run divides the quantity", async () => { expect(await spare(2, 4)).toBeNull(); });
   test("en singular and plural", async () => {
-    expect(txt(await spare(2, 3))).toBe("1 spare piece. One run makes 2 pieces, so this order prints 1 extra. Their costs, including extras set to Each piece, are included in this order.");
+    expect(txt(await spare(2, 3))).toMatch(/^1 spare piece\. One run makes 2 pieces, so this order prints 1 extra\. They cost R\$\d+\.\d\d, including extras set to Each piece, kept out of the cost per piece; the order profit already counts them\.$/);
     app?.unmount(); root?.remove();
-    expect(txt(await spare(3, 4))).toBe("2 spare pieces. One run makes 3 pieces, so this order prints 2 extra. Their costs, including extras set to Each piece, are included in this order.");
+    expect(txt(await spare(3, 4))).toMatch(/^2 spare pieces\. One run makes 3 pieces, so this order prints 2 extra\. They cost R\$\d+\.\d\d, including extras set to Each piece, kept out of the cost per piece; the order profit already counts them\.$/);
   });
   test("pt-BR singular and plural, with visible cost explanation", async () => {
     setLocale("pt-BR");
     const one = await spare(2, 3);
-    expect(txt(one)).toBe("1 peça a mais. Uma rodada rende 2 peças, então este pedido imprime 1 a mais. Os custos delas, inclusive os extras marcados como Cada peça, entram neste pedido.");
+    expect(txt(one)).toMatch(/^1 peça a mais\. Uma rodada rende 2 peças, então este pedido imprime 1 a mais\. Elas custam R\$\s\d+,\d\d, inclusive os extras marcados como Cada peça, fora do custo por peça; o lucro do pedido já desconta esse valor\.$/);
     expect(one?.hasAttribute("title")).toBe(false);
     app?.unmount(); root?.remove();
-    expect(txt(await spare(3, 4))).toBe("2 peças a mais. Uma rodada rende 3 peças, então este pedido imprime 2 a mais. Os custos delas, inclusive os extras marcados como Cada peça, entram neste pedido.");
+    expect(txt(await spare(3, 4))).toMatch(/^2 peças a mais\. Uma rodada rende 3 peças, então este pedido imprime 2 a mais\. Elas custam R\$\s\d+,\d\d, inclusive os extras marcados como Cada peça, fora do custo por peça; o lucro do pedido já desconta esse valor\.$/);
   });
 });
 
