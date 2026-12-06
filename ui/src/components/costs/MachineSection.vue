@@ -6,6 +6,7 @@ import { intlLocale, t } from "../../i18n";
 import { money } from "../../format";
 import { currency, derived, digits, store } from "../../state/store";
 import { machineOf } from "../../state/derive";
+import { LEGACY_CALC, PIECE_CALC, type FailureMode } from "../../engine/quote";
 import type { OverridableKey } from "../../state/types";
 import MoneyField from "../base/MoneyField.vue";
 import NumberField from "../base/NumberField.vue";
@@ -58,7 +59,10 @@ const summary = computed(() => {
   if (fl) parts.push(t("summary.machine.failure", { failure: m(fl) }));
   return parts.length ? parts.join(" · ") : t("section.notCounted");
 });
-const modes = computed(() => (["markup", "expected_waste"] as const).map((v) => ({ value: v, label: t(`field.failureMode.${v}`) })));
+// A quote priced before calc 4 reprints the whole plate under "expected_waste": it says so, and offers no second whole-plate choice.
+const olderFailure = computed(() => (derived.value.quoteInput.calc ?? LEGACY_CALC) < PIECE_CALC);
+const modeLabel = (v: FailureMode): string => t(`field.failureMode.${v === "expected_waste" && olderFailure.value ? "plate_waste" : v}`);
+const modes = computed(() => (olderFailure.value && mode.value.value !== "plate_waste" ? (["markup", "expected_waste"] as const) : (["expected_waste", "plate_waste", "markup"] as const)).map((v) => ({ value: v, label: modeLabel(v) })));
 const wearText = (b: boolean) => t(b ? "common.on" : "common.off");
 const amount = computed(() => sectionAmount("energy", "depreciation", "maintenance", "fixed", "failure"));
 </script>
@@ -100,7 +104,7 @@ const amount = computed(() => sectionAmount("energy", "depreciation", "maintenan
       />
       <SelectField
         :model-value="mode.value.value" :label="t('field.failureMode')" :options="modes" :overridden="mode.value.value !== mode.base.value"
-        :default-text="t(`field.failureMode.${mode.base.value}`)" @update:model-value="(v) => mode.set(v as 'markup')" @reset="mode.reset"
+        :default-text="modeLabel(mode.base.value)" @update:model-value="(v) => mode.set(v as FailureMode)" @reset="mode.reset"
       />
     </div>
     <div class="checks">

@@ -18,6 +18,7 @@ const major = computed(() => 10 ** digits.value);
 const set = <K extends keyof Defaults>(key: K) => (v: Defaults[K] | null): void => { if (v !== null) patchDefaults({ [key]: v } as Partial<Defaults>); };
 const modes = (): { value: string; label: string }[] => [
   { value: "expected_waste", label: t("field.failureMode.expected_waste") },
+  { value: "plate_waste", label: t("field.failureMode.plate_waste") },
   { value: "markup", label: t("field.failureMode.markup") },
 ];
 </script>

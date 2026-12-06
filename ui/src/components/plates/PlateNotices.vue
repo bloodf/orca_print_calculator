@@ -34,6 +34,10 @@ const unreadable = computed(() => lead(t("host.unreadable", { files: filesText(b
 const waiting = computed(() => lead(t("host.notLoaded", { files: filesText(notLoaded.value) })));
 const off = computed(() => lead(t("spoolman.offlineAlert")));
 const stale = computed(() => lead(t("plates.staleAlert")));
+const readError = computed(() => {
+  const e = store.readError;
+  return e ? lead(t(e.code === "denied" ? "plates.readDenied" : "plates.readFailed", { n: e.plate + 1 })) : ["", ""];
+});
 const origin = computed(() => lead(store.pendingPlates ? t("plates.newSlice") : t("plates.fromFile", { file: fileName.value })));
 // A price that leaves something out. In one column the price is below the fold, so the page says it here; beside the plates
 // the price panel says it itself and CalculatorView hides this banner.
@@ -50,6 +54,7 @@ const keys = computed(() => ({
   noLock: `no-lock:${lockless.value.join(",")}`,
   quote: `quote-open:${saved.value?.id ?? "draft"}:${otherCurrency.value ?? ""}:${sliceKey(store.pendingPlates)}`,
   offline: `spoolman-down:${store.settings.spoolman.url}:${store.spoolman.error ?? ""}`,
+  readError: `read-error:${store.readError?.plate}:${store.readError?.code}`,
   stale: `stale:${store.plates.filter((p) => p.stale).map((p) => p.index).join(",")}`,
   origin: `origin:${fileName.value}:${sliceKey(store.pendingPlates)}`,
   pending: `new-slice:${sliceKey(store.pendingPlates)}`,
@@ -77,6 +82,7 @@ const keys = computed(() => ({
       <Button text severity="secondary" size="small" type="button" @click="setView('settings')">{{ t("nav.settings") }}</Button>
     </template>
   </OuiBanner>
+  <OuiBanner :show="!!store.readError" tone="error" :title="readError[0]" data-read-error dismissible :dismiss-key="keys.readError" :close-label="close">{{ readError[1] }}</OuiBanner>
   <OuiBanner :show="anyStale" tone="warn" :title="stale[0]" data-stale dismissible :dismiss-key="keys.stale" :close-label="close">
     {{ stale[1] }}
     <template #actions><Button severity="secondary" size="small" type="button" :aria-busy="refreshing ? 'true' : undefined" data-stale-refresh @click="refresh">{{ t("plates.refresh") }}</Button></template>
