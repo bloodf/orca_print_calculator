@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-06
+
+### Fixed
+- The cost of spare pieces is now always what they really cost. Before, when the cost per piece was rounded up, the spare pieces could show as costing nothing, and the price "if you charge for the spare pieces" could come out lower than the normal price. That price now always covers the whole order.
+- Repricing a quote saved before 0.13.0 keeps its failure choice. Such a quote said "Reprint lost prints", which meant reprinting the whole plate; after a reprice it is now "Reprint the whole plate". Before, the reprice quietly switched it to reprinting one part, which made the failure cost much smaller.
+- The CSV export has a "Labor" row right after the plates, so the plate rows add up to the run's cost again (plate costs leave out labor, which is paid once per run).
+
 ## [0.13.0] - 2026-12-05
 
 ### Changed

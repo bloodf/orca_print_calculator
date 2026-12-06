@@ -33,10 +33,13 @@ export function buildCsv(s: CsvSource): string {
   const taxBp = s.input.channels.find((c) => c.id === sel.id)?.taxBp ?? 0;
   const tax = mulDivRound(sel.price, taxBp, 10000);
   const piece = (s.input.calc ?? LEGACY_CALC) >= PIECE_CALC;
+  const labor = r.lines.find((l) => l.id === "labor" && l.perOrder > 0);
   const plateLabel = (p: QuoteOk["plates"][number]) => (p.name ? t("plate.titleNamed", { n: p.index + 1, name: p.name }) : t("plate.title", { n: p.index + 1 }));
   const rows = [
     // calc 4: a plate's per-piece cell is its share of one piece; before, it was the plate's own cost
     ...r.plates.filter((p) => p.include).map((p) => row("plate", plateLabel(p), m(piece ? p.pieceMinor : p.unitMinor), m(p.totalMinor * r.runs))),
+    // calc 4 plate rows leave the run's labor out (it is paid once per run): its own row, so the plate rows add up
+    ...(piece && labor ? [row("plate_labor", t("line.labor"), m(labor.perPiece), m(labor.perOrder))] : []),
     ...r.lines.map((l) => row("cost", t(`line.${l.id}`), m(l.perPiece), m(l.perOrder))),
     row("cost_total", t("line.costTotal"), m(r.unitCostAtQuantity), m(r.orderCost)),
     ...(piece ? [row("run_cost", t("costs.perRun"), "", m(r.runCost))] : []),

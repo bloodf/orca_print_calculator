@@ -95,3 +95,45 @@ describe("calc 4: a failure that ruins the whole plate is still a choice", () =>
     expect(r.ok).toBe(false);
   });
 });
+
+describe("calc 4: rounding never eats the spare pieces (review round 3)", () => {
+  // 100 pieces per run, 99 ordered, production 1000 (10 a piece), one hour of setup at 100
+  const run100 = (pricePerKgMinor: number) => ok(job({
+    calc: PIECE_CALC, quantity: 99, unitsPerSet: 100, pretty: "none", targetMarginBp: 0,
+    plates: [{ index: 0, include: true, copies: 1, seconds: 3600, slots: [{ n: 1, key: "pla", label: "PLA", gramsMg: 1_000_000, pricePerKgMinor }] }],
+    costs: { machine: { wattsW10: 0, acquisitionCents: 0, lifetimeHours: 0 }, kwhE4: 0, failure: { bp: 0, mode: "expected_waste", includesMachine: false }, depreciationEnabled: false, maintenancePerHourCents: 0, labor: { perHourCents: 0, minutes: 0 }, fixedCostPerPrintHourCents: 0 },
+    setup: { ratePerHourMinor: 100, minutes: 60 },
+  }));
+  test("the spare piece costs its exact share of the run, whatever the per-piece ceilings did", () => {
+    const r = run100(1_000);
+    expect([r.orderCost, r.unitCostAtQuantity, r.sparePieces]).toEqual([1_100, 12, 1]); // 10 + ceil(100 / 99)
+    expect(r.spareCost).toBe(10);
+  });
+  test("charging the spares never prices below the ordinary price, and covers the order", () => {
+    for (const p of [1_000, 1_001, 1_009, 999]) {
+      const r = run100(p);
+      const plain = r.channels[0]!, spares = r.channelsWithSpares[0]!;
+      if (!plain.ok || !spares.ok) throw new Error("expected prices");
+      expect(spares.price).toBeGreaterThanOrEqual(plain.price);
+      expect(spares.orderProfit).toBeGreaterThanOrEqual(0);
+    }
+  });
+});
+
+describe("CSV: calc 4 plate rows plus the run's labor add up to the production cost", () => {
+  test("a plate_labor row follows the plates", async () => {
+    const { buildCsv } = await import("../src/quoteCsv");
+    const input = job({ calc: PIECE_CALC, quantity: 11 });
+    const r = ok(input);
+    const sel = r.channels[0]!;
+    if (!sel.ok) throw new Error("expected a price");
+    const rows = buildCsv({ no: 1, dateIso: "2026-12-06T00:00:00Z", customer: "", title: "", currency: "BRL", digits: 2, input, result: r, selected: sel })
+      .slice(1).split("\r\n").filter(Boolean).slice(1).map((l) => l.split(","));
+    const plateKinds = rows.filter((c) => c[7] === "plate" || c[7] === "plate_labor");
+    expect(plateKinds.map((c) => c[7])).toEqual(["plate", "plate", "plate", "plate", "plate_labor"]);
+    const order = plateKinds.reduce((s, c) => s + Math.round(Number(c[10]) * 100), 0);
+    expect(Math.abs(order - r.runCost)).toBeLessThanOrEqual(4); // each plate row rounds on its own
+    const piece = plateKinds.reduce((s, c) => s + Math.round(Number(c[9]) * 100), 0);
+    expect(Math.abs(piece - r.unitCostAtQuantity)).toBeLessThanOrEqual(5);
+  });
+});

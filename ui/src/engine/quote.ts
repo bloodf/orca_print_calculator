@@ -212,11 +212,13 @@ function atQuantity(i: QuoteInput, { project: p, engine }: Built, q: number) {
   const orderFixed = order.reduce((s, l) => s + l.perOrder, 0);
   const exact = (i.calc ?? LEGACY_CALC) >= EXACT_COST_CALC ? computeRunsCost(engine, runs) : null;
   const orderCost = safe((exact ? exact.totalCents : safe(p.unitCost * pieces)) + orderFixed);
-  const withSparesCost = ceilDiv(orderCost, q);
-  // calc 4: one piece's share of the runs plus its share of the order-level costs; the spares are their own cost
+  // calc 4: one piece's share of the runs plus its share of the order-level costs; the spares are their own cost, their exact
+  // share of the runs (rounded up), never what is left after the per-piece ceilings (those can round it away)
   const piece = exact && isPiece(i) ? { prod: ceilDiv(exact.totalCents, pieces), fixed: ceilDiv(orderFixed, q) } : null;
-  const unitCostAtQuantity = piece ? piece.prod + piece.fixed : withSparesCost;
-  const spareCost = piece ? Math.max(0, orderCost - unitCostAtQuantity * q) : 0;
+  const unitCostAtQuantity = piece ? piece.prod + piece.fixed : ceilDiv(orderCost, q);
+  const spareCost = piece && exact ? ceilDiv(safe(exact.totalCents * (pieces - q)), pieces) : 0;
+  // with the spares charged to the pieces sold: never below the plain cost, and pieces × it covers the whole order
+  const withSparesCost = unitCostAtQuantity + ceilDiv(spareCost, q);
   const ctx = {
     quantity: q, unitCostAtQuantity, orderCost, orderPrintSeconds: p.printSeconds * runs, targetMarginBp: i.targetMarginBp,
     // The stored margin is the markup field's value converted; markupOf gives back the markup the field shows.
