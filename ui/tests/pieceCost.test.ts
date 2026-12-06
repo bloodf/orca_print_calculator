@@ -164,3 +164,38 @@ describe("calc 5: the failure rate is each part's chance to fail; a failed part 
     expect(failure(packed(100, "plate_waste", PIECE_CALC)).perOrder).toBe(1_000);
   });
 });
+
+describe("calc 6: a whole-plate failure counts the parts on one print of that plate", () => {
+  // 1 g a part at R$ 100/kg, 1 h a print at 100 W and R$ 1/kWh; a plate printed `copies` times a run holds N / copies parts
+  const plates = (n: number, copies: number, mode: "plate_waste" | "expected_waste" = "plate_waste", calc = CALC_VERSION) => ok(job({
+    calc, quantity: n, unitsPerSet: n, pretty: "none",
+    plates: [{ index: 0, include: true, copies, seconds: 3600, slots: [{ n: 1, key: "pla", label: "PLA", gramsMg: (1_000 * n) / copies, pricePerKgMinor: 10_000 }] }],
+    costs: { machine: { wattsW10: 1_000, acquisitionCents: 0, lifetimeHours: 0 }, kwhE4: 10_000, failure: { bp: 1_000, mode, includesMachine: false }, depreciationEnabled: false, maintenancePerHourCents: 0, labor: { perHourCents: 0, minutes: 0 }, fixedCostPerPrintHourCents: 0 },
+  }));
+  const failure = (r: QuoteOk) => line(r, "failure").perOrder;
+  test("10 pieces from a 5-part plate printed twice fail like two runs of a 5-part plate", () => {
+    expect(Math.abs(failure(plates(10, 2)) - 2 * failure(plates(5, 1)))).toBeLessThanOrEqual(1);
+    expect(failure(plates(10, 2))).toBeLessThan(failure(plates(10, 1))); // a 10-part plate is lost more often
+  });
+  test("one part per print: the whole plate costs what the failed part does", () => {
+    expect(failure(plates(4, 4))).toBe(failure(plates(4, 4, "expected_waste")));
+  });
+  test("two plates with different copies each use their own part count", () => {
+    const two = ok(job({
+      calc: CALC_VERSION, quantity: 6, unitsPerSet: 6, pretty: "none",
+      plates: [
+        { index: 0, include: true, copies: 1, seconds: 0, slots: [{ n: 1, key: "a", label: "a", gramsMg: 6_000, pricePerKgMinor: 10_000 }] },
+        { index: 1, include: true, copies: 3, seconds: 0, slots: [{ n: 1, key: "b", label: "b", gramsMg: 2_000, pricePerKgMinor: 10_000 }] },
+      ],
+      costs: { ...job().costs, failure: { bp: 1_000, mode: "plate_waste", includesMachine: false }, machine: { wattsW10: 0, acquisitionCents: 0, lifetimeHours: 0 }, maintenancePerHourCents: 0, fixedCostPerPrintHourCents: 0, labor: { perHourCents: 0, minutes: 0 } },
+    }));
+    // plate a: 60 at 1-0.9^6, plate b: 3 x 20 at 1-0.9^2, each reprinted until it succeeds
+    const waste = (cost: number, n: number) => (cost * (1 - 0.9 ** n)) / 0.9 ** n;
+    expect(Math.abs(failure(two) - (waste(60, 6) + 3 * waste(20, 2)))).toBeLessThanOrEqual(1);
+  });
+  test("quotes priced with calc 5 keep their numbers (N parts on every print)", () => {
+    // run base 100 (10 g) + 20 (two hours): 120 x 6513 / 3487 with 1 - 0.9^10 = 65.13%, as if each print held all 10 parts
+    expect(failure(plates(10, 2, "plate_waste", 5))).toBe(224);
+    expect(failure(plates(10, 2))).toBe(83); // calc 6: 2 x 60 x 4095 / 5905, five parts a print
+  });
+});

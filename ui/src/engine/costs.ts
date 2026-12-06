@@ -11,7 +11,10 @@ export type EngineInput = {
   kwhE4: number;
   // "plate_waste" is "expected_waste" by name (the quote layer tells them apart). partsPerPrint: a failure reprints one of
   // that many parts, not the whole print (failure line / partsPerPrint). Omitted = 1.
-  failure: { bp: number; mode: "markup" | "expected_waste" | "plate_waste"; includesMachine: boolean; partsPerPrint?: number };
+  // groups: the failure is the sum over these parts of the run, each with its own rate (a plate's prints and its chance to be
+  // lost); their materials and seconds replace the run's for the failure line only. Omitted = the whole run at bp.
+  failure: { bp: number; mode: "markup" | "expected_waste" | "plate_waste"; includesMachine: boolean; partsPerPrint?: number;
+    groups?: { bp: number; printSeconds: number; materials: { pricePerKgCents: number; gramsMg: number }[] }[] };
   depreciationEnabled: boolean;
   maintenancePerHourCents: number;
   labor: { perHourCents: number; minutes: number };
@@ -75,11 +78,20 @@ function runFractions(i: EngineInput) {
   // ponytail: lifetimeHours = 0 means no depreciation (same as shared/cost.ts)
   const depreciation: Q = i.depreciationEnabled && lifetimeHours > 0 ? q(acquisitionCents, sec, 3600 * lifetimeHours) : [0n, 1n];
   const maintenance = q(i.maintenancePerHourCents, sec, 3600);
-  let base = add(filament, energy);
-  if (i.failure.includesMachine) base = add(add(base, depreciation), maintenance);
-  // expected_waste caps p at 95%
-  const bp = i.failure.mode !== "markup" ? Math.min(i.failure.bp, 9500) : i.failure.bp;
-  const failure: Q = i.failure.mode === "markup" ? [base[0] * big(bp), base[1] * 10000n * big(parts)] : [base[0] * big(bp), base[1] * big(10000 - bp) * big(parts)];
+  /** What a failure of these materials and seconds loses (filament, energy, and wear when it counts). */
+  const baseOf = (mats: { pricePerKgCents: number; gramsMg: number }[], s: number): Q => {
+    let b = add(mats.reduce<Q>((x, m) => add(x, q(m.pricePerKgCents, m.gramsMg, 1_000_000)), [0n, 1n]), [big(wattsW10) * big(s) * big(i.kwhE4), 3_600_000_000n]);
+    if (i.failure.includesMachine) b = add(add(b, i.depreciationEnabled && lifetimeHours > 0 ? q(acquisitionCents, s, 3600 * lifetimeHours) : [0n, 1n]), q(i.maintenancePerHourCents, s, 3600));
+    return b;
+  };
+  const failureOf = (base: Q, rawBp: number): Q => {
+    const bp = i.failure.mode !== "markup" ? Math.min(rawBp, 9500) : rawBp; // expected_waste caps p at 95%
+    return i.failure.mode === "markup" ? [base[0] * big(bp), base[1] * 10000n * big(parts)] : [base[0] * big(bp), base[1] * big(10000 - bp) * big(parts)];
+  };
+  const groups = i.failure.groups;
+  groups?.forEach((g) => { nat(g.bp, "failure group bp"); if (g.bp > 10000) bad("failure group bp must be <= 10000"); nat(g.printSeconds, "failure group printSeconds"); g.materials.forEach((m) => { nat(m.pricePerKgCents, "failure group price"); nat(m.gramsMg, "failure group grams"); }); });
+  const failure: Q = groups ? groups.reduce<Q>((x, g) => add(x, failureOf(baseOf(g.materials, nat(g.printSeconds, "s")), g.bp)), [0n, 1n])
+    : failureOf(baseOf(i.materials, sec), i.failure.bp);
   const labor = q(i.labor.perHourCents, i.labor.minutes, 60);
   const fixed = q(i.fixedCostPerPrintHourCents, sec, 3600);
   return { u, materialQ, qs: { filament, energy, depreciation, maintenance, failure, labor, fixed } as Record<Exclude<LineId, "extras">, Q> };

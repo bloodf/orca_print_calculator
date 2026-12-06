@@ -91,7 +91,7 @@ describe("quotes saved before calc 3 keep their prices", () => {
     expect(c.flags.belowTarget).toBe(false);
   });
   test("an unknown version is still refused", () => {
-    expect(computeQuote(input(10_000, channel(), 6))).toMatchObject({ ok: false, problems: [{ code: "invalid_option", path: "calc" }] });
+    expect(computeQuote(input(10_000, channel(), CALC_VERSION + 1))).toMatchObject({ ok: false, problems: [{ code: "invalid_option", path: "calc" }] });
   });
   test("a saved calc 2 quote with a fee channel reopens at its saved price and offers the reprice", async () => {
     load("ok");
