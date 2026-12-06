@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.13.4] - 2026-12-06
+
+### Fixed
+- "Reprint the whole plate" now counts the parts on one print of each plate. A plate printed more than once per run holds fewer parts on each print (pieces per run ÷ copies), so it is lost less often. Before, every print was treated as holding all the pieces of the run, which made the failure cost too high for plates with copies.
+- Saved quotes keep their numbers. They change only when you reprice them.
+
 ## [0.13.3] - 2026-12-06
 
 ### Fixed

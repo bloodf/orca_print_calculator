@@ -33,7 +33,7 @@ export type QuoteExtra = { key: string; label: string; unitMinor: number; qtyE3:
  * 1 = per-piece rounded lines × pieces (quotes saved before versions existed), 2 = exact order cost,
  * 3 = exact order cost and markup measured on cost after channel fees and tax (1 and 2 aim for a margin on the gross price).
  */
-export const CALC_VERSION = 5;
+export const CALC_VERSION = 6;
 export const LEGACY_CALC = 1;
 /** First version that rounds each cost line once on the whole order. */
 export const EXACT_COST_CALC = 2;
@@ -46,6 +46,8 @@ export const PIECE_CALC = 4;
  * run's cost, the same per piece however many parts a plate holds); "plate_waste" loses the plate when any of its parts fails.
  */
 export const PART_RATE_CALC = 5;
+/** First version whose whole-plate failure counts the parts on one print of each plate (pieces per run ÷ its copies). */
+export const PLATE_PARTS_CALC = 6;
 export type FailureMode = EngineInput["failure"]["mode"];
 export type QuoteCosts = Pick<EngineInput, "machine" | "kwhE4" | "failure" | "depreciationEnabled" | "maintenancePerHourCents" | "labor" | "fixedCostPerPrintHourCents">;
 export type QuoteInput = {
@@ -132,7 +134,7 @@ function ruleProblems(i: QuoteInput): Problem[] {
     at(t.minQty < 1, "quantity_min", `discountTiers.${k}.minQty`);
     at(t.discountBp >= 10000, "discount_range", `discountTiers.${k}.discountBp`);
   });
-  at(i.calc !== undefined && ![LEGACY_CALC, EXACT_COST_CALC, MARKUP_CALC, PIECE_CALC, PART_RATE_CALC].includes(i.calc), "invalid_option", "calc");
+  at(i.calc !== undefined && ![LEGACY_CALC, EXACT_COST_CALC, MARKUP_CALC, PIECE_CALC, PART_RATE_CALC, PLATE_PARTS_CALC].includes(i.calc), "invalid_option", "calc");
   at(!PRETTY_MODES.includes(i.pretty), "invalid_option", "pretty");
   at(i.shipping.mode !== "absorbed" && i.shipping.mode !== "customer", "invalid_option", "shipping.mode");
   i.extras.forEach((e, k) => at(!["piece", "plate", "order"].includes(e.per), "invalid_option", `extras.${k}.per`));
@@ -170,14 +172,22 @@ export function plateFailBp(bp: number, n: number): number {
  * the whole plate at the entered rate. Calc 5: the rate is per part; "expected_waste" is rate × run cost, "plate_waste" charges
  * the plate at the chance that any of its parts fails (pieces per run taken as the parts on a plate).
  */
-const engineCosts = (i: QuoteInput, labor = true): QuoteCosts => {
+// Calc 6: a whole-plate failure loses one print of a plate, which holds pieces per run ÷ its copies parts (rounded, at least 1).
+// ponytail: copies that do not divide the pieces per run round the part count; a per-plate count field would make it exact
+const partsOn = (i: QuoteInput, pl: QuotePlate) => Math.max(1, Math.round((i.unitsPerSet ?? 1) / pl.copies));
+/** `plate`: costs for one print of that plate (plate rows); none: the whole run. */
+const engineCosts = (i: QuoteInput, labor = true, plate?: QuotePlate): QuoteCosts => {
   const f = i.costs.failure, n = i.unitsPerSet ?? 1, calc = i.calc ?? LEGACY_CALC;
   const parts = f.mode === "expected_waste" && calc === PIECE_CALC ? n : 1;
-  // ponytail: a plate with copies > 1 holds fewer parts than n; per-plate part counts would need the engine per plate
-  const bp = f.mode === "plate_waste" && calc >= PART_RATE_CALC && n > 1 ? plateFailBp(Math.min(f.bp, 10000), n) : f.bp;
+  const perPlate = f.mode === "plate_waste" && calc >= PLATE_PARTS_CALC;
+  const bp = f.mode !== "plate_waste" || calc < PART_RATE_CALC ? f.bp : plateFailBp(Math.min(f.bp, 10000), perPlate && plate ? partsOn(i, plate) : n);
+  const groups = perPlate && !plate ? i.plates.filter((p) => p.include).map((p) => ({
+    bp: plateFailBp(Math.min(f.bp, 10000), partsOn(i, p)), printSeconds: p.seconds * p.copies,
+    materials: p.slots.map((s) => ({ pricePerKgCents: s.pricePerKgMinor, gramsMg: s.gramsMg * p.copies })),
+  })) : null;
   return {
     ...i.costs, ...(labor ? {} : { labor: { ...i.costs.labor, minutes: 0 } }),
-    failure: { bp, mode: f.mode, includesMachine: f.includesMachine, ...(parts > 1 ? { partsPerPrint: parts } : {}) },
+    failure: { bp, mode: f.mode, includesMachine: f.includesMachine, ...(parts > 1 ? { partsPerPrint: parts } : {}), ...(groups ? { groups } : {}) },
   };
 };
 
@@ -186,7 +196,7 @@ const engineCosts = (i: QuoteInput, labor = true): QuoteCosts => {
 // units; the single project computeCost is authoritative for every price and total.
 const plateRow = (i: QuoteInput, pl: QuotePlate): PlateRow => {
   const materials = pl.slots.map((s) => ({ key: s.key, label: s.label, pricePerKgCents: s.pricePerKgMinor, gramsMg: s.gramsMg }));
-  const unitMinor = computeCost({ ...engineCosts(i, !isPiece(i)), materials, printSeconds: pl.seconds, unitsPerPrint: 1, extras: engineExtras(i.extras.filter((e) => e.per === "plate"), 1), quantity: 1 }).unitCostCents;
+  const unitMinor = computeCost({ ...engineCosts(i, !isPiece(i), pl), materials, printSeconds: pl.seconds, unitsPerPrint: 1, extras: engineExtras(i.extras.filter((e) => e.per === "plate"), 1), quantity: 1 }).unitCostCents;
   const gramsMg = pl.slots.reduce((s, x) => s + x.gramsMg, 0);
   return { index: pl.index, ...(pl.name === undefined ? {} : { name: pl.name }), include: pl.include, copies: pl.copies, seconds: pl.seconds, gramsMg, unitMinor, totalMinor: unitMinor * pl.copies, pieceMinor: mulDivRound(unitMinor, pl.copies, i.unitsPerSet ?? 1) };
 };
