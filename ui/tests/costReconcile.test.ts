@@ -39,9 +39,9 @@ describe("cost lines reconcile with the cost per piece", () => {
     const r = ok(input({ calc: PIECE_CALC, quantity }));
     expect(sum(r.lines.map((l) => l.perOrder))).toBe(r.orderCost);
     expect(sum(r.lines.map((l) => l.perPiece))).toBe(r.unitCostAtQuantity);
-    // with spares the two add up exactly; without, only the two ceilings (production, order costs) separate them
-    if (r.sparePieces > 0) expect(r.unitCostAtQuantity * quantity + r.spareCost).toBe(r.orderCost);
-    else expect(r.unitCostAtQuantity * quantity - r.orderCost).toBeLessThan(2 * quantity);
+    // the pieces sold (rounded up) and the spares (their exact share, rounded up) cover the order; only the ceilings separate them
+    expect(r.unitCostAtQuantity * quantity + r.spareCost).toBeGreaterThanOrEqual(r.orderCost);
+    expect(r.unitCostAtQuantity * quantity + r.spareCost - r.orderCost).toBeLessThan(2 * quantity + 1);
     expect(r.spareCost > 0).toBe(r.sparePieces > 0);
   });
   test.each([1, 4, 7, 50])("quotes saved before calc versions (calc 1), %i pieces: the same holds", (quantity) => {

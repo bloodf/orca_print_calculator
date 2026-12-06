@@ -10,7 +10,7 @@ import { changeDraft } from "./draftUndo";
 import { ref } from "vue";
 import { filesText } from "../files";
 import { newKey } from "../ids";
-import { CALC_VERSION, LEGACY_CALC } from "../engine/quote";
+import { CALC_VERSION, LEGACY_CALC, PIECE_CALC } from "../engine/quote";
 import { defaultsDiff, defaultsFromInput, safeDigits } from "./derive";
 import { RECOVER_CODES, currency, seen, derived, flushSettings, patchSettings, recoverState, setPlates, store } from "./store";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
@@ -91,7 +91,17 @@ export const hasOlderCalc = (): boolean => !!store.draft.frozenInput && (store.d
 /** Reprice the open quote with today's calculation, on purpose: everything else (plates, prices, channels, settings) stays frozen; the quote becomes edited. */
 export function repriceWithCurrentCalc(): void {
   const fi = store.draft.frozenInput;
-  if (fi) store.draft = { ...store.draft, frozenInput: { ...fi, calc: CALC_VERSION } };
+  if (!fi) return;
+  // Before calc 4 "expected_waste" reprinted the whole plate; from calc 4 that choice is "plate_waste" (expected_waste is one part).
+  const was = (fi.calc ?? LEGACY_CALC) < PIECE_CALC;
+  const plate = <T extends string>(mode: T): T | "plate_waste" => (was && mode === "expected_waste" ? "plate_waste" : mode);
+  const d = store.draft, fd = d.frozenDefaults, ov = d.overrides.failureMode;
+  store.draft = {
+    ...d,
+    frozenInput: { ...fi, calc: CALC_VERSION, costs: { ...fi.costs, failure: { ...fi.costs.failure, mode: plate(fi.costs.failure.mode) } } },
+    ...(fd ? { frozenDefaults: { ...fd, failureMode: plate(fd.failureMode) } } : {}),
+    ...(ov ? { overrides: { ...d.overrides, failureMode: plate(ov) } } : {}),
+  };
 }
 /**
  * Settle one gap of the open (saved) quote as a real 0, on the user's say-so. Only a gap whose zero the saved data cannot
