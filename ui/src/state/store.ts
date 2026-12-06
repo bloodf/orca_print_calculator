@@ -192,7 +192,10 @@ function onHost(data: unknown): void {
     setLocale(store.settings.language, store.host.appLanguage);
   }
   // a project switch replaces the working quote: unsaved fields are kept for Undo (the old project's plates are gone for good)
-  if (d.kind === "ProjectOpened" || d.kind === "NewProject" || d.kind === "ProjectClosed") changeDraft(() => { store.plates = []; resetDraft(); }, "draft.undoProject", { withPlates: false });
+  if (d.kind === "ProjectOpened" || d.kind === "NewProject" || d.kind === "ProjectClosed") {
+    store.readError = null; // the failed read was the old project's; the host sends no plates event when it had none
+    changeDraft(() => { store.plates = []; resetDraft(); }, "draft.undoProject", { withPlates: false });
+  }
 }
 
 // ---- spoolman ----
