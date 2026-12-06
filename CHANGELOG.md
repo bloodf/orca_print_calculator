@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.13.3] - 2026-12-06
+
+### Fixed
+- The failure rate is now the chance that each part fails, and the failure cost of a piece no longer depends on how many parts share a plate. Before, packing more parts on one plate made failures look cheaper: 100 parts on one plate at 50% set aside 1/100 of what 100 single-part plates did. With "Reprint only the failed part", a 5% rate now adds 5% of the run's cost (one 11-piece run of R$ 90 sets aside about R$ 3, not R$ 0,29).
+- "Reprint the whole plate" now charges the plate at the chance that any of its parts fails, so it costs more than reprinting single parts when a plate holds several. With one part per plate both choices cost the same.
+- Saved quotes keep their numbers. Repricing a quote saved before 0.13.0 keeps its failure cost.
+
 ## [0.13.2] - 2026-12-06
 
 ### Fixed

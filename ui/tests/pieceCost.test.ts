@@ -2,7 +2,7 @@
 // run's cost over N; pieces an order forces beyond what was asked are their own cost, and a failed part reprints only
 // that part unless the quote says a failure ruins the whole plate.
 import { describe, expect, test } from "vitest";
-import { MARKUP_CALC, PIECE_CALC, computeQuote, type QuoteInput, type QuoteOk } from "../src/engine/quote";
+import { CALC_VERSION, MARKUP_CALC, PIECE_CALC, computeQuote, type QuoteInput, type QuoteOk } from "../src/engine/quote";
 
 const CH = { id: "d", name: "Direct", taxBp: 0, surchargeCents: 0, tiers: [{ minPriceCents: 0, pctBp: 0, fixedCents: 0, shippingCents: 0 }] };
 const PRICE = 8_259; // R$ 82,59/kg, the same PLA everywhere
@@ -135,5 +135,32 @@ describe("CSV: calc 4 plate rows plus the run's labor add up to the production c
     expect(Math.abs(order - r.runCost)).toBeLessThanOrEqual(4); // each plate row rounds on its own
     const piece = plateKinds.reduce((s, c) => s + Math.round(Number(c[9]) * 100), 0);
     expect(Math.abs(piece - r.unitCostAtQuantity)).toBeLessThanOrEqual(5);
+  });
+});
+
+describe("calc 5: the failure rate is each part's chance to fail; a failed part is reprinted alone", () => {
+  // one part = 1 g at R$ 100/kg (10 centavos), no time; N parts packed on one plate
+  const packed = (n: number, mode: "expected_waste" | "plate_waste" | "markup", calc = CALC_VERSION, bp = 5000) => ok(job({
+    calc, quantity: n, unitsPerSet: n, pretty: "none",
+    plates: [{ index: 0, include: true, copies: 1, seconds: 0, slots: [{ n: 1, key: "pla", label: "PLA", gramsMg: 1_000 * n, pricePerKgMinor: 10_000 }] }],
+    costs: { machine: { wattsW10: 0, acquisitionCents: 0, lifetimeHours: 0 }, kwhE4: 0, failure: { bp, mode, includesMachine: false }, depreciationEnabled: false, maintenancePerHourCents: 0, labor: { perHourCents: 0, minutes: 0 }, fixedCostPerPrintHourCents: 0 },
+  }));
+  const failure = (r: QuoteOk) => line(r, "failure");
+  test.each(["expected_waste", "markup"] as const)("%s: the failure cost of a piece is the same at 1 and 100 parts per run", (mode) => {
+    const one = packed(1, mode), hundred = packed(100, mode);
+    expect(failure(one).perOrder).toBe(mode === "markup" ? 5 : 10); // 50% of 10, or 10 x 0.5 / 0.5 reprints
+    expect(failure(hundred).perOrder).toBe(failure(one).perOrder * 100); // the reviewer's 10000 vs 100: now 1000 each way
+    expect(failure(hundred).perPiece).toBe(failure(one).perPiece);
+  });
+  test("a whole-plate failure: the plate is lost when any of its parts fails", () => {
+    expect(failure(packed(1, "plate_waste")).perOrder).toBe(failure(packed(1, "expected_waste")).perOrder); // one part: the same
+    // 11 parts at 5%: the plate fails with 1 - 0.95^11 = 43.12%; reprinting until it succeeds costs 0.4312 / 0.5688 of the plate
+    const r = packed(11, "plate_waste", CALC_VERSION, 500);
+    expect(failure(r).perOrder).toBe(Math.round(110 * 4312 / (10000 - 4312)));
+    expect(failure(r).perOrder).toBeGreaterThan(failure(packed(11, "expected_waste", CALC_VERSION, 500)).perOrder);
+  });
+  test("quotes priced with calc 4 keep their numbers", () => {
+    expect(failure(packed(100, "expected_waste", PIECE_CALC)).perOrder).toBe(10); // 1000 / 100 parts, as saved
+    expect(failure(packed(100, "plate_waste", PIECE_CALC)).perOrder).toBe(1_000);
   });
 });

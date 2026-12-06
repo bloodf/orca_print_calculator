@@ -6,7 +6,7 @@ import { nextTick, type App } from "vue";
 vi.mock("../src/bridge", async (orig) => ({ ...(await orig<typeof import("../src/bridge")>()), call: vi.fn(async () => ({})) }));
 import FrozenNote from "../src/components/costs/FrozenNote.vue";
 import { computeRunsCost, computeCost, type EngineInput } from "../src/engine/costs";
-import { CALC_VERSION, MARKUP_CALC, computeQuote, type QuoteInput, type QuoteOk } from "../src/engine/quote";
+import { CALC_VERSION, MARKUP_CALC, PIECE_CALC, computeQuote, type QuoteInput, type QuoteOk } from "../src/engine/quote";
 import { setLocale, t } from "../src/i18n";
 import { isDirty } from "../src/quoteFlow";
 import { hasOlderCalc, openQuote, repriceWithCurrentCalc, saveQuote } from "../src/state/quotes";
@@ -118,7 +118,7 @@ describe("H03: older quotes keep their numbers", () => {
     expect(ok(base({ calc: 1 })).orderCost).toBe(100);
   });
   test("an unknown calculation version is refused, not guessed", () => {
-    const r = computeQuote(base({ calc: 5 }));
+    const r = computeQuote(base({ calc: 6 }));
     expect(r).toMatchObject({ ok: false, problems: [{ code: "invalid_option", path: "calc" }] });
   });
   test("new quotes are stamped; reopening an old one and saving it does not stamp it", async () => {
@@ -160,36 +160,33 @@ describe("H03: older quotes keep their numbers", () => {
     expect(after.orderCost).not.toBe(before); // the old per-piece rounding moved the cost; today's number is the exact one
     expect(Math.abs(after.orderCost - before)).toBeLessThan(400); // by rounding only: under half a centavo x 100 pieces x 8 lines
     expect(isDirty()).toBe(true); // the repriced quote must be saved on purpose
-    // nothing else moved but the failure choice's name: what was "reprint lost prints" (a whole plate) is "plate_waste" from calc 4
-    const same = (x: QuoteInput) => JSON.stringify({ ...x, calc: 0, costs: { ...x.costs, failure: { ...x.costs.failure, mode: "plate_waste" } } });
-    expect(legacyInput.costs.failure.mode).toBe("expected_waste");
-    expect(store.draft.frozenInput!.costs.failure.mode).toBe("plate_waste");
-    expect(same(store.draft.frozenInput!)).toBe(same(legacyInput));
+    expect(JSON.stringify({ ...store.draft.frozenInput, calc: 0 })).toBe(JSON.stringify({ ...legacyInput, calc: 0 })); // nothing else moved
     repriceWithCurrentCalc(); // idempotent
     expect(store.draft.frozenInput!.calc).toBe(CALC_VERSION);
   });
-  test("reprice keeps a whole-plate failure a whole-plate failure (the frozen input, the quote's defaults and an override)", async () => {
+  test("reprice never moves the failure line: calc 1-3 keep expected_waste, calc 4's whole plate becomes expected_waste", async () => {
     load("ok", { draft: (d) => ({ ...d, quantity: 1, unitsPerSet: 10 }) });
     store.quotes = [];
     const fresh = (await saveQuote())!;
-    const old = { ...fresh.input, calc: MARKUP_CALC, costs: { ...fresh.input.costs, failure: { bp: 2000, mode: "expected_waste" as const, includesMachine: false } } };
-    store.quotes = [{ ...fresh, id: "q-3", input: old }];
-    openQuote("q-3");
     const failure = () => (derived.value.result as QuoteOk).lines.find((l) => l.id === "failure")!.perOrder;
-    const before = failure();
-    expect(before).toBeGreaterThan(0);
-    repriceWithCurrentCalc();
-    expect(store.draft.frozenInput!.costs.failure.mode).toBe("plate_waste");
-    expect(store.draft.frozenDefaults!.failureMode).toBe("plate_waste");
-    expect(failure()).toBe(before); // not divided by the 10 pieces of a run
-    // an override made on the old quote meant the same whole plate
-    store.quotes = [{ ...fresh, id: "q-m", input: { ...old, costs: { ...old.costs, failure: { ...old.costs.failure, mode: "markup" } } } }];
+    const at = (calc: number, mode: "expected_waste" | "plate_waste", id: string) => {
+      store.quotes = [{ ...fresh, id, input: { ...fresh.input, calc, costs: { ...fresh.input.costs, failure: { bp: 2000, mode, includesMachine: false } } } }];
+      openQuote(id);
+      const before = failure();
+      expect(before).toBeGreaterThan(0);
+      repriceWithCurrentCalc();
+      expect(failure()).toBe(before); // the same rate x the run's cost
+      return [store.draft.frozenInput!.costs.failure.mode, store.draft.frozenDefaults!.failureMode];
+    };
+    expect(at(MARKUP_CALC, "expected_waste", "q-3")).toEqual(["expected_waste", "expected_waste"]);
+    expect(at(PIECE_CALC, "plate_waste", "q-4")).toEqual(["expected_waste", "expected_waste"]);
+    // an override made on a calc 4 quote follows the same rule
+    store.quotes = [{ ...fresh, id: "q-m", input: { ...fresh.input, calc: PIECE_CALC, costs: { ...fresh.input.costs, failure: { bp: 2000, mode: "markup", includesMachine: false } } } }];
     openQuote("q-m");
-    setOverride("failureMode", "expected_waste");
-    expect(failure()).toBe(before);
+    setOverride("failureMode", "plate_waste");
+    const before = failure();
     repriceWithCurrentCalc();
-    expect(store.draft.overrides.failureMode).toBe("plate_waste");
-    expect(store.draft.frozenInput!.costs.failure.mode).toBe("markup");
+    expect(store.draft.overrides.failureMode).toBe("expected_waste");
     expect(failure()).toBe(before);
   });
   test("the list summary and a legacy quote's recomputation are untouched by the new engine", async () => {

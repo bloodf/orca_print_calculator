@@ -92,9 +92,11 @@ export const hasOlderCalc = (): boolean => !!store.draft.frozenInput && (store.d
 export function repriceWithCurrentCalc(): void {
   const fi = store.draft.frozenInput;
   if (!fi) return;
-  // Before calc 4 "expected_waste" reprinted the whole plate; from calc 4 that choice is "plate_waste" (expected_waste is one part).
-  const was = (fi.calc ?? LEGACY_CALC) < PIECE_CALC;
-  const plate = <T extends string>(mode: T): T | "plate_waste" => (was && mode === "expected_waste" ? "plate_waste" : mode);
+  // Before calc 4 "expected_waste" charged rate × the whole run. Calc 5's "expected_waste" (rate per part, failed parts reprinted)
+  // charges exactly that, so it stays. Only calc 4 read it as one part per run; its "plate_waste" was rate × the run, which calc 5
+  // calls "expected_waste" too: the same failure cost, and the reprice changes no failure line from calc 1-3.
+  const was = (fi.calc ?? LEGACY_CALC) === PIECE_CALC;
+  const plate = <T extends string>(mode: T): T | "expected_waste" => (was && mode === "plate_waste" ? "expected_waste" : mode);
   const d = store.draft, fd = d.frozenDefaults, ov = d.overrides.failureMode;
   store.draft = {
     ...d,
