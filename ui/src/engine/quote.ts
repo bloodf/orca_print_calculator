@@ -33,7 +33,7 @@ export type QuoteExtra = { key: string; label: string; unitMinor: number; qtyE3:
  * 1 = per-piece rounded lines × pieces (quotes saved before versions existed), 2 = exact order cost,
  * 3 = exact order cost and markup measured on cost after channel fees and tax (1 and 2 aim for a margin on the gross price).
  */
-export const CALC_VERSION = 4;
+export const CALC_VERSION = 5;
 export const LEGACY_CALC = 1;
 /** First version that rounds each cost line once on the whole order. */
 export const EXACT_COST_CALC = 2;
@@ -41,6 +41,11 @@ export const EXACT_COST_CALC = 2;
 export const MARKUP_CALC = 3;
 /** First version that prices one piece (run cost / pieces per run), shows spare pieces apart and reprints failed parts only. */
 export const PIECE_CALC = 4;
+/**
+ * First version whose failure rate is each part's chance to fail: "expected_waste" reprints the failed parts alone (rate × the
+ * run's cost, the same per piece however many parts a plate holds); "plate_waste" loses the plate when any of its parts fails.
+ */
+export const PART_RATE_CALC = 5;
 export type FailureMode = EngineInput["failure"]["mode"];
 export type QuoteCosts = Pick<EngineInput, "machine" | "kwhE4" | "failure" | "depreciationEnabled" | "maintenancePerHourCents" | "labor" | "fixedCostPerPrintHourCents">;
 export type QuoteInput = {
@@ -127,7 +132,7 @@ function ruleProblems(i: QuoteInput): Problem[] {
     at(t.minQty < 1, "quantity_min", `discountTiers.${k}.minQty`);
     at(t.discountBp >= 10000, "discount_range", `discountTiers.${k}.discountBp`);
   });
-  at(i.calc !== undefined && ![LEGACY_CALC, EXACT_COST_CALC, MARKUP_CALC, PIECE_CALC].includes(i.calc), "invalid_option", "calc");
+  at(i.calc !== undefined && ![LEGACY_CALC, EXACT_COST_CALC, MARKUP_CALC, PIECE_CALC, PART_RATE_CALC].includes(i.calc), "invalid_option", "calc");
   at(!PRETTY_MODES.includes(i.pretty), "invalid_option", "pretty");
   at(i.shipping.mode !== "absorbed" && i.shipping.mode !== "customer", "invalid_option", "shipping.mode");
   i.extras.forEach((e, k) => at(!["piece", "plate", "order"].includes(e.per), "invalid_option", `extras.${k}.per`));
@@ -154,13 +159,25 @@ const engineExtras = (extras: QuoteExtra[], plateCopies: number): EngineInput["e
       : []);
 
 const isPiece = (i: QuoteInput) => (i.calc ?? LEGACY_CALC) >= PIECE_CALC;
-/** The engine's cost inputs: a calc 4 "expected_waste" failure reprints one part of the run's plates, "plate_waste" the whole plate. */
+/** Chance (bp, rounded) that a plate of `n` parts loses at least one when each fails at `bp`: 1 − (1 − p)^n. */
+export function plateFailBp(bp: number, n: number): number {
+  const den = 10000n ** BigInt(n);
+  const ok = (BigInt(10000 - bp) ** BigInt(n)) * 10000n;
+  return 10000 - Number((2n * ok + den) / (2n * den));
+}
+/**
+ * The engine's cost inputs. Calc 4: "expected_waste" charged one part per failed run (failure / pieces per run), "plate_waste"
+ * the whole plate at the entered rate. Calc 5: the rate is per part; "expected_waste" is rate × run cost, "plate_waste" charges
+ * the plate at the chance that any of its parts fails (pieces per run taken as the parts on a plate).
+ */
 const engineCosts = (i: QuoteInput, labor = true): QuoteCosts => {
-  const f = i.costs.failure;
-  const parts = f.mode === "expected_waste" && isPiece(i) ? (i.unitsPerSet ?? 1) : 1;
+  const f = i.costs.failure, n = i.unitsPerSet ?? 1, calc = i.calc ?? LEGACY_CALC;
+  const parts = f.mode === "expected_waste" && calc === PIECE_CALC ? n : 1;
+  // ponytail: a plate with copies > 1 holds fewer parts than n; per-plate part counts would need the engine per plate
+  const bp = f.mode === "plate_waste" && calc >= PART_RATE_CALC && n > 1 ? plateFailBp(Math.min(f.bp, 10000), n) : f.bp;
   return {
     ...i.costs, ...(labor ? {} : { labor: { ...i.costs.labor, minutes: 0 } }),
-    failure: { bp: f.bp, mode: f.mode, includesMachine: f.includesMachine, ...(parts > 1 ? { partsPerPrint: parts } : {}) },
+    failure: { bp, mode: f.mode, includesMachine: f.includesMachine, ...(parts > 1 ? { partsPerPrint: parts } : {}) },
   };
 };
 

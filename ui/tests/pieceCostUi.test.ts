@@ -5,7 +5,7 @@ import { nextTick, type App } from "vue";
 import OrderControls from "../src/components/price/OrderControls.vue";
 import PlateList from "../src/components/plates/PlateList.vue";
 import { m } from "../src/components/price/priceState";
-import { MARKUP_CALC, PIECE_CALC, type QuoteOk } from "../src/engine/quote";
+import { CALC_VERSION, MARKUP_CALC, type QuoteOk } from "../src/engine/quote";
 import { setLocale } from "../src/i18n";
 import { migrateDefaults, defaultDefaults } from "../src/state/defaults";
 import { derived, result, store } from "../src/state/store";
@@ -27,7 +27,7 @@ const olderCalc = () => { store.draft.frozenInput = { ...JSON.parse(JSON.stringi
 describe("Costs panel totals", () => {
   test("several pieces per run: per run, the spare pieces and this order, each with its own amount", async () => {
     pieces(4, 1);
-    expect(derived.value.quoteInput.calc).toBe(PIECE_CALC);
+    expect(derived.value.quoteInput.calc).toBe(CALC_VERSION);
     const el = await show(SectionsArea);
     expect(txt(el.querySelector("[data-testid=cost-per-piece]"))).toBe(m(r().unitCostAtQuantity));
     expect(txt(el.querySelector("[data-row=runCost] dt"))).toBe("Cost per run all plates once · makes 4 pieces");

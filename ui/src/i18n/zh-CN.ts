@@ -643,7 +643,7 @@ export const zhCN: Record<MessageKey, string> = {
   "help.filament.title": "耗材丝",
   "help.filament.body": "每种耗材丝按每 kg 定价。连接 Spoolman 后，价格取自您的料盘；未连接时取自 Orca 耗材丝预设。点击盘上的耗材丝可选择其他料盘或输入每 kg 价格。",
   "help.machine.title": "打印机和电费",
-  "help.machine.body": "电费 = 平均功率 × 打印时间 × 每 kWh 电价。损耗 = 打印机价格 ÷ 以小时计的使用寿命，按打印小时收取。失败率会加上您预计会损失的那部分打印。",
+  "help.machine.body": "电费 = 平均功率 × 打印时间 × 每 kWh 电价。损耗 = 打印机价格 ÷ 以小时计的使用寿命，按打印小时收取。失败率是每个零件失败的概率：失败的零件单独重打，或按您的选择重打整盘。",
   "help.labor.title": "人工",
   "help.labor.body": "您的时薪乘以每轮实际花费的分钟数：取件、清理、包装。准备时间每个订单收取一次。",
   "help.extras.title": "附加项和配件",

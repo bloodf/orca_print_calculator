@@ -643,7 +643,7 @@ export const de: Record<MessageKey, string> = {
   "help.filament.title": "Filament",
   "help.filament.body": "Jedes Filament hat einen Preis pro kg. Ist Spoolman verbunden, stammt der Preis von Ihrer Spule; ohne Spoolman aus dem Orca-Filamentprofil. Klicken Sie auf ein Filament der Platte, um eine andere Spule zu wählen oder einen Preis pro kg einzugeben.",
   "help.machine.title": "Drucker und Energie",
-  "help.machine.body": "Energie ist Durchschnittsleistung × Druckzeit × Preis pro kWh. Verschleiß ist der Druckerpreis geteilt durch die Lebensdauer in Stunden, berechnet pro gedruckter Stunde. Die Fehldruckrate rechnet den Anteil der Drucke ein, den Sie voraussichtlich verlieren.",
+  "help.machine.body": "Energie ist Durchschnittsleistung × Druckzeit × Preis pro kWh. Verschleiß ist der Druckerpreis geteilt durch die Lebensdauer in Stunden, berechnet pro gedruckter Stunde. Die Fehldruckrate ist die Wahrscheinlichkeit, dass ein einzelnes Teil fehlschlägt: Ein fehlgeschlagenes Teil wird allein neu gedruckt, oder die ganze Platte, wenn Sie das wählen.",
   "help.labor.title": "Arbeit",
   "help.labor.body": "Ihr Stundensatz mal die Minuten, die Sie pro Durchlauf tatsächlich arbeiten: Teile entnehmen, reinigen, verpacken. Die Rüstzeit wird einmal pro Auftrag berechnet.",
   "help.extras.title": "Extras und Zubehör",

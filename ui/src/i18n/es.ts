@@ -643,7 +643,7 @@ export const es: Record<MessageKey, string> = {
   "help.filament.title": "Filamento",
   "help.filament.body": "Cada filamento tiene un precio por kg. Con Spoolman conectado, el precio viene de su carrete; sin él, del perfil de filamento de Orca. Haga clic en un filamento de la cama para elegir otro carrete o escribir un precio por kg.",
   "help.machine.title": "Impresora y energía",
-  "help.machine.body": "La energía es potencia media × tiempo de impresión × precio por kWh. El desgaste es el precio de la impresora dividido entre su vida útil en horas, cobrado por hora impresa. La tasa de fallos añade la parte de las impresiones que espera perder.",
+  "help.machine.body": "La energía es potencia media × tiempo de impresión × precio por kWh. El desgaste es el precio de la impresora dividido entre su vida útil en horas, cobrado por hora impresa. La tasa de fallos es la probabilidad de que falle cada pieza: la pieza que falla se reimprime sola, o la cama entera si así lo elige.",
   "help.labor.title": "Mano de obra",
   "help.labor.body": "Su precio por hora multiplicado por los minutos que realmente trabaja en cada tanda: retirar piezas, limpiar, embalar. La preparación se cobra una vez por pedido.",
   "help.extras.title": "Extras y accesorios",

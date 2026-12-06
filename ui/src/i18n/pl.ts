@@ -679,7 +679,7 @@ export const pl: Record<MessageKey | PluralExtraKey, string> = {
   "help.filament.title": "Filament",
   "help.filament.body": "Każdy filament jest wyceniany za kg. Z połączonym serwerem Spoolman cena pochodzi z twojej szpuli, a bez niego z profilu filamentu Orca. Kliknij filament na płycie, aby wybrać inną szpulę lub wpisać cenę za kg.",
   "help.machine.title": "Drukarka i energia",
-  "help.machine.body": "Energia to średnia moc × czas druku × cena za kWh. Zużycie to cena drukarki podzielona przez jej żywotność w godzinach, naliczane za każdą godzinę druku. Odsetek nieudanych wydruków dolicza część wydruków, które spodziewasz się stracić.",
+  "help.machine.body": "Energia to średnia moc × czas druku × cena za kWh. Zużycie to cena drukarki podzielona przez jej żywotność w godzinach, naliczane za każdą godzinę druku. Odsetek nieudanych wydruków to szansa, że nie uda się pojedyncza część: nieudana część jest drukowana ponownie sama albo cała płyta, jeśli tak wybierzesz.",
   "help.labor.title": "Robocizna",
   "help.labor.body": "Twoja stawka godzinowa razy minuty, które faktycznie poświęcasz na każdy cykl: zdejmowanie części, czyszczenie, pakowanie. Czas przygotowania jest naliczany raz na zamówienie.",
   "help.extras.title": "Dodatki i akcesoria",
