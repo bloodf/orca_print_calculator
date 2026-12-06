@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.13.2] - 2026-12-06
+
 ### Fixed
 - The "new slice couldn't be read" warning now goes away when you open another project, start a new one or close it. Before, if the first slice of a project failed to read, the warning stayed on the page for the next project.
 
