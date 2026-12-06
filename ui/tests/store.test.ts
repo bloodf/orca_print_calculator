@@ -208,6 +208,13 @@ describe("events", () => {
     push("plates", { plates: S.store.plates });
     expect(S.store.readError).toBeNull();
   });
+  test.each(["NewProject", "ProjectOpened", "ProjectClosed"])("a failed first slice's read error goes with the project on %s", async (kind) => {
+    await boot("ok");
+    push("plates", { plates: [], readError: { plate: 0, code: "denied" } });
+    expect(S.store.readError).not.toBeNull();
+    push("host", { kind, host: S.store.host });
+    expect(S.store.readError).toBeNull();
+  });
   test("ProjectOpened resets the draft", async () => {
     await boot("ok");
     S.patchDraft({ quantity: 50 });
