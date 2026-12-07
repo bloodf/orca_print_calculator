@@ -190,7 +190,9 @@ export function mergeSettings(raw: unknown, base: Settings): Settings {
   };
 }
 
+let draftGen = 0;
 export const newDraft = (s: Settings): Draft => ({
+  gen: ++draftGen,
   quoteId: null, title: "", customer: "", note: "", channelId: s.defaultChannelId, quantity: 1, unitsPerSet: 1,
   plates: {}, overrides: {}, extras: [], discountTiers: s.defaults.discountTiers.map((t) => ({ ...t })), frozenPlates: null,
 });

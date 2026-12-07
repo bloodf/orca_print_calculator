@@ -286,6 +286,28 @@ describe("saved quotes", () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(S.store.quotes.some((x) => x.id === q!.id)).toBe(true);
   });
+  test("a save that finishes after the quote was closed doesn't hand its id to the new draft", async () => {
+    await boot("ok");
+    S.patchDraft({ title: "Quote A", customer: "Ana" });
+    const pending = saveQuote();
+    closeQuote();
+    S.patchDraft({ title: "Draft B", customer: "Bruno" });
+    const a = await settle(pending);
+    expect(a?.title).toBe("Quote A");
+    expect(S.store.draft.quoteId).toBeNull();
+    const b = await settle(saveQuote());
+    expect(b?.id).not.toBe(a!.id);
+    expect(S.store.quotes.find((q) => q.id === a!.id)?.customer).toBe("Ana");
+  });
+  test("a save keeps its id on the same draft edited while it ran", async () => {
+    await boot("ok");
+    S.patchDraft({ title: "Quote A" });
+    const pending = saveQuote();
+    S.patchDraft({ note: "typed during the save" });
+    const a = await settle(pending);
+    expect(S.store.draft.quoteId).toBe(a!.id);
+    expect(S.store.draft.note).toBe("typed during the save");
+  });
   test("reopening shows the quote's own values (its frozen defaults), not today's", async () => {
     await boot("ok");
     S.setOverride("targetMarginBp", 4200);

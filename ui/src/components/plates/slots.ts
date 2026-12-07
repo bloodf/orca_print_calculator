@@ -7,8 +7,11 @@ import type { SlotMatchView, SlotSpool } from "../../state/types";
 
 export const UNKNOWN = "—";
 
-/** A preset as people read it: the last path segment (`_local/spooler/3D Procer PLA @Snapmaker U1` -> `3D Procer PLA`), without `@printer` or `(#id)`. */
-export const presetName = (preset: string): string => preset.split("/").pop()!.replace(/\s*@.*$/, "").replace(/\s*\(#\d+\)$/, "").trim() || preset;
+/** A preset as people read it: the last path segment (`_local/spooler/3D Procer PLA @Snapmaker U1` -> `3D Procer PLA`), without `@printer` or any `(#id)`. */
+export const presetName = (preset: string): string => {
+  const name = preset.split("/").pop()!.replace(/\s*@.*$/, "").replace(/\(#\d+\)/g, " ").replace(/\s+/g, " ").trim();
+  return name || preset.split("/").pop()!.trim() || preset;
+};
 
 /** Chip text: the material type when the host knows it ("PLA"), else the readable preset name without "Generic" or the matched vendor. */
 export function chipLabel(m: SlotMatchView): string {

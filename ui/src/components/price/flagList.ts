@@ -5,6 +5,7 @@ import { intlLocale, t } from "../../i18n";
 import type { FilamentShort } from "../../state/extrasDemand";
 import { isFallback, type Derived } from "../../state/derive";
 import { markupOf } from "../../state/markup";
+import { presetName } from "../plates/slots";
 
 export type FlagTone = "bad" | "info";
 export type FlagAction = { label: string; kind: "spool" | "set" | "fees"; plate?: number; slot?: number; item?: "energy" | "labor" | "wear" };
@@ -40,7 +41,7 @@ export function buildFlags(d: Derived, f: FlagFmt, opts: { invalid?: boolean; cu
   const includedIdx = new Set(d.quoteInput.plates.filter((p) => p.include).map((p) => p.index));
 
   for (const s of slotsWithoutPrice(d)) {
-    bad.push({ id: `slotNoPrice-${s.plate}-${s.n}`, tone: "bad", text: t("flag.slotNoPrice", { n: s.n, preset: s.preset }), action: { label: t("flag.pickSpool"), kind: "spool", plate: s.plate, slot: s.n } });
+    bad.push({ id: `slotNoPrice-${s.plate}-${s.n}`, tone: "bad", text: t("flag.slotNoPrice", { n: s.n, preset: presetName(s.preset) }), action: { label: t("flag.pickSpool"), kind: "spool", plate: s.plate, slot: s.n } });
   }
   if (sel?.flags.belowBreakEven) bad.push({ id: "belowBreakEven", tone: "bad", text: t("flag.belowBreakEven", { channel: sel.name, amount: f.m(-sel.profit) }) });
   else if (sel?.flags.orderBelowBreakEven) bad.push({ id: "orderBelowBreakEven", tone: "bad", text: t("flag.orderBelowBreakEven", { amount: f.m(-sel.orderProfit) }) });

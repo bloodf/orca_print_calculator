@@ -145,6 +145,7 @@ export function saveQuote(asNew = false): Promise<SavedQuote | null> {
 async function doSave(asNew: boolean): Promise<SavedQuote | null> {
   const d = derived.value;
   const sel = d.selected;
+  const gen = store.draft.gen; // the working quote being saved: another may be open by the time the write lands
   if (!d.result.ok || !sel || !sel.ok) return null;
   const now = new Date().toISOString();
   const prev = asNew ? undefined : store.quotes.find((q) => q.id === store.draft.quoteId);
@@ -164,7 +165,7 @@ async function doSave(asNew: boolean): Promise<SavedQuote | null> {
   record = store.quotes.find((q) => q.id === record.id) ?? record; // the host may have given it the next free number
   const no = record.no;
   if (!prev) await bumpNextNo(no);
-  store.draft = { ...store.draft, quoteId: record.id };
+  if (store.draft.gen === gen) store.draft = { ...store.draft, quoteId: record.id };
   showToast({ title: t("quote.saved", { no: quoteNo(no, intlLocale()) }) });
   return record;
 }

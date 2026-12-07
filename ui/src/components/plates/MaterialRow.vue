@@ -35,12 +35,12 @@ function useAuto(): void { clearSlot(props.match); emit("useAuto"); }
 </script>
 
 <template>
-  <div class="mrow" tabindex="-1" role="group" :aria-label="`${match.slot.n} ${match.slot.preset}`">
+  <div class="mrow" tabindex="-1" role="group" :aria-label="`${match.slot.n} ${presetName(match.slot.preset)}`">
     <span class="n num oui-muted">{{ match.slot.n }}</span>
     <span class="who">
       <OuiSpool v-if="spool" :color="safeColor(filament?.colorHex)" :fraction="spoolFraction(spool)" :size="32" />
       <span class="names">
-        <span class="preset oui-truncate" :title="match.slot.preset">{{ presetName(match.slot.preset) }}</span>
+        <span class="preset oui-truncate" :title="presetName(match.slot.preset)">{{ presetName(match.slot.preset) }}</span>
         <span v-if="filamentName" class="oui-meta oui-truncate">{{ filamentName }}</span>
         <span v-if="match.pickGone !== undefined && !frozen" class="sm oui-muted">{{ t(match.pickGone.kind === "spool" ? "match.pickGone" : "match.pickGoneFilament") }}</span>
         <span v-else-if="hint" class="sm oui-muted hint">{{ t("match.fallbackHint") }}</span>

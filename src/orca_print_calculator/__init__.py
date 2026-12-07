@@ -36,6 +36,8 @@ class CalculatorPage(orca.pages.PagesPluginCapabilityBase):
         # Storage is not asked for here: an Orca Cloud install started offline has none until networking is up
         # ("Cloud plugin storage is unavailable before networking is initialized"). It is asked for on first use.
         HOST.page = self
+        HOST.new_page()
+        host._try(HOST.track_plate)  # the plate a first slice is for, if no PlateSelected comes first
         try:
             HOST.join_mesh()
         except Exception:
@@ -45,6 +47,7 @@ class CalculatorPage(orca.pages.PagesPluginCapabilityBase):
     def on_unload(self):
         if HOST.page is self:
             HOST.page = None
+            HOST.new_page()
             try:
                 HOST.leave_mesh()
             except Exception:

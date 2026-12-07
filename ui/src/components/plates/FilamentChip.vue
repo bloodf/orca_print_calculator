@@ -6,7 +6,7 @@ import { t } from "../../i18n";
 import { locale } from "../../state/store";
 import type { HostSlot, SlotMatchView } from "../../state/types";
 import { OuiSwatch } from "@orca-plugins/ui-foundation/src/components";
-import { chipLabel, sourceText, sourceTone } from "./slots";
+import { chipLabel, presetName, sourceText, sourceTone } from "./slots";
 
 const props = defineProps<{ slot: HostSlot; match: SlotMatchView }>();
 defineEmits<{ toggle: [] }>();
@@ -16,7 +16,7 @@ const label = computed(() => t("a11y.chip", { preset: chipLabel(props.match), gr
 </script>
 
 <template>
-  <Button :id="`chip-${match.plateIndex}-${slot.n}`" type="button" severity="secondary" text size="small" class="chip" :aria-label="label" :title="slot.preset" @click="$emit('toggle')">
+  <Button :id="`chip-${match.plateIndex}-${slot.n}`" type="button" severity="secondary" text size="small" class="chip" :aria-label="label" :title="presetName(slot.preset)" @click="$emit('toggle')">
     <OuiSwatch :color="swatch" />
     <span class="name oui-strong oui-truncate" aria-hidden="true">{{ chipLabel(match) }}</span>
     <span class="num" :class="g ? 'oui-muted' : 'gap'" aria-hidden="true">{{ g ?? t("a11y.unknown") }}</span>

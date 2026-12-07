@@ -112,20 +112,25 @@ describe("C. chip label with real host data", () => {
     expect(chipLabel(view(s))).toBe("3D Procer PLA Branco");
     expect(presetName(s.preset)).toBe("3D Procer PLA Branco");
   });
+  test("an (#id) marker is dropped wherever it sits in the name", () => {
+    expect(presetName("PLA (#12) Silk @U1")).toBe("PLA Silk");
+    expect(presetName("(#12) PLA")).toBe("PLA");
+    expect(presetName("_local/spooler/PETG Black (#7) @Snapmaker U1")).toBe("PETG Black");
+  });
   test("existing friendly presets keep working", () => {
     const s: HostSlot = { n: 1, preset: "Generic PLA @BBL X1C", grams: 1, color: null, costPerKg: null, notes: "", material: null };
     expect(chipLabel(view(s))).toBe("PLA");
   });
   const mount = (c: unknown, props: Record<string, unknown>): HTMLElement => { const root = document.createElement("div"); document.body.appendChild(root); createApp({ render: () => h(c as never, props) }).mount(root); return root; };
-  test("chip: readable text, full preset in the title; material row shows the readable name with the full name in its title", () => {
+  test("chip and material row: readable text, and the clean preset name (no folder, printer or id) in their titles", () => {
     const s = realSlots()[1]!;
     const chip = mount(FilamentChip, { slot: s, match: view(s) });
     expect(chip.querySelector(".name")!.textContent).toBe("PLA");
-    expect(chip.querySelector("button")!.getAttribute("title")).toBe(s.preset);
-    expect(chip.textContent).not.toContain("_local");
+    expect(chip.querySelector("button")!.getAttribute("title")).toBe("3D Procer PLA Preto");
+    expect(chip.outerHTML).not.toContain("_local");
     const row = mount(MaterialRow, { match: view(s) });
     expect(row.querySelector(".preset")!.textContent).toBe("3D Procer PLA Preto");
-    expect(row.querySelector(".preset")!.getAttribute("title")).toBe(s.preset);
+    expect(row.querySelector(".preset")!.getAttribute("title")).toBe("3D Procer PLA Preto");
   });
 });
 

@@ -124,6 +124,18 @@ describe("chips, rows and picker", () => {
     expect(root.querySelector(".rows")).not.toBeNull();
     expect(root.querySelectorAll(".mrow").length).toBeGreaterThan(0);
   });
+  test("a material row names its preset cleanly in the text, the tooltip and the accessible name", async () => {
+    seed("ok");
+    store.plates = store.plates.map((p, i) => (i ? p : { ...p, slots: p.slots.map((s, j) => (j ? s : { ...s, preset: "_local/spooler/PLA (#12) Silk @Snapmaker U1" })) }));
+    await mount(PlateList);
+    root.querySelector<HTMLButtonElement>(".chip")!.click(); await flush();
+    const row = root.querySelector(".mrow")!;
+    const name = row.querySelector(".preset")!;
+    expect(name.textContent!.trim()).toBe("PLA Silk");
+    expect(name.getAttribute("title")).toBe("PLA Silk");
+    expect(row.getAttribute("aria-label")).toBe("1 PLA Silk");
+    expect(row.outerHTML).not.toMatch(/#12|_local|@Snapmaker/);
+  });
   test("picking a spool keeps it for this printer preset and slot; reset goes back to Auto", async () => {
     seed("ok");
     await mount(PlateList);

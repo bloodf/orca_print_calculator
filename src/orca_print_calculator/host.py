@@ -49,7 +49,7 @@ CLEAR_EVENTS = ("NewProject", "ProjectOpened", "ProjectClosed")
 HOST_EVENTS = ("PresetSelected", "ProjectOpened", "NewProject", "ProjectClosed")
 STASH_CAP = 8          # exports waiting for a SlicingJobComplete; a user "Export G-code" may never get one
 STASH_MAX_AGE = 120    # seconds; an older export is not this job's
-EVENTS = STALE_EVENTS + CLEAR_EVENTS + ("GCodeExportFinished", "SlicingJobComplete", "PlateDeleted")
+EVENTS = STALE_EVENTS + CLEAR_EVENTS + ("GCodeExportFinished", "SlicingJobComplete", "PlateDeleted", "SliceStarted", "PlateSelected")
 _MISSING = object()
 _ASYNC = object()  # handler answers later from its own thread
 
@@ -141,6 +141,10 @@ def _code(ctx):
     return getattr(code, "name", None) or str(code)
 
 
+def _plate_index(value):
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
 def event_name(event):
     events = getattr(orca, "LifecycleEvent", None)
     for name in EVENTS:
@@ -211,9 +215,12 @@ class Host:
         self.page = None
         self.storage_dir = None
         self.lock = threading.Lock()
-        self.stash = []          # [(path, failed, time)] from GCodeExportFinished, last STASH_CAP; guarded by lock
+        self.stash = []          # [(path, failed, time, plate)] from GCodeExportFinished, last STASH_CAP; guarded by lock
+        self.selected = None     # the plate selected in Orca as last seen on the UI thread; guarded by lock
+        self.job_plate = None    # self.selected when the running slice started (SliceStarted); guarded by lock
         self.denied = set()      # Spoolman bases a worker was denied: next fetch probes on the UI thread first
-        self.inflight = {}       # Spoolman base -> request ids waiting on the one running fetch; guarded by lock
+        self.inflight = {}       # Spoolman base -> [(request id, page_gen)] waiting on the one running fetch; guarded by lock
+        self.page_gen = 0        # bumped when a page loads, unloads or (re)starts: an answer for an older one is dropped
         self.plates = {}         # plate index -> HostPlate; UI thread only
         self.path_index = {}     # temp G-code path -> plate index (Orca keeps one path per plate); UI thread only
         self.unreadable = set()  # store files that could neither be read nor set aside: never overwritten
@@ -249,6 +256,11 @@ class Host:
         if not folder:
             raise core.CoreError("io", "plugin storage not available yet")
         return folder
+
+    def new_page(self):
+        """A page loaded, unloaded or started over: its request ids start again, so answers still running are not its."""
+        with self.lock:
+            self.page_gen += 1
 
     def post(self, msg):
         page = self.page
@@ -440,7 +452,9 @@ class Host:
                 return
         if not isinstance(data, dict):
             return
-        if data.get("type") != "cmd":  # "ready" only binds the page: the page loads through get_state
+        if data.get("type") == "ready":  # a page (re)started: it only binds the page, which loads through get_state
+            self.new_page()
+        if data.get("type") != "cmd":
             return
         rid, cmd, args = data.get("id"), data.get("cmd"), data.get("args")
         handler = COMMANDS.get(cmd) if isinstance(cmd, str) else None
@@ -470,8 +484,13 @@ class Host:
         if name == "GCodeExportFinished":
             self.stash_export(ctx)  # slicing worker: nothing else
             return
+        if name == "SliceStarted":
+            with self.lock:  # slicing worker: the job slices the plate selected now
+                self.job_plate = self.selected
+            return
         if name is None:
             return
+        self.track_plate(getattr(ctx, "index", None) if name == "PlateSelected" else None)
         _try(self.storage)  # log file; a failure here must not block capture
         if name == "SlicingJobComplete":
             self.capture(ctx)
@@ -492,11 +511,20 @@ class Host:
         path, error = core.split_export_msg(getattr(ctx, "msg", ""))
         failed = bool(error) or _code(ctx) != "Ok" or not path
         with self.lock:
-            self.stash = (self.stash + [(path, failed, clock())])[-STASH_CAP:]
+            plate = self.job_plate if self.job_plate is not None else self.selected
+            self.job_plate = None
+            self.stash = (self.stash + [(path, failed, clock(), plate)])[-STASH_CAP:]
 
     # -- UI thread: capture and plate bookkeeping
+    def track_plate(self, index=None):
+        """Remember the selected plate for the slicing worker, which may not ask Orca: PlateSelected's index, else Orca's."""
+        if not _plate_index(index):
+            index = _try(lambda: orca.host.model().current_plate_index())
+        with self.lock:
+            self.selected = index if _plate_index(index) else None
+
     def pick_export(self, ctx):
-        """The temp G-code path this job wrote, or None (logged)."""
+        """(temp G-code path this job wrote, the plate it was sliced for), or None (logged)."""
         with self.lock:
             stash, self.stash = self.stash, []
         code, now = _code(ctx), clock()
@@ -511,34 +539,32 @@ class Host:
             return None
         if len(fresh) > 1:
             log.warning("slicing job complete with %d exports stashed; pairing the last", len(fresh))
-        path, failed, _ = fresh[-1]
+        path, failed, _, job_plate = fresh[-1]
         if failed:
             log.warning("G-code export failed; plate not updated")
             return None
         if not _in_temp_tree(path):
             log.info("export outside Orca's temp tree (user export?); not read")
             return None
-        return path
+        return path, job_plate
 
-    def plate_for(self, path):
-        """Known path -> its plate (stays right if the user switched plates mid-slice); else the current plate."""
-        current = _try(lambda: orca.host.model().current_plate_index())
-        current = current if isinstance(current, int) and not isinstance(current, bool) and current >= 0 else None
+    def plate_for(self, path, job_plate):
+        """Known path -> its plate (Orca keeps one path per plate); else the plate selected when the job started.
+        Never the plate selected now: the user may have switched plates while the job ran."""
         known = self.path_index.get(path)
-        if known is not None and current is not None and known != current:
-            log.info("plate %d's G-code finished while plate %d is selected; using %d", known, current, known)
-        index = known if known is not None else current
+        index = known if known is not None else job_plate
         if index is not None:
             self.path_index = {**{p: i for p, i in self.path_index.items() if i != index}, path: index}
         return index
 
     def capture(self, ctx):
-        path = self.pick_export(ctx)
-        if path is None:
+        picked = self.pick_export(ctx)
+        if picked is None:
             return
-        index = self.plate_for(path)
+        path, job_plate = picked
+        index = self.plate_for(path, job_plate)
         if index is None:
-            log.warning("no current plate index; plate not updated")
+            log.warning("the sliced plate is unknown; plate not updated")
             return
         try:
             head, tail = core.read_gcode_parts(path)
@@ -573,6 +599,7 @@ class Host:
     def clear(self):
         with self.lock:
             self.stash = []
+            self.job_plate = None
         had = bool(self.plates)
         self.plates = {}
         self.path_index = {}
@@ -629,16 +656,18 @@ def cmd_spoolman_fetch(host, args, rid):
         with host.lock:
             host.denied.discard(base)
     with host.lock:
+        waiter = (rid, host.page_gen)
         if base in host.inflight:
-            host.inflight[base].append(rid)
+            host.inflight[base].append(waiter)
             return _ASYNC
-        host.inflight[base] = [rid]
+        host.inflight[base] = [waiter]
 
     def finish(reply):
         with host.lock:
-            waiting = host.inflight.pop(base, [])
-        for wid in waiting:
-            host.post({"type": "res", "id": wid, **reply})
+            waiting, gen = host.inflight.pop(base, []), host.page_gen
+        for wid, wgen in waiting:
+            if wgen == gen:  # a reloaded page reuses ids: an answer for the page before it would resolve the wrong request
+                host.post({"type": "res", "id": wid, **reply})
 
     def run():
         reply = {"ok": False, "error": "host_error"}
