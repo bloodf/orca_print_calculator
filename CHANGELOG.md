@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.13.6] - 2026-12-07
+
+### Fixed
+- Saving a quote and then closing it, or opening another one, before the save finished could tie the new quote on screen to the saved one. Saving it next then overwrote the first quote, even if it was for another customer. A save now only updates the quote it started from.
+- Switching plates while a plate was slicing for the first time could put that plate's time and filament on the plate you switched to. The numbers now always go to the plate that was sliced.
+- After the page reloaded, an old Spoolman answer could arrive in the new page and be taken as the answer to a different request. Answers meant for the page before the reload are now dropped.
+- Filament names no longer show a spool number like "(#12)" in the middle of the name, and their tooltips and screen-reader labels show the same clean name instead of the full internal preset name.
+
 ## [0.13.5] - 2026-12-06
 
 ### Changed
