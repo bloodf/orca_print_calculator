@@ -82,8 +82,15 @@ class HostCase(unittest.TestCase):
         t.start()
         t.join()
 
+    def select(self, plate):
+        """The user picks a plate: Orca updates its index, then fires PlateSelected on the UI thread."""
+        if self.orca.state["plate"] != plate:
+            self.orca.state["plate"] = plate
+            self.page.on_lifecycle_event(LE.PlateSelected, ctx(index=plate))
+
     def slice(self, plate, path, code=Code.Ok):
-        self.orca.state["plate"] = plate
+        self.select(plate)
+        self.on_worker(LE.SliceStarted, ctx())
         self.on_worker(LE.GCodeExportFinished, ctx(msg=path))
         self.page.on_lifecycle_event(LE.SlicingJobComplete, ctx(code=code))
 
@@ -397,6 +404,26 @@ class Capture(HostCase):
         self.assertEqual(first, {"n": 1, "preset": "_local/spooler/3D Procer PLA Branco @Snapmaker U1", "grams": 1.12,
                                  "color": "#FFFFFF", "costPerKg": 83.1, "notes": "", "material": "PLA"})
         self.assertEqual(self.orca.violations, [])
+
+    def test_first_slice_stays_on_its_plate_when_another_is_selected_before_it_ends(self):
+        self.select(0)
+        path = gcode_file(self.tmp, name=".1.40.gcode")
+        self.on_worker(LE.SliceStarted, ctx())
+        self.on_worker(LE.GCodeExportFinished, ctx(msg=path))
+        self.select(1)  # the user moves on while the job finishes
+        self.page.on_lifecycle_event(LE.SlicingJobComplete, ctx())
+        self.assertEqual([p["index"] for p in self.events("plates")[-1]["plates"]], [0])
+        self.assertEqual(self.pkg.HOST.path_index, {path: 0})
+
+    def test_a_slice_whose_plate_is_unknown_is_not_recorded(self):
+        def broken():
+            raise RuntimeError("no model")
+        self.orca.host.model = broken
+        self.page.on_load()  # the selected plate can't be read
+        self.on_worker(LE.SliceStarted, ctx())
+        self.on_worker(LE.GCodeExportFinished, ctx(msg=gcode_file(self.tmp, name=".1.41.gcode")))
+        self.page.on_lifecycle_event(LE.SlicingJobComplete, ctx())
+        self.assertEqual(self.events("plates"), [])
 
     def test_slice_all_three_plates(self):
         for i in range(3):
@@ -775,6 +802,44 @@ class Spoolman(HostCase):
         for rid in (50, 51, 52):
             self.assertTrue(self.wait_res(rid)["ok"])
         self.assertEqual(len(calls), 4)  # one fetch served all three requests
+
+    def test_an_answer_for_a_page_that_was_reloaded_is_dropped(self):
+        gate, inner = threading.Event(), spoolman_opener()
+
+        def slow(req, timeout=None):
+            gate.wait(5)
+            return inner(req, timeout)
+        self.host_mod.opener = slow
+        self.page.on_message({"type": "cmd", "id": 2, "cmd": "spoolman_fetch", "args": {"url": "http://h:7912"}})
+        self.page.on_unload()
+        fresh = self.pkg.CalculatorPage()  # the WebView reloaded: its request ids start again at 1
+        fresh.on_load()
+        fresh.on_message({"type": "ready"})
+        gate.set()
+        deadline = time.time() + 2
+        while self.pkg.HOST.inflight and time.time() < deadline:
+            time.sleep(0.01)
+        time.sleep(0.05)
+        self.assertEqual(self.pkg.HOST.inflight, {})
+        self.assertEqual([m for m in fresh.posted if m.get("type") == "res"], [])
+
+    def test_a_reloaded_page_joining_a_running_fetch_gets_its_own_answer(self):
+        gate, inner = threading.Event(), spoolman_opener()
+
+        def slow(req, timeout=None):
+            gate.wait(5)
+            return inner(req, timeout)
+        self.host_mod.opener = slow
+        self.page.on_message({"type": "cmd", "id": 2, "cmd": "spoolman_fetch", "args": {"url": "http://h:7912"}})
+        self.page.on_unload()
+        fresh = self.pkg.CalculatorPage()
+        fresh.on_load()
+        fresh.on_message({"type": "ready"})
+        fresh.on_message({"type": "cmd", "id": 7, "cmd": "spoolman_fetch", "args": {"url": "http://h:7912"}})
+        gate.set()
+        found = fresh.wait_for(lambda posted: [m["id"] for m in posted if m.get("type") == "res"] or None, 5)
+        time.sleep(0.05)
+        self.assertEqual([m["id"] for m in fresh.posted if m.get("type") == "res"], [7])
 
     def test_url_host_never_logged(self):
         self.host_mod.opener = spoolman_opener(error=urllib.error.URLError(ConnectionRefusedError("refused")))

@@ -166,9 +166,15 @@ class Run:
         return self.record({"lifecycle": event.name, **{k: getattr(v, "name", v) for k, v in kw.items()}})
 
     def slice(self, plate, head, tail, text=None):
-        """Worker-thread GCodeExportFinished then UI-thread SlicingJobComplete (docs/spike.md §2).
-        `head`/`tail` name fixture files; `text` instead writes that G-code verbatim."""
-        self.orca.state["plate"] = plate
+        """UI-thread PlateSelected when the plate changes, worker-thread SliceStarted and GCodeExportFinished, then UI-thread
+        SlicingJobComplete (docs/spike.md §2). `head`/`tail` name fixture files; `text` instead writes that G-code verbatim.
+        PlateSelected and SliceStarted carry nothing the page sees, so they are not recorded."""
+        if self.orca.state["plate"] != plate:
+            self.orca.state["plate"] = plate
+            self.page.on_lifecycle_event(LE.PlateSelected, ctx(index=plate))
+        worker = threading.Thread(target=self.page.on_lifecycle_event, args=(LE.SliceStarted, ctx()))
+        worker.start()
+        worker.join()
         path = self.tmp / (".%d.0.gcode" % plate)
         if text is None:
             path.write_bytes((FIX / head).read_bytes() + b"\n" * 10000 + (FIX / tail).read_bytes())

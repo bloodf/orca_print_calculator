@@ -226,7 +226,6 @@ Known limits until then:
 - G-code parsing for Bambu Lab printers rests on synthetic fixtures, and real Bambu output may differ. The only real fixtures come from a Snapmaker U1.
 - Linux and Windows temp-folder paths, printing and the file picker are unverified.
 - Plate thumbnails are not shown.
-- The first slice of a plate relies on the plate that is selected when slicing ends. Switching plates during that first slice can put the numbers on the wrong plate. Later slices of the same plate are matched correctly.
 - OrcaSlicer's plugin API has no call to merge or hide tabs, so this tab sits beside the tabs of other plugins (Spooler, U1 Control).
 </details>
 

@@ -226,7 +226,6 @@ Limites conhecidos até lá:
 - A leitura de G-code de impressoras Bambu Lab se baseia em arquivos sintéticos, e a saída real da Bambu pode ser diferente. Os únicos arquivos reais vêm de uma Snapmaker U1.
 - Os caminhos temporários no Linux e no Windows, a impressão e o seletor de arquivos não foram verificados.
 - As miniaturas das mesas não são exibidas.
-- O primeiro fatiamento de uma mesa depende da mesa selecionada quando o fatiamento termina. Trocar de mesa durante esse primeiro fatiamento pode colocar os números na mesa errada. Os fatiamentos seguintes da mesma mesa são associados corretamente.
 - A API de plugins do OrcaSlicer não permite juntar nem esconder abas, então esta aba fica ao lado das de outros plugins (Spooler, U1 Control).
 </details>
 
