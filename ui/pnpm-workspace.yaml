@@ -4,6 +4,11 @@ minimumReleaseAgeExclude:
   - "@oxlint/*"
   - "@vitejs/plugin-vue@6.1.1"
   - "jsdom@31.0.1"
+  # vue-tsc (dev-only type checker, not shipped in the plugin) is exempt so its updates land the day they are published.
+  # Its own toolchain (the Vue language core and the Volar packages it is built on) has to move with it.
+  - "vue-tsc"
+  - "@vue/language-core"
+  - "@volar/*"
 # @primevue/core 5.0.6 imports "@primeuix/styles/base" without declaring it (npm hoisting hides that; pnpm's strict layout does not).
 # Declare it for that one package, at the version primevue 5.0.6 itself requires, so the lockfile install resolves it.
 packageExtensions:
