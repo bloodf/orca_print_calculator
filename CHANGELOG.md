@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.13.7] - 2026-12-07
+
+### Changed
+- Shared Orca UI foundation 5.22.5. Fixes in its plugin mesh: two updates to a plugin's entry at the same moment no longer lose one of them. Nothing else changes in what the plugin does and there is nothing to set.
+
 ## [0.13.6] - 2026-12-07
 
 ### Fixed
