@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.13.8] - 2026-12-08
+
+### Changed
+- Shared Orca UI foundation 5.23.0. Nothing changes in what the calculator does and there is nothing to set.
+
 ## [0.13.7] - 2026-12-07
 
 ### Changed
