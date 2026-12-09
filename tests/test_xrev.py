@@ -9,7 +9,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from fakes import install_orca, load_plugin
+from fakes import LifecycleEvent as LE, ctx, install_orca, load_plugin
 
 SRC = Path(__file__).resolve().parents[1] / "src"
 
@@ -69,6 +69,24 @@ class ImportedFilaments(Case):
     def test_only_unused_rows_is_zero_consumption(self):
         p = self.plate('<filament id="1" used_m="0" used_g="0"/>')
         self.assertEqual((p["slots"], p["consumption"]), ([], "zero"))
+
+    def test_8_digit_rgba_colour_is_kept_as_rgb(self):
+        p = self.plate('<filament id="1" type="PLA" color="#FF0000FF" used_m="3" used_g="9"/>')
+        self.assertEqual(p["slots"][0]["color"], "#FF0000")
+
+
+class UnloadedPage(Case):
+    def test_an_event_after_unload_does_not_bind_the_page_again(self):
+        install_orca()
+        pkg = load_plugin(SRC)
+        page = pkg.CalculatorPage()
+        page.on_load()
+        page.on_unload()
+        page.on_lifecycle_event(LE.ObjectAdded, ctx())
+        page.on_lifecycle_event(LE.SliceStarted, ctx())
+        self.assertIsNone(pkg.HOST.page)
+        if pkg.HOST.mesh is not None:
+            pkg.HOST.mesh.leave()
 
 
 if __name__ == "__main__":

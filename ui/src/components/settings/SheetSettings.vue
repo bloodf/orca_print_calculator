@@ -10,7 +10,7 @@ import { logoFromFile } from "../../logoFile";
 import { sampleSheetModel } from "../../quoteExport";
 import { NEXT_NO_MAX } from "../../state/defaults";
 import { DEFAULT_ACCENT } from "../../state/sheet";
-import { currency, patchSettings, store } from "../../state/store";
+import { liveCurrency as currency, patchSettings, store } from "../../state/store";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
 import { OuiIcon } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";

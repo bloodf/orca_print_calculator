@@ -17,7 +17,7 @@ import CheckField from "./CheckField.vue";
 import FrozenNote from "./FrozenNote.vue";
 import { unknownLines } from "../price/unknownLines";
 import SelectField from "./SelectField.vue";
-import { energyText, energyUnits, hasOverride, hasProblem, patchPrinter, perPiece, sectionAmount, saveSectionDefaults, smallStep, useDefault, useOpen } from "./shared";
+import { foreignCurrency, energyText, energyUnits, hasOverride, hasProblem, patchPrinter, perPiece, sectionAmount, saveSectionDefaults, smallStep, useDefault, useOpen } from "./shared";
 
 const KEYS: OverridableKey[] = ["energyPerKwh", "maintenancePerHourMinor", "fixedPerPrintHourMinor", "failureBp", "failureMode", "failureIncludesMachine", "depreciationEnabled"];
 const energy = useDefault("energyPerKwh");
@@ -118,7 +118,7 @@ const amount = computed(() => sectionAmount("energy", "depreciation", "maintenan
       />
     </div>
     <p v-if="!model" class="sm oui-muted nomodel">{{ t("header.noPrinter") }}</p>
-    <div v-if="hasOverride(KEYS)" class="foot hairline"><Button text type="button" @click="saveSectionDefaults(KEYS)">{{ t("section.saveDefaults") }}</Button></div>
+    <div v-if="hasOverride(KEYS) && !foreignCurrency" class="foot hairline"><Button text type="button" @click="saveSectionDefaults(KEYS)">{{ t("section.saveDefaults") }}</Button></div>
   </Section>
 </template>
 

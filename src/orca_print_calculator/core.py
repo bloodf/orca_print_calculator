@@ -293,7 +293,7 @@ def _plate(node, position):
             "used_g": _nonneg(item.get("used_g")),
             "used_m": _nonneg(item.get("used_m")),
             "type": (item.get("type") or "")[:50] or None,
-            "color": color if re.fullmatch(r"#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?", color) else None,
+            "color": color[:7] if re.fullmatch(r"#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?", color) else None,  # the page shows #RRGGBB; alpha dropped
         })
     return {
         "index": original - 1,

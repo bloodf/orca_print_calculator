@@ -8,7 +8,7 @@
 //    sibling rule (core._slots drops all-zero slots and a missing used_g reads as null), so 0 could be "not reported". It
 //    may be confirmed one slot at a time;
 //  - a plate time of 0 and a plate with no slots carry no proof: they stay unknown until the user confirms or re-slices.
-import type { PlateSnapshot } from "./types";
+import type { HostPlate, PlateSnapshot } from "./types";
 
 export type Gap =
   | { kind: "time" | "consumption"; plate: number }
@@ -21,7 +21,17 @@ const known = (flag: boolean | undefined, value: number): boolean => flag ?? val
 const gramsKnown = (s: PlateSnapshot["slots"][number]): boolean => s.gramsKnown ?? s.gramsMg !== 0;
 
 /** Filament usage the file did not report: "missing" (or a legacy plate with no slot at all). */
-export const consumptionMissing = (p: Pick<PlateSnapshot, "consumption" | "slots">): boolean => (p.consumption ?? (p.slots.length ? "known" : "missing")) === "missing";
+export const consumptionMissing = (p: { consumption?: PlateSnapshot["consumption"]; slots: readonly unknown[] }): boolean => (p.consumption ?? (p.slots.length ? "known" : "missing")) === "missing";
+
+/** A plate's print time, or null when it is not known (a live plate says null; a saved one says so with its flag). */
+export const plateSeconds = (p: HostPlate | PlateSnapshot): number | null =>
+  p.seconds === null ? null : "slicedAt" in p || known(p.secondsKnown, p.seconds) ? p.seconds : null;
+
+/** A plate's filament weight from its slot weights, or null when any is unknown or the file reported no usage. */
+export function plateGrams(p: HostPlate | PlateSnapshot, slotGrams: readonly (number | null)[]): number | null {
+  if (consumptionMissing(p) || slotGrams.length !== p.slots.length) return null; // no match for a slot: not 0 g
+  return slotGrams.every((x) => x !== null) ? (slotGrams as number[]).reduce((a, b) => a + b, 0) : null; // no slot on a "zero" plate is 0 g
+}
 
 /** `plate` is 1-based (what the user sees). */
 export function snapshotGaps(p: PlateSnapshot): Gap[] {

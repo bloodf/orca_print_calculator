@@ -2,7 +2,7 @@
 // Settings › Language and currency (docs/ux.md §5.3 Settings 8).
 import { computed, ref, watch } from "vue";
 import { t } from "../../i18n";
-import { currency, patchSettings, setLanguage, store } from "../../state/store";
+import { liveCurrency as currency, patchSettings, setLanguage, store } from "../../state/store";
 import type { Lang } from "../../state/types";
 import Button from "primevue/button";
 import { OuiBanner } from "@orca-plugins/ui-foundation/src/components";

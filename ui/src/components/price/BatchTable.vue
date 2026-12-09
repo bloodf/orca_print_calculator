@@ -29,7 +29,9 @@ const rows = computed(() => {
 const loss = (c: ChannelOk): boolean => c.flags.belowBreakEven || c.flags.orderBelowBreakEven;
 const underTarget = (c: ChannelOk): boolean => c.flags.belowTarget && !loss(c);
 const tierDiffers = (c: ChannelOk): boolean => pct(c.discountBp) !== pct(c.effectiveDiscountBp); // identical text would read as noise
-const edited = computed(() => JSON.stringify(store.draft.discountTiers) !== JSON.stringify(store.settings.defaults.discountTiers));
+const edited = computed(() => JSON.stringify(store.draft.discountTiers) !== JSON.stringify(store.settings.defaults.discountTiers)); // offers "Save as defaults"
+/** Reset goes back to the open saved quote's own tiers, or today's defaults on a new quote. */
+const ownTiers = () => (store.draft.frozenDefaults ?? store.settings.defaults).discountTiers;
 const saveDefaults = (): void => {
   patchDefaults({ discountTiers: store.draft.discountTiers.map((x) => ({ ...x })) });
   showToast({ title: t("section.savedDefaults") });
@@ -75,8 +77,8 @@ const saveDefaults = (): void => {
     </div>
     <div class="editor">
       <DiscountTierEditor
-        :model-value="store.draft.discountTiers" :default-value="store.settings.defaults.discountTiers"
-        @update:model-value="(v) => patchDraft({ discountTiers: v })" @reset="patchDraft({ discountTiers: store.settings.defaults.discountTiers.map((x) => ({ ...x })) })"
+        :model-value="store.draft.discountTiers" :default-value="ownTiers()"
+        @update:model-value="(v) => patchDraft({ discountTiers: v })" @reset="patchDraft({ discountTiers: ownTiers().map((x) => ({ ...x })) })"
       />
       <Button v-if="edited" text type="button" class="save" @click="saveDefaults">{{ t("section.saveDefaults") }}</Button>
     </div>

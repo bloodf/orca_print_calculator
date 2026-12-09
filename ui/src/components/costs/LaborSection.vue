@@ -10,7 +10,7 @@ import MoneyField from "../base/MoneyField.vue";
 import NumberField from "../base/NumberField.vue";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
 import Section from "../base/Section.vue";
-import { hasOverride, hasProblem, perPiece, saveSectionDefaults, sectionAmount, useDefault, useOpen } from "./shared";
+import { foreignCurrency, hasOverride, hasProblem, perPiece, saveSectionDefaults, sectionAmount, useDefault, useOpen } from "./shared";
 
 const KEYS: OverridableKey[] = ["laborPerHourMinor", "laborMinutes", "setupMinutes"];
 const rate = useDefault("laborPerHourMinor");
@@ -41,7 +41,7 @@ const amount = computed(() => sectionAmount("labor", "setup"));
         :default-value="setup.base.value" :helper="t('field.setupHelp')" @update:model-value="(v) => setup.set(v ?? 0)" @reset="setup.reset"
       />
     </div>
-    <div v-if="hasOverride(KEYS)" class="foot hairline"><Button text type="button" @click="saveSectionDefaults(KEYS)">{{ t("section.saveDefaults") }}</Button></div>
+    <div v-if="hasOverride(KEYS) && !foreignCurrency" class="foot hairline"><Button text type="button" @click="saveSectionDefaults(KEYS)">{{ t("section.saveDefaults") }}</Button></div>
   </Section>
 </template>
 

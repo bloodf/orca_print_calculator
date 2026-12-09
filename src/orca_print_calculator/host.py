@@ -373,7 +373,9 @@ class Host:
         if not self.mesh._joined:
             self.mesh.join(page={"kind": "tab"})
             beat = self.mesh._beat
-            if beat is not None and beat.is_alive():   # unloaded and loaded again before the old beat saw the stop
+            if beat is not None and beat.is_alive():   # unloaded and loaded again: the old beat, woken by the stop, is exiting
+                beat.join(1.0)   # clearing the stop does not hold it (Event.wait already returned True); its beat is in-memory
+            if beat is not None and beat.is_alive():   # stuck in a beat: it waits again on the cleared stop and keeps going
                 self.mesh._stop.clear()
             else:
                 self.mesh.start()
@@ -479,7 +481,6 @@ class Host:
         self.post({"type": "res", "id": rid, "ok": False, "error": code})
 
     def on_event(self, page, event, ctx):
-        self.page = page
         name = event_name(event)
         if name == "GCodeExportFinished":
             self.stash_export(ctx)  # slicing worker: nothing else

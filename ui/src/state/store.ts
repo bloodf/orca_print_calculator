@@ -60,6 +60,8 @@ export const currency = computed(() => store.draft.currency ?? store.spoolman.da
 export const liveCurrency = computed(() => store.spoolman.data.currency ?? store.settings.currency ?? guessCurrency());
 export const currencySource = computed<"spoolman" | "settings">(() => (store.spoolman.data.currency ? "spoolman" : "settings"));
 export const digits = computed(() => safeDigits(currency.value));
+/** Settings and the catalog edit the shop's own amounts: always in today's currency, never an open saved quote's. */
+export const liveDigits = computed(() => safeDigits(liveCurrency.value));
 export const locale = computed(() => intlLocale()); // intlLocale() reads the reactive i18n state, so this follows language changes
 export const derived = computed(() => {
   try {

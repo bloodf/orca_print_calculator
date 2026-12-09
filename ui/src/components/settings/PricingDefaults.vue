@@ -3,7 +3,7 @@
 import { computed } from "vue";
 import { PRETTY_MODES } from "../../engine/quotePricing";
 import { t } from "../../i18n";
-import { currency, digits, patchDefaults, store } from "../../state/store";
+import { liveCurrency as currency, liveDigits as digits, patchDefaults, store } from "../../state/store";
 import type { DiscountTier, PrettyMode, ShippingMode } from "../../state/types";
 import MoneyField from "../base/MoneyField.vue";
 import MarkupField from "../base/MarkupField.vue";

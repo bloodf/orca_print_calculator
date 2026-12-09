@@ -14,7 +14,7 @@ import Section from "../base/Section.vue";
 import { charges, m } from "../price/priceState";
 import FrozenNote from "./FrozenNote.vue";
 import SelectField from "./SelectField.vue";
-import { gotoSettings, hasOverride, hasProblem, saveSectionDefaults, useDefault, useOpen } from "./shared";
+import { foreignCurrency, gotoSettings, hasOverride, hasProblem, saveSectionDefaults, useDefault, useOpen } from "./shared";
 
 const KEYS: OverridableKey[] = ["pretty", "minOrderMinor"];
 const pretty = useDefault("pretty");
@@ -77,7 +77,7 @@ const amount = computed(() => (charges.value ? m(charges.value.fees + charges.va
         :default-value="minOrder.base.value" :helper="t('field.minOrderHelp')" @update:model-value="(v) => minOrder.set(v ?? 0)" @reset="minOrder.reset"
       />
     </div>
-    <div v-if="hasOverride(KEYS)" class="foot"><Button text type="button" @click="saveSectionDefaults(KEYS)">{{ t("section.saveDefaults") }}</Button></div>
+    <div v-if="hasOverride(KEYS) && !foreignCurrency" class="foot"><Button text type="button" @click="saveSectionDefaults(KEYS)">{{ t("section.saveDefaults") }}</Button></div>
   </Section>
 </template>
 

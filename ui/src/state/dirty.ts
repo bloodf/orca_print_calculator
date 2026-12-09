@@ -1,5 +1,5 @@
 // What the working quote holds that is not on disk (docs/ux.md §7.2). Pure reads over the store.
-import { derived, store } from "./store";
+import { currency, derived, store } from "./store";
 import { newDraft } from "./defaults";
 import type { Draft, SavedQuote } from "./types";
 
@@ -10,11 +10,12 @@ export const savedOf = (): SavedQuote | null => store.quotes.find((q) => q.id ==
 export const stable = (v: unknown): string =>
   JSON.stringify(v, (_k, x: unknown) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : x));
 
-/** Working quote differs from its saved record (price inputs, title, customer, note, or a confirmed zero). */
+/** Working quote differs from its saved record (price inputs, channel, currency, title, customer, note, or a confirmed zero). */
 export function isDirty(): boolean {
   const q = savedOf();
   const d = store.draft;
   return !q || q.title !== (d.title || store.host.projectName || "") || q.customer !== d.customer || q.note !== d.note || stable(q.input) !== stable(derived.value.quoteInput)
+    || q.channelId !== derived.value.selectedChannelId || q.currency !== currency.value // the input holds every compared channel, not which one is sold
     || (!!d.frozenPlates && stable(q.plates) !== stable(d.frozenPlates)); // a gap confirmed on the open quote is an edit
 }
 

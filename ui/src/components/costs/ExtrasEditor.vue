@@ -16,7 +16,7 @@ import MoneyField from "../base/MoneyField.vue";
 import NumberField from "../base/NumberField.vue";
 import { elOf } from "../base/el";
 import SelectField from "./SelectField.vue";
-import { newKey, smallStep } from "./shared";
+import { foreignCurrency, newKey, smallStep } from "./shared";
 
 type Per = QuoteExtra["per"];
 const rows = computed(() => store.draft.extras);
@@ -102,7 +102,7 @@ const menuItems = computed<MenuRow[]>(() => [
         <span class="oui-muted">{{ t("extras.inStock", { n: stockOf(r)!.have }) }}</span>
         <span v-if="stockOf(r)!.short" class="short"><OuiIcon :icon="I.warning" /><span>{{ stockOf(r)!.short }}</span></span>
       </p>
-      <div v-if="r.label.trim() && !inCatalog(r)" class="xsave"><Button text type="button" @click="saveToCatalog(r)">{{ t("extras.saveToCatalog") }}</Button></div>
+      <div v-if="r.label.trim() && !inCatalog(r) && !foreignCurrency" class="xsave"><Button text type="button" @click="saveToCatalog(r)">{{ t("extras.saveToCatalog") }}</Button></div>
     </div>
     <div class="add">
       <Button :ref="(c) => (addBtn = elOf(c))" severity="secondary" type="button" aria-haspopup="menu" aria-controls="extras-menu" :aria-label="t('extras.menu')" @click="menu?.toggle($event)"><OuiIcon :icon="I.plus" /><span>{{ t("extras.add") }}</span></Button>

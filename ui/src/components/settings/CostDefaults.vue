@@ -2,7 +2,7 @@
 // Settings › Costs: the non-printer defaults every new quote starts from (docs/ux.md §5.3 Settings 2, §7.6).
 import { computed } from "vue";
 import { t } from "../../i18n";
-import { currency, digits, patchDefaults, store } from "../../state/store";
+import { liveCurrency as currency, liveDigits as digits, patchDefaults, store } from "../../state/store";
 import type { Defaults } from "../../state/types";
 import MoneyField from "../base/MoneyField.vue";
 import NumberField from "../base/NumberField.vue";

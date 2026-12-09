@@ -4,6 +4,7 @@ import { computed, nextTick, ref, useId, watch } from "vue";
 import { LEGACY_CALC, PIECE_CALC, type PlateRow } from "../../engine/quote";
 import { duration, grams, money, slicedTime, date } from "../../format";
 import { t } from "../../i18n";
+import { plateGrams, plateSeconds } from "../../state/completeness";
 import { currency, derived, locale, store } from "../../state/store";
 import type { HostPlate, PlateSnapshot, SlotMatchView } from "../../state/types";
 import { OuiIcon, OuiThumb } from "@orca-plugins/ui-foundation/src/components";
@@ -23,11 +24,8 @@ const list = ref<HTMLElement | null>(null);
 const n = computed(() => props.plate.index + 1);
 const host = computed(() => ("slicedAt" in props.plate ? props.plate : null));
 const title = computed(() => (props.plate.name ? t("plate.titleNamed", { n: n.value, name: props.plate.name }) : t("plate.title", { n: n.value })));
-const seconds = computed(() => props.plate.seconds);
-const totalGrams = computed<number | null>(() => {
-  const g = props.matches.map((m) => m.slot.grams);
-  return g.length && g.every((x) => x !== null) ? (g as number[]).reduce((a, b) => a + b, 0) : null;
-});
+const seconds = computed(() => plateSeconds(props.plate));
+const totalGrams = computed(() => plateGrams(props.plate, props.matches.map((m) => m.slot.grams)));
 const provenance = computed(() => {
   const h = host.value;
   if (!h) return "";

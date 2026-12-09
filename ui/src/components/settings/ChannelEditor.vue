@@ -6,7 +6,7 @@ import RadioButton from "primevue/radiobutton";
 import { computed, nextTick, ref } from "vue";
 import { money, percent } from "../../format";
 import { t } from "../../i18n";
-import { currency, digits, locale, store } from "../../state/store";
+import { liveCurrency as currency, liveDigits as digits, locale, store } from "../../state/store";
 import type { ChannelDef } from "../../state/types";
 import { OuiIcon } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
