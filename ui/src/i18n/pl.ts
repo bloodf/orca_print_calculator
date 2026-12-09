@@ -44,6 +44,7 @@ export const pl: Record<MessageKey | PluralExtraKey, string> = {
   "lang.de": "Deutsch",
   "lang.zh": "简体中文",
   "lang.pl": "Polski",
+  "lang.ru": "Русский",
   "printer.estimated": "Szacowana",
   "printer.power": "Średnia moc",
   "printer.powerHelp": "kWh z inteligentnego gniazdka ÷ godziny druku × 1000",

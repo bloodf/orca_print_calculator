@@ -40,6 +40,7 @@ export const de: Record<MessageKey, string> = {
   "lang.de": "Deutsch",
   "lang.zh": "简体中文",
   "lang.pl": "Polski",
+  "lang.ru": "Русский",
   "printer.estimated": "Geschätzt",
   "printer.power": "Durchschnittsleistung",
   "printer.powerHelp": "kWh der smarten Steckdose ÷ Druckstunden × 1000",

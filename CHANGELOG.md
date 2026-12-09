@@ -5,6 +5,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-09
+
+### Added
+- Russian translation. Every tab, message, the quote sheet and the CSV exports are in Russian, with Russian plural forms (1 стол, 2 стола, 5 столов) and the terms OrcaSlicer's own Russian uses. With Language set to Auto, OrcaSlicer in Russian (ru_RU) opens the plugin in Russian; Settings > Language lists it as Русский.
+- In Russian, money, numbers, dates and print times follow Russian rules (12 345,50 ₽, 16 нояб. 2026 г., 2 ч 14 мин), quotes are numbered "№ 0042", and on first run the currency is the rouble (RUB). A currency already saved is never changed.
+
+### Changed
+- Shared Orca UI foundation 5.24.0, which carries Russian for its own texts.
+- The page is about 60 kB larger (1,387 kB) with Russian; the size gate is now 1,410,000 bytes.
+
+## [0.13.8] - 2026-12-08
+
+### Changed
+- Shared Orca UI foundation 5.23.0. Nothing changes in what the calculator does and there is nothing to set.
+
 ## [0.13.7] - 2026-12-07
 
 ### Changed
