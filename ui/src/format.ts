@@ -40,7 +40,7 @@ export const percent = (bp: number, locale: string): string => nf(locale, { styl
 /** Unit marks per Intl tag: day, hour, minute, second, and what sits between two units. */
 type DurationMarks = readonly [d: string, h: string, min: string, s: string, gap: string];
 const MIN: DurationMarks = ["d", "h", "min", "s", " "];
-/** German and Polish set a space between number and unit (DIN 5008): "2 h 14 min". */
+/** German and Polish set a space between number and unit (DIN 5008): "2 h 14 min"; Russian too, "2 ч 14 мин". */
 const SPACED: DurationMarks = [" d", " h", " min", " s", " "];
 const DURATION: Record<string, DurationMarks> = { "pt-BR": MIN, es: MIN, "de-DE": SPACED, "pl-PL": SPACED, "ru-RU": [" д", " ч", " мин", " с", " "], "zh-CN": ["天", "小时", "分钟", "秒", ""] };
 const DURATION_EN: DurationMarks = ["d", "h", "m", "s", " "];
