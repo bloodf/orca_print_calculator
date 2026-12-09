@@ -234,6 +234,19 @@ class Merges(unittest.TestCase):
         out = m(base, doc("", {"P#1": {"spoolId": 1}}, picksUrl=a), other_edit)
         self.assertEqual(out["slotSpools"]["P#1"], {"spoolId": 2})
         self.assertEqual(m(doc("http://a", {}), doc("http://a:80", {"P#1": 1}), doc("http://a", {}))["slotSpools"], {"P#1": 1})
+        # the address goes with the picks: this window rewrote or cleared A while another switched to C -> C and C's picks
+        c = "http://c.example:7912"
+        for mine in (doc("http://A.example:7912/", {"P#1": {"spoolId": 1}}), doc("", {"P#1": {"spoolId": 1}}, picksUrl=a)):
+            out = m(base, mine, doc(c, {"P#5": {"spoolId": 5}}))
+            self.assertEqual((out["spoolman"], out["slotSpools"]), ({"url": c}, {"P#5": {"spoolId": 5}}))
+        # this window switched to B while another cleared A (picksUrl A): no stale picksUrl next to B
+        out = m(base, doc(b, {}), doc("", {"P#1": {"spoolId": 1}}, picksUrl=a))
+        self.assertEqual((out["spoolman"], out["slotSpools"]), ({"url": b}, {}))
+        # both windows moved to the same new server: its picks merge row by row
+        self.assertEqual(m(base, doc(b, {}), doc(b, {"P#5": 5}))["slotSpools"], {"P#5": 5})
+        # never-written file: this window's document as it is, unchanged
+        mine = doc(b, {})
+        self.assertIs(m(base, mine, None), mine)
 
     def test_quotes_edges(self):
         m = self.core.merge_quotes

@@ -50,6 +50,9 @@ describe("Spooler's preset links", () => {
   test("never price a slot from another server's records", () => {
     expect(deriveQuote(input("http://other.example:7912")).slotMatches[0]![0]!.source).not.toBe("spooler");
   });
+  test("nor when Spooler names no Spoolman server", () => {
+    expect(deriveQuote({ ...input(spooler()!.url!), spooler: { ...spooler()!, url: null } }).slotMatches[0]![0]!.source).not.toBe("spooler");
+  });
 });
 
 test("a save that merges in another window's new Spoolman address reads that server now", async () => {
