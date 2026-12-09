@@ -174,6 +174,8 @@ class Joining(Case):
         page.on_load()   # unloaded and loaded again at once: still one beat thread
         import threading
         self.assertEqual(sum(1 for t in threading.enumerate() if t.name == "print_calculator-mesh" and t.is_alive()), 1)
+        time.sleep(0.1)   # the old beat, woken by the stop, must not take the only beat down with it
+        self.assertEqual(sum(1 for t in threading.enumerate() if t.name == "print_calculator-mesh" and t.is_alive()), 1)
 
     def test_the_mesh_writes_no_file(self):
         before = {p for p in self.datadir.rglob("*")}

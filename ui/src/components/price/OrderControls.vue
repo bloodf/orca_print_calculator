@@ -53,7 +53,7 @@ const onMargin = (v: number | null): void => { if (v !== null) margin.set(v); };
     </p>
     <MarkupField
       id="price-margin" class="oc-markup" :model-value="derived.defaults.targetMarginBp" :label="t('field.margin')" :helper="t('field.marginHelp')"
-      :default-value="store.settings.defaults.targetMarginBp" @update:model-value="onMargin" @reset="margin.reset"
+      :default-value="margin.base.value" @update:model-value="onMargin" @reset="margin.reset"
     />
   </div>
 </template>

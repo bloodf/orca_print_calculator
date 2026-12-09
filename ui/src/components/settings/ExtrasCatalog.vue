@@ -3,7 +3,7 @@ import Button from "primevue/button";
 // Extras and stock › catalog: items the user adds to quotes often, with an optional count on hand (never deducted automatically).
 import { computed } from "vue";
 import { t } from "../../i18n";
-import { currency, digits, patchSettings, store } from "../../state/store";
+import { liveCurrency as currency, liveDigits as digits, patchSettings, store } from "../../state/store";
 import { OuiEmpty, OuiIcon, showToast } from "@orca-plugins/ui-foundation/src/components";
 import type { CatalogExtra } from "../../state/types";
 import * as I from "@orca-plugins/ui-foundation/src/icons";

@@ -5,7 +5,7 @@ import { computed } from "vue";
 import { MAX_TIERS } from "../../engine/channels";
 import { money, percent } from "../../format";
 import { t } from "../../i18n";
-import { currency, digits, locale } from "../../state/store";
+import { liveCurrency as currency, liveDigits as digits, locale } from "../../state/store";
 import { OuiIcon } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
 import MoneyField from "../base/MoneyField.vue";

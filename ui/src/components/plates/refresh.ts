@@ -15,6 +15,11 @@ export async function refresh(): Promise<void> {
     store.host = s.host ?? store.host;
     noteDamaged(s); // the host tells a damaged file once, whichever get_state asks
     setPlates(s.plates ?? []);
+    if ("spooler" in s) { // Spooler may have synced presets, started or stopped since the page loaded
+      store.spooler = s.spooler ?? null;
+      store.spoolerLooked = s.spoolerLooked ?? [];
+      store.spoolerState = s.spoolerState ?? "";
+    }
     void fetchSpoolman(true);
   } catch (e) {
     showToast({ title: t("host.cmdFailed", { action: t("plates.refresh") }), tone: "error" });

@@ -17,7 +17,7 @@ export function useDefault<K extends OverridableKey>(key: K): {
 } {
   return {
     value: computed(() => derived.value.defaults[key]),
-    base: computed(() => store.settings.defaults[key]),
+    base: computed(() => (store.draft.frozenDefaults ?? store.settings.defaults)[key]), // an open saved quote resets to its own value, as setOverride diffs
     set: (v) => setOverride(key, v),
     reset: () => {
       const prev = store.draft.overrides[key];

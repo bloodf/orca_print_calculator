@@ -6,7 +6,7 @@ import InputText from "primevue/inputtext";
 import { computed, nextTick, reactive, ref, watch } from "vue";
 import { money, percent, perKwh } from "../format";
 import { t } from "../i18n";
-import { currency, digits, finishOnboarding, locale, patchDefaults, store } from "../state/store";
+import { liveCurrency as currency, liveDigits as digits, finishOnboarding, locale, patchDefaults, store } from "../state/store";
 import { markupOf } from "../state/markup";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
 import { OuiIcon, OuiPanel } from "@orca-plugins/ui-foundation/src/components";

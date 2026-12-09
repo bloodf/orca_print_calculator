@@ -3,6 +3,7 @@ import ProgressBar from "primevue/progressbar";
 import { computed } from "vue";
 import { duration, grams } from "../../format";
 import { t } from "../../i18n";
+import { plateGrams, plateSeconds } from "../../state/completeness";
 import { locale, patchDraft, result, setPlateControl, slotMatches, store } from "../../state/store";
 import art from "../../assets/calculator-quote.webp";
 import { OuiEmpty, OuiPanel } from "@orca-plugins/ui-foundation/src/components";
@@ -18,9 +19,12 @@ const rows = computed(() => (result.value.ok ? result.value.plates : []));
 const ctl = (i: number) => store.draft.plates[i] ?? { include: true, copies: 1 };
 const included = computed(() => plates.value.filter((p) => ctl(p.index).include));
 // An unknown time or weight makes the sum unknown (and says so), never a smaller number.
-const totalSeconds = computed(() => (included.value.some((p) => p.seconds === null) ? null : included.value.reduce((s, p) => s + (p.seconds ?? 0) * ctl(p.index).copies, 0)));
-const allSlots = (i: number) => slotMatches.value[i] ?? [];
-const totalGrams = computed(() => (included.value.some((p) => allSlots(p.index).some((m) => m.slot.grams === null)) ? null : included.value.reduce((s, p) => s + allSlots(p.index).reduce((a, m) => a + (m.slot.grams ?? 0), 0) * ctl(p.index).copies, 0)));
+const sumOf = (each: (p: (typeof plates.value)[number]) => number | null): number | null => {
+  const v = included.value.map((p) => [each(p), ctl(p.index).copies] as const);
+  return v.some(([x]) => x === null) ? null : v.reduce((s, [x, c]) => s + (x ?? 0) * c, 0);
+};
+const totalSeconds = computed(() => sumOf(plateSeconds));
+const totalGrams = computed(() => sumOf((p) => plateGrams(p, (slotMatches.value[p.index] ?? []).map((m) => m.slot.grams))));
 const meta = computed(() => t("plates.meta", { plates: t("plates.count", { n: plates.value.length }), time: totalSeconds.value === null ? t("breakdown.unknown.time") : duration(totalSeconds.value, locale.value), grams: totalGrams.value === null ? t("breakdown.unknown.grams") : grams(totalGrams.value, locale.value) }));
 const progress = computed(() => (importState.total ? Math.round((importState.loaded / importState.total) * 100) : 0));
 const units = computed(() => t("plates.unitsPerSet", { n: store.draft.unitsPerSet, control: "\u0001" }).split("\u0001"));

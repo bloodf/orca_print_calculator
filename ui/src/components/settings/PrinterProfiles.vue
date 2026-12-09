@@ -5,7 +5,7 @@ import Button from "primevue/button";
 import { computed } from "vue";
 import { matchPrinter } from "../../engine/printerMatch";
 import { t } from "../../i18n";
-import { currency, digits, patchSettings, store } from "../../state/store";
+import { liveCurrency as currency, liveDigits as digits, patchSettings, store } from "../../state/store";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
 import { presetFor } from "../../state/markup";
 import type { PrinterProfile } from "../../state/types";
