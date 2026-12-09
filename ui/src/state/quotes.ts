@@ -84,6 +84,7 @@ export function closeQuote(): void {
 }
 /** Replace the open quote's own printer, channels and cost defaults with today's settings, on purpose (the quote becomes edited). */
 export function useCurrentSettings(): void {
+  if (currency.value !== liveCurrency.value) return; // today's amounts would be read in the quote's currency
   store.draft = { ...store.draft, frozenInput: null, frozenDefaults: null };
 }
 /** The open quote was priced with an older calculation than today's (its numbers stay as saved until the user chooses otherwise). */

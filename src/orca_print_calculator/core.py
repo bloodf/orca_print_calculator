@@ -887,6 +887,12 @@ def _merge_rows(base, mine, disk):
 
 
 def merge_settings(base, mine, disk):
+    out = _merge_settings(base, mine, disk)
+    _picks_follow_server(base, mine, disk, out)
+    return out
+
+
+def _merge_settings(base, mine, disk):
     """Three-way merge: what this window changed since it last read (`base`) wins, everything else comes from disk.
     Lists of rows with an id (channels, catalog extras) merge row by row; other lists are one value. A raised next
     quote number never goes below the other window's."""
@@ -900,13 +906,60 @@ def merge_settings(base, mine, disk):
             if k in base and base[k] == disk.get(k):
                 out.pop(k, None)  # removed here, unchanged there
         elif isinstance(mine[k], dict) and isinstance(base.get(k), dict) and isinstance(disk.get(k), dict):
-            out[k] = merge_settings(base[k], mine[k], disk[k])
+            out[k] = _merge_settings(base[k], mine[k], disk[k])
         elif mine[k] != base.get(k, _MISSING):
             out[k] = _merge_rows(base.get(k), mine[k], disk[k]) if _id_rows(mine[k]) and _id_rows(disk.get(k)) else mine[k]
     mine_no, disk_no = _next_no(mine), _next_no(disk)
     if mine_no is not None and disk_no is not None and mine_no > (_next_no(base) or 0) and isinstance(out.get("sheet"), dict):  # raised here
         out["sheet"] = {**out["sheet"], "nextNo": max(mine_no, disk_no)}
     return out
+
+
+_PICKS = ("slotSpools", "slotOverrides")
+
+
+def _server(doc):
+    """The Spoolman server a settings document's spool picks belong to (its address, else the one a cleared address
+    remembers), written one way: the page's serverOf. None: no server known."""
+    sm = doc.get("spoolman") if isinstance(doc, dict) else None
+    if not isinstance(sm, dict):
+        return None
+    url = sm.get("url") if isinstance(sm.get("url"), str) and sm.get("url").strip() else sm.get("picksUrl")
+    if not isinstance(url, str) or not url.strip():
+        return None
+    try:
+        return re.sub(r"^(http://[^/]+):80(?=/|$)|^(https://[^/]+):443(?=/|$)", r"\1\2", normalize_base_url(url))
+    except ValueError:
+        return re.sub(r"/api/v1/*$", "", url.strip().rstrip("/"), flags=re.I).rstrip("/").lower()
+
+
+def _picks_follow_server(base, mine, disk, out):
+    """Spool and filament ids belong to one Spoolman, so picks never merge across a server switch: a window that switched
+    keeps exactly its own (cleared) picks, and a window that did not switch loses its pick edits to the window that did.
+    The address goes with the picks, so they never end up under another server's address."""
+    if not isinstance(base, dict) or not base or not isinstance(disk, dict):
+        return
+    was = _server(base)
+    if was is None:  # no server yet: nothing to switch away from (the page keeps picks then too)
+        return
+    now_mine, now_disk = _server(mine), _server(disk)
+    if now_mine == now_disk:  # no switch, or both windows moved to the same server: rows merge as usual
+        return
+    if now_mine is not None and now_mine != was:
+        side = mine
+    elif now_disk is not None and now_disk != was:
+        side = disk
+    else:
+        return
+    for k in _PICKS:
+        if k in side:
+            out[k] = side[k]
+        else:
+            out.pop(k, None)
+    sm = side.get("spoolman")
+    if isinstance(out.get("spoolman"), dict) and isinstance(sm, dict):
+        keep = {k: v for k, v in out["spoolman"].items() if k not in ("url", "picksUrl")}
+        out["spoolman"] = {**keep, **{k: sm[k] for k in ("url", "picksUrl") if k in sm}}
 
 
 def _next_no(doc):

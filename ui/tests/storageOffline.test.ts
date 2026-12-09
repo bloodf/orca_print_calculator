@@ -45,8 +45,9 @@ describe("storage not available when the page loaded", () => {
     S.patchSettings({ onboarded: true });
     await vi.advanceTimersByTimeAsync(700);
     await flush();
-    expect(sent.map((s) => s.cmd)).toEqual(["get_state", "get_state", "save_settings"]);
-    expect((sent[2]!.args.settings as { currency: string }).currency).toBe("EUR");   // the file's, not the defaults
+    // the file's Spoolman address arrived with it: read that server now (review r3)
+    expect(sent.map((s) => s.cmd)).toEqual(["get_state", "get_state", "spoolman_fetch", "save_settings"]);
+    expect((sent[3]!.args.settings as { currency: string }).currency).toBe("EUR");   // the file's, not the defaults
     expect(S.store.unloaded).toEqual([]);
   });
 

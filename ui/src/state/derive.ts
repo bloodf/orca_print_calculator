@@ -7,6 +7,7 @@ import { resolveWatts, type ResolvedWatts } from "../engine/printerMatch";
 import { CALC_VERSION, computeQuote, type ChannelQuote, type QuoteChannel, type QuoteInput, type QuotePlate, type QuoteResult, type QuoteSlot } from "../engine/quote";
 import { snapshotGaps } from "./completeness";
 import { presetFor } from "./markup";
+import { sameServer } from "./server";
 import type { Defaults, Draft, HostInfo, HostPlate, HostSlot, NotCounted, PlateSnapshot, Settings, SlotMatchView, SlotSpool, SpoolerInfo } from "./types";
 
 export type DeriveInput = {
@@ -78,12 +79,14 @@ export function pruneSlotSpools(
 }
 
 function viewOf(plateIndex: number, slot: HostSlot, i: DeriveInput): SlotMatchView {
+  // Spooler's preset links name ids on its own Spoolman: on another server they would point at unrelated filaments.
+  const spooler = sameServer(i.spooler?.url, i.settings.spoolman.url) ? i.spooler : null;
   const assigned = slotSpoolFor(i.settings.slotSpools, slotSpoolKey(i.host.printerPreset, slot.n), slot.preset);
   const m = matchSlot(
     { n: slot.n, preset: slot.preset, costPerKg: slot.costPerKg, notes: slot.notes, material: slot.material, color: slot.color },
     {
       filaments: i.spoolman.filaments, spools: i.spoolman.spools, overrides: i.settings.slotOverrides,
-      spoolerPresetToFilament: i.spooler?.presetToFilament ?? {}, spoolerPresetToSpool: i.spooler?.presetToSpool ?? {},
+      spoolerPresetToFilament: spooler?.presetToFilament ?? {}, spoolerPresetToSpool: spooler?.presetToSpool ?? {},
       assigned,
     },
   );
