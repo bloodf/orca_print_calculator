@@ -7,6 +7,7 @@ import Select from "primevue/select";
 import { computed, ref } from "vue";
 import { call, errorCode } from "../../bridge";
 import { t } from "../../i18n";
+import { sameServer } from "../../state/server";
 import { patchSettings, store } from "../../state/store";
 import { cleanEvery } from "../../autorefresh";
 import { OuiBanner, OuiIcon, showToast } from "@orca-plugins/ui-foundation/src/components";
@@ -18,7 +19,7 @@ import { EXAMPLE_URL, useSpoolmanUrl } from "./useSpoolmanUrl";
 
 const { url, error, problem, commit, use, touched } = useSpoolmanUrl();
 const testing = ref(false);
-const spoolerUrl = computed(() => (store.spooler?.url && store.spooler.url !== store.settings.spoolman.url ? store.spooler.url : null));
+const spoolerUrl = computed(() => (store.spooler?.url && !sameServer(store.spooler.url, store.settings.spoolman.url) ? store.spooler.url : null));
 // the permission note matters at one moment only: while the address in the field is not the saved one yet
 const unsaved = computed(() => url.value.trim() !== store.settings.spoolman.url.trim());
 // How often the stock and the spool picker re-read Spoolman while the page shows (0 = off).
