@@ -438,7 +438,7 @@ export const es: Record<MessageKey, string> = {
   "spoolman.url": "Dirección de Spoolman",
   "spoolman.test": "Probar conexión",
   "spoolman.testing": "Probando…",
-  "spoolman.connected": "Conectado. {spools} carretes, {filaments} filamentos, moneda {currency}.",
+  "spoolman.connected": "Conectado. Carretes: {spools}, filamentos: {filaments}, moneda: {currency}.",
   "spoolman.spoolerHint": "Spooler usa {url}.",
   "spoolman.useIt": "Usarla",
   "spoolman.offlineAlert": "Spoolman no responde. El filamento usa los precios de los perfiles de Orca hasta que vuelva.",

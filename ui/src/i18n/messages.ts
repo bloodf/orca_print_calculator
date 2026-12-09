@@ -437,7 +437,7 @@ export const messages = {
   "spoolman.url": ["Spoolman address", "Endereço do Spoolman"],
   "spoolman.test": ["Test connection", "Testar conexão"],
   "spoolman.testing": ["Testing…", "Testando…"],
-  "spoolman.connected": ["Connected. {spools} spools, {filaments} filaments, currency {currency}.", "Conectado. {spools} carretéis, {filaments} filamentos, moeda {currency}."],
+  "spoolman.connected": ["Connected. Spools: {spools}, filaments: {filaments}, currency: {currency}.", "Conectado. Carretéis: {spools}, filamentos: {filaments}, moeda: {currency}."],
   "spoolman.spoolerHint": ["Spooler uses {url}.", "O Spooler usa {url}."],
   "spoolman.useIt": ["Use it", "Usar"],
   "spoolman.offlineAlert": ["Spoolman isn't responding. Filament uses Orca preset prices until it's back.", "O Spoolman não responde. O filamento usa o preço dos perfis do Orca até ele voltar."],

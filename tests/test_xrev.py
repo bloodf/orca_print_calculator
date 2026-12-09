@@ -75,6 +75,20 @@ class ImportedFilaments(Case):
         self.assertEqual(p["slots"][0]["color"], "#FF0000")
 
 
+class RgbaColours(unittest.TestCase):
+    """Round 2: live slices and Spoolman filaments keep an 8-digit RGBA colour as RGB too."""
+    def test_live_slice_and_spoolman_colours(self):
+        install_orca()
+        pkg = load_plugin(SRC)
+        self.assertEqual(pkg.host._hex("#ffffff80"), "#FFFFFF")
+        self.assertEqual(pkg.host._hex("#00FF00"), "#00FF00")
+        self.assertIsNone(pkg.host._hex("#FFFFF"))
+        self.assertEqual(pkg.core._filament_row({"id": 1, "color_hex": "FF000080"})["color_hex"], "FF0000")
+        self.assertIsNone(pkg.core._filament_row({"id": 2, "color_hex": "FF00008"})["color_hex"])
+        if pkg.HOST.mesh is not None:
+            pkg.HOST.mesh.leave()
+
+
 class UnloadedPage(Case):
     def test_an_event_after_unload_does_not_bind_the_page_again(self):
         install_orca()

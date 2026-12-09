@@ -129,7 +129,8 @@ def _price(value):
 
 
 def _hex(value):
-    return value.upper() if isinstance(value, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", value) else None
+    # #RRGGBB, or #RRGGBBAA from a translucent preset: the page shows #RRGGBB (alpha dropped)
+    return value[:7].upper() if isinstance(value, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?", value) else None
 
 
 def _now():

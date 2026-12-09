@@ -438,7 +438,7 @@ export const de: Record<MessageKey, string> = {
   "spoolman.url": "Spoolman-Adresse",
   "spoolman.test": "Verbindung testen",
   "spoolman.testing": "Wird getestet…",
-  "spoolman.connected": "Verbunden. {spools} Spulen, {filaments} Filamente, Währung {currency}.",
+  "spoolman.connected": "Verbunden. Spulen: {spools}, Filamente: {filaments}, Währung: {currency}.",
   "spoolman.spoolerHint": "Spooler verwendet {url}.",
   "spoolman.useIt": "Übernehmen",
   "spoolman.offlineAlert": "Spoolman antwortet nicht. Für Filament gelten die Preise der Orca-Profile, bis es wieder erreichbar ist.",

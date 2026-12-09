@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- Changing the Spoolman address to a different server clears the spools picked per filament slot, since spool numbers from one Spoolman mean nothing on another. The same server written another way (a trailing slash, upper case) keeps them.
+
+### Fixed
+- An open saved quote in another currency no longer offers "Use current slice" in the gaps list, and its "+ Extra" menu lists no catalog items (they are priced in today's currency).
+- An open saved quote no longer shows "Pick spool" buttons that could not open a picker.
+- The channel selector of an open saved quote follows the quote's own channels.
+- Translucent filament colours (#RRGGBBAA) from live slices and Spoolman show their colour instead of "color unknown".
+- The Spoolman connection message no longer says "1 spools".
+
 ## [0.14.0] - 2026-12-09
 
 ### Added

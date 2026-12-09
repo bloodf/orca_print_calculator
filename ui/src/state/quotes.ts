@@ -12,7 +12,7 @@ import { filesText } from "../files";
 import { newKey } from "../ids";
 import { CALC_VERSION, LEGACY_CALC, PIECE_CALC } from "../engine/quote";
 import { defaultsDiff, defaultsFromInput, safeDigits } from "./derive";
-import { RECOVER_CODES, currency, seen, derived, flushSettings, patchSettings, recoverState, setPlates, store } from "./store";
+import { RECOVER_CODES, currency, liveCurrency, seen, derived, flushSettings, patchSettings, recoverState, setPlates, store } from "./store";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
 import type { Draft, SavedQuote, SheetDetails } from "./types";
 
@@ -115,6 +115,8 @@ export function confirmGap(g: Gap): void {
 }
 /** Unfreeze: a newer slice that arrived while the quote was open wins over the plates seen at open time. */
 export function useCurrentSlice(): void {
+  // A quote in another currency keeps its amounts in that currency: mixing them with today's would misread every one.
+  if (currency.value !== liveCurrency.value) return;
   changeDraft(() => {
     if (store.pendingPlates) setPlates(store.pendingPlates);
     // the quote's own cost defaults stay (as overrides of today's); its channels and printer profile give way to today's

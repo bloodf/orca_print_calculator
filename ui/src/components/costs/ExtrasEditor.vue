@@ -76,7 +76,8 @@ function saveToCatalog(r: QuoteExtra): void {
 // PrimeVue's Menu gives the menu role, arrow/Home/End keys, Esc and focus return; the items are the catalog plus "custom".
 type MenuRow = { key: string; label: string; price?: string; custom?: boolean; command: () => void };
 const menuItems = computed<MenuRow[]>(() => [
-  ...catalog.value.map((c) => ({ key: c.key, label: c.label, price: `${m(c.unitMinor)} · ${t(`extra.per.${c.per}`)}`, command: () => void addCatalog(c) })),
+  // catalog prices are in today's currency: not offered to a quote in another one
+  ...(foreignCurrency.value ? [] : catalog.value).map((c) => ({ key: c.key, label: c.label, price: `${m(c.unitMinor)} · ${t(`extra.per.${c.per}`)}`, command: () => void addCatalog(c) })),
   { key: "custom", label: t("extras.custom"), custom: true, command: () => void addCustom() },
 ]);
 </script>

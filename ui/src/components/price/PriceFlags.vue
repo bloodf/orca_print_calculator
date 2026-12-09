@@ -17,7 +17,7 @@ import { editChannelFees, focusSelector, m, pct } from "./priceState";
 const currencyFrom = computed(() => (!store.draft.frozenPlates && store.settings.defaultsCurrency && store.settings.defaultsCurrency !== liveCurrency.value ? store.settings.defaultsCurrency : null));
 // Stock is read only from a Spoolman that answered: an offline one keeps no filament list.
 const short = computed(() => (store.spoolman.state === "ok" ? filamentShortages(derived.value.quoteInput, derived.value.slotMatches, store.spoolman.data) : []));
-const flags = computed(() => buildFlags(derived.value, { m, pct }, { invalid: Object.keys(invalidFields).length > 0, currencyFrom: currencyFrom.value, short: short.value, spoolman: store.spoolman.state === "ok" && canPickSpool() }));
+const flags = computed(() => buildFlags(derived.value, { m, pct }, { invalid: Object.keys(invalidFields).length > 0, currencyFrom: currencyFrom.value, short: short.value, spoolman: store.spoolman.state === "ok" && canPickSpool(), frozen: !!store.draft.frozenPlates }));
 
 // Field and chip ids are a contract with the cost and plate sections: #field-<key>, #chip-<plateIndex>-<slotN>.
 const FIELD: Record<NonNullable<FlagAction["item"]>, { id: string; section: string }> = {

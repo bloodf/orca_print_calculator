@@ -557,7 +557,7 @@ def _filament_row(row):
         "material": _text(row.get("material"), 100),
         "price": _money(row.get("price")),
         "weight": _money(row.get("weight")),
-        "color_hex": color if isinstance(color, str) and re.fullmatch(r"[0-9A-Fa-f]{6}", color) else None,
+        "color_hex": color[:6] if isinstance(color, str) and re.fullmatch(r"[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?", color) else None,  # RGBA: alpha dropped
         "orca_preset": _extra_text(row, ORCA_PRESET_FIELD),
     }
 

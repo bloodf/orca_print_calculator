@@ -6,13 +6,14 @@ import { computed, nextTick } from "vue";
 import { t } from "../../i18n";
 import { confirmable, gapsOf, type Gap } from "../../state/completeness";
 import { confirmGap, useCurrentSlice } from "../../state/quotes";
-import { derived, store } from "../../state/store";
+import { currency, derived, liveCurrency, store } from "../../state/store";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
 import { requestPick } from "../plates/pickRequest";
 import { OuiIcon } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
 
 const frozen = computed(() => !!store.draft.frozenPlates);
+const foreign = computed(() => currency.value !== liveCurrency.value);
 const included = (index: number): boolean => store.draft.plates[index]?.include !== false;
 const plateOf = (g: Gap) => derived.value.snapshots.find((p) => p.index + 1 === g.plate);
 const rows = computed(() => gapsOf(derived.value.snapshots, included).map((g) => {
@@ -22,7 +23,8 @@ const rows = computed(() => gapsOf(derived.value.snapshots, included).map((g) =>
   const text = g.kind === "price" ? t("gap.price", { n: g.plate, slot })
     : t(`gap.${g.kind}${legacy || (g.kind === "time" && frozen.value && p?.secondsKnown === undefined) ? "Legacy" : ""}`, { n: g.plate, slot });
   const confirmLabel = !legacy ? "" : g.kind === "grams" ? t("gap.confirmGrams", { n: g.plate, slot }) : t("gap.confirmConsumption", { n: g.plate });
-  const pick = g.kind === "price" ? { plate: g.plate - 1, slot: g.slot } : null; // the plate list is 0-based, the text 1-based
+  const pick = g.kind === "price" && !frozen.value ? // a saved quote's filament rows are read-only: no picker to open
+    { plate: g.plate - 1, slot: g.slot } : null; // the plate list is 0-based, the text 1-based
   return { g, id: `${g.kind}-${g.plate}-${slot}`, text, confirmLabel, pick };
 }));
 
@@ -47,7 +49,7 @@ async function confirm(g: Gap): Promise<void> {
       </li>
     </ul>
     <p class="oui-meta">{{ frozen ? t("gap.fromSaved") : t("gap.reslice") }}</p>
-    <Button v-if="frozen" severity="secondary" size="small" type="button" class="use" @click="useCurrentSlice">{{ t("quote.useCurrent") }}</Button>
+    <Button v-if="frozen && !foreign" severity="secondary" size="small" type="button" class="use" @click="useCurrentSlice">{{ t("quote.useCurrent") }}</Button>
   </div>
 </template>
 
