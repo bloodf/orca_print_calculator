@@ -60,11 +60,11 @@ const canReload = computed(() => ready.value && props.view === "calc" && !store.
 .app-header .ah-act { gap: 6px; }
 /* What gives way as the bar narrows, each step at a narrower width than the one before, so the bar never asks for more room as
    it shrinks: the Spoolman count shortens to the one word "Spoolman", then to its dot; then the action labels (their names stay
-   as title and accessible name). German, Spanish and Polish tab names are longer: their action labels give way sooner. */
+   as title and accessible name). German, Spanish, Polish and Russian tab names are longer: their action labels give way sooner. */
 .app-header .sm-short { display: none; }
 @container oui-appbar (max-width: 1499px) { .app-header .sm-text { display: none; } .app-header .sm-short { display: inline; } }
 @container oui-appbar (max-width: 1439px) { .app-header .sm-short { display: none; } .app-header .sp-chip .oui-status { gap: 0; padding-inline: 7px; } }
-@container oui-appbar (max-width: 1379px) { :lang(de) .app-header .ah-label, :lang(es) .app-header .ah-label, :lang(pl) .app-header .ah-label { display: none; } :lang(de) .app-header .ah-act, :lang(es) .app-header .ah-act, :lang(pl) .app-header .ah-act { padding-inline: 8px; } }
+@container oui-appbar (max-width: 1379px) { :lang(de) .app-header .ah-label, :lang(es) .app-header .ah-label, :lang(pl) .app-header .ah-label, :lang(ru) .app-header .ah-label { display: none; } :lang(de) .app-header .ah-act, :lang(es) .app-header .ah-act, :lang(pl) .app-header .ah-act, :lang(ru) .app-header .ah-act { padding-inline: 8px; } }
 /* Brazilian Portuguese tab names are long too: at a 1280 px window the project and printer names were cut short. The Refresh label
    gives way first there (the import label, the main action, stays). */
 @container oui-appbar (max-width: 1379px) { :lang(pt) .app-header [data-testid=refresh] .ah-label { display: none; } :lang(pt) .app-header [data-testid=refresh] { padding-inline: 8px; } }

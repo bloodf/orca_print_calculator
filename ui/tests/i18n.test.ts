@@ -4,12 +4,13 @@ import { de } from "../src/i18n/de";
 import { es } from "../src/i18n/es";
 import { column, messages } from "../src/i18n/messages";
 import { pl } from "../src/i18n/pl";
+import { ru } from "../src/i18n/ru";
 import { zhCN } from "../src/i18n/zh-CN";
 
 const en = column(0);
 const ptBR = column(1);
-const DICTS: Record<Locale, Record<string, string>> = { en, "pt-BR": ptBR, es, de, "zh-CN": zhCN, pl };
-const ADDED = ["es", "de", "zh-CN", "pl"] as const;
+const DICTS: Record<Locale, Record<string, string>> = { en, "pt-BR": ptBR, es, de, "zh-CN": zhCN, pl, ru };
+const ADDED = ["es", "de", "zh-CN", "pl", "ru"] as const;
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(",");
 
@@ -25,14 +26,17 @@ describe("dictionaries", () => {
     for (const [k] of same) expect(ptBR[k]).toBe(en[k]);
     expect(en["nav.quotes"]).not.toBe(ptBR["nav.quotes"]);
   });
-  // Polish adds _few and _many next to every _one / _other pair (also enforced by the PluralExtraKey type).
+  // Polish and Russian add _few and _many next to every _one / _other pair (also enforced by the PluralExtraKey type).
   const polishForms = Object.keys(messages).filter((k) => k.endsWith("_one")).flatMap((k) => [k.replace(/_one$/, "_few"), k.replace(/_one$/, "_many")]);
   test.each(LOCALES)("%s has exactly the keys of the table (also enforced by the MessageKey type)", (lang) => {
-    expect(Object.keys(DICTS[lang]).sort()).toEqual([...Object.keys(messages), ...(lang === "pl" ? polishForms : [])].sort());
+    expect(Object.keys(DICTS[lang]).sort()).toEqual([...Object.keys(messages), ...(lang === "pl" || lang === "ru" ? polishForms : [])].sort());
   });
   test("pl: every _few and _many form has the placeholders of its _other form", () => {
     expect(polishForms.length).toBeGreaterThan(20);
     for (const k of polishForms) expect(placeholders(pl[k as keyof typeof pl]), k).toBe(placeholders(en[k.replace(/_(few|many)$/, "_other")]!));
+  });
+  test("ru: every _few and _many form has the placeholders of its _other form", () => {
+    for (const k of polishForms) expect(placeholders(ru[k as keyof typeof ru]), k).toBe(placeholders(en[k.replace(/_(few|many)$/, "_other")]!));
   });
   test.each(LOCALES)("%s: no empty values", (lang) => {
     for (const [k, v] of Object.entries(DICTS[lang])) expect(v.trim(), k).not.toBe("");
@@ -63,12 +67,13 @@ describe("dictionaries", () => {
       expect(DICTS[lang]["lang.de"]).toBe("Deutsch");
       expect(DICTS[lang]["lang.zh"]).toBe("简体中文");
       expect(DICTS[lang]["lang.pl"]).toBe("Polski");
+      expect(DICTS[lang]["lang.ru"]).toBe("Русский");
     }
   });
 });
 
 // Text that is rightly the same as English: names, symbols-only rows and words the language shares with English.
-const NAMES = ["app.name", "app.short", "lang.en", "lang.pt", "lang.es", "lang.de", "lang.zh", "lang.pl", "plates.meta", "quote.csv", "channel.feeSummary"];
+const NAMES = ["app.name", "app.short", "lang.en", "lang.pt", "lang.es", "lang.de", "lang.zh", "lang.pl", "lang.ru", "plates.meta", "quote.csv", "channel.feeSummary"];
 // Seconds are written "{n} s" in these languages too.
 const SECONDS = ["spoolman.everyOption"];
 const SAME_AS_ENGLISH: Record<(typeof ADDED)[number], string[]> = {
@@ -78,9 +83,10 @@ const SAME_AS_ENGLISH: Record<(typeof ADDED)[number], string[]> = {
   "zh-CN": NAMES,
   pl: [...NAMES, ...SECONDS, "spoolman.offline", "match.price.filament", "summary.labor", "line.filament", "stock.col.name", "help.filament.title",
     "sheet.logo", "common.labelValue", "summary.filament.kinds_one"],
+  ru: [...NAMES, "common.labelValue"],
 };
 
-describe("Spanish, German, Chinese and Polish leave nothing in English", () => {
+describe("Spanish, German, Chinese, Polish and Russian leave nothing in English", () => {
   test.each(ADDED)("%s: every value is translated, bar the listed names and shared words", (lang) => {
     const same = Object.keys(en).filter((k) => DICTS[lang][k] === en[k]);
     expect(same.sort()).toEqual([...SAME_AS_ENGLISH[lang]].sort());
@@ -117,6 +123,22 @@ describe("Spanish, German, Chinese and Polish leave nothing in English", () => {
     expect(pl["help.plates.body"]).toContain("„Potnij wszystkie płyty”");
     expect(pl["import.error.notSliced"]).toContain("Plik › Eksportuj › Eksportuj wszystkie pocięte płyty");
   });
+  test("ru: polite address (вы), never ты", () => {
+    for (const [k, v] of Object.entries(ru)) expect(v, k).not.toMatch(/(^|[^\p{L}])(ты|тебя|тебе|тобой|твой|твоя|твоё|твои|твоего|твоей|твоих)(?![\p{L}])/iu);
+  });
+  test("ru: Russian quotation marks, never English ones", () => {
+    for (const [k, v] of Object.entries(ru)) expect(v, k).not.toMatch(/[“”"„]/);
+  });
+  test("ru: every translated value is written in Cyrillic (the No. column reads №)", () => {
+    const wordless = (k: string) => !/[a-z]/i.test((en[k] ?? en[k.replace(/_(few|many)$/, "_other")]!).replace(/\{\w+\}/g, ""));
+    for (const [k, v] of Object.entries(ru)) if (!NAMES.includes(k) && k !== "quotes.col.no" && !wordless(k)) expect(v, k).toMatch(/\p{Script=Cyrillic}/u);
+  });
+  test("ru: shared terms follow OrcaSlicer's own Russian", () => {
+    expect([ru["plate.title"], ru["settings.group.printers"], ru["nav.settings"], ru["plates.refresh"], ru["plates.importCancel"], ru["quotes.delete"], ru["common.undo"], ru["match.source.preset"]])
+      .toEqual(["Стол {n}", "Принтеры", "Настройки", "Обновить", "Отмена", "Удалить", "Отменить", "Цена профиля"]);
+    expect(ru["help.plates.body"]).toContain("«Нарезать все»");
+    expect(ru["import.error.notSliced"]).toContain("Файл › Экспорт › Экспорт всего в сжатый G-код");
+  });
   test("shared terms follow OrcaSlicer's own translations", () => {
     // OrcaSlicer.mo: Plate, Slice all, Filament, Preset (as "profile" in es/de), Printers, Settings, Refresh, Cancel, Delete, Undo
     expect([es["plate.title"], de["plate.title"], zhCN["plate.title"]]).toEqual(["Cama {n}", "Platte {n}", "盘 {n}"]);
@@ -150,6 +172,7 @@ describe("locale selection and t()", () => {
   test.each([
     ["es", "es"], ["es_ES", "es"], ["es-MX", "es"], ["ES", "es"],
     ["de", "de"], ["de_DE", "de"], ["de-AT", "de"],
+    ["ru", "ru"], ["ru_RU", "ru"], ["ru-RU", "ru"], ["RU", "ru"], ["ru-UA", "ru"],
     ["pl", "pl"], ["pl_PL", "pl"], ["pl-PL", "pl"], ["PL", "pl"], [" pl_pl ", "pl"],
     ["zh_CN", "zh-CN"], ["zh-CN", "zh-CN"], ["zh", "zh-CN"], ["zh-Hans", "zh-CN"], ["zh_TW", "zh-CN"], ["zh-Hant-HK", "zh-CN"],
     ["pt_BR", "pt-BR"], ["pt", "pt-BR"], ["en", "en"], ["en_US", "en"],
@@ -168,7 +191,7 @@ describe("locale selection and t()", () => {
   });
   test("each language formats with its own Intl tag", () => {
     const tags = LOCALES.map((l) => { setLocale(l); return intlLocale(); });
-    expect(tags).toEqual(["en-US", "pt-BR", "es", "de-DE", "zh-CN", "pl-PL"]);
+    expect(tags).toEqual(["en-US", "pt-BR", "es", "de-DE", "zh-CN", "pl-PL", "ru-RU"]);
     for (const tag of tags) expect(Intl.NumberFormat.supportedLocalesOf(tag), tag).toEqual([tag]);
   });
   test("params and plurals", () => {
@@ -192,7 +215,7 @@ describe("locale selection and t()", () => {
     expect(t("nav.quotes")).toBe("报价列表");
     expect(t("sheet.quote", { no: "#0001" })).toBe("报价单 #0001"); // the sheet keeps its name; the list is 报价列表
   });
-  test("Polish plurals: one, few and many (1, 2, 5, 12, 22)", () => {
+  test("Polish and Russian plurals: one, few and many (1, 2, 5, 12, 22)", () => {
     setLocale("pl");
     const forms = (key: string) => [1, 2, 5, 12, 22].map((n) => t(key, { n }));
     expect(forms("plates.count")).toEqual(["1 płyta", "2 płyty", "5 płyt", "12 płyt", "22 płyty"]);
@@ -200,6 +223,12 @@ describe("locale selection and t()", () => {
     expect(forms("quotes.count")).toEqual(["1 wycena", "2 wyceny", "5 wycen", "12 wycen", "22 wyceny"]);
     expect(forms("qty.runs")).toEqual(["1 cykl", "2 cykle", "5 cykli", "12 cykli", "22 cykle"]);
     expect([t("plates.count", { n: 0 }), t("plates.count", { n: 112 }), t("plates.count", { n: 1.5 })]).toEqual(["0 płyt", "112 płyt", "1.5 płyty"]);
+    setLocale("ru");
+    expect(forms("plates.count")).toEqual(["1 стол", "2 стола", "5 столов", "12 столов", "22 стола"]);
+    expect(forms("qty.pieces")).toEqual(["1 штука", "2 штуки", "5 штук", "12 штук", "22 штуки"]);
+    expect(forms("quotes.count")).toEqual(["1 смета", "2 сметы", "5 смет", "12 смет", "22 сметы"]);
+    expect(forms("spoolman.ok")).toEqual(["Spoolman · 1 катушка", "Spoolman · 2 катушки", "Spoolman · 5 катушек", "Spoolman · 12 катушек", "Spoolman · 22 катушки"]);
+    expect([t("qty.runs", { n: 21 }), t("qty.runs", { n: 0 }), t("qty.runs", { n: 111 }), t("plates.count", { n: 1.5 })]).toEqual(["21 цикл", "0 циклов", "111 циклов", "1.5 стола"]);
     setLocale("de");
     expect(t("qty.runs", { n: 5 })).toBe("5 Durchläufe"); // a language without _many reads _other
   });
@@ -212,6 +241,7 @@ describe("locale selection and t()", () => {
     expect(setLocale("auto", "es")).toBe("es");
     expect(setLocale("auto", "de")).toBe("de");
     expect(setLocale("auto", "pl_PL")).toBe("pl");
+    expect(setLocale("auto", "ru_RU")).toBe("ru");
     expect(setLocale("auto", "zh_CN")).toBe("zh-CN");
     expect(setLocale("auto", " zh_TW ")).toBe("zh-CN");
     expect(document.documentElement.lang).toBe("zh-CN");
@@ -251,7 +281,7 @@ describe("key usage", () => {
 
 // Owner rule (2026-12-02): no Spoolman ids ("#57") in anything the user reads.
 test("no message in any language shows a Spoolman id", async () => {
-  for (const f of ["messages", "de", "es", "pl", "zh-CN"]) {
+  for (const f of ["messages", "de", "es", "pl", "ru", "zh-CN"]) {
     const mod = await import(`../src/i18n/${f}.ts`);
     const texts = Object.values(mod).filter((v) => v && typeof v === "object").flatMap((table) => Object.values(table as object)).flat();
     expect(texts.filter((v) => /#\{id\}/.test(String(v))), f).toEqual([]);

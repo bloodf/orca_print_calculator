@@ -23,8 +23,9 @@ async function built(): Promise<string> {
 /** 387,010 B before the Vue + PrimeVue migration; 877 kB after (Vue Options API, PrimeVue components, the shared Aura preset). The CI gate uses the same figure. */
 // 1,115,000 until 0.6.1; 1,170,000 with Polish (1,146,xxx B). Raised to 1,200,000 for the per-slot spool picker (#18),
 // then to 1,300,000 for the OuiSpool reel renders (16 webp, ~72 kB raw, ~100 kB inline; 1,256,xxx B), then to 1,340,000 for
-// foundation 5.16.0, whose default texts come in all seven languages of the family (1,305,9xx B).
-const BUDGET = 1_340_000;
+// foundation 5.16.0, whose default texts come in all seven languages of the family (1,305,9xx B), then to 1,410,000 for
+// Russian (1,386,6xx B with foundation 5.24.0; 1,326,3xx B before). Keep it under 1,415,577 B, 90% of WebView2's 1.5 MiB page.
+const BUDGET = 1_410_000;
 
 describe("built index.html", () => {
   test("carries the CSP meta, before the first <script", async () => {
