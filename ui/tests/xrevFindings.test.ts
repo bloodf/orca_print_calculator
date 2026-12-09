@@ -62,18 +62,20 @@ describe("with a host", () => {
 });
 
 describe("without a host", () => {
-  test("4: after Use current slice the preview prices in today's currency, not the saved quote's", async () => {
+  // Review round 2: a quote in another currency is no longer moved to today's by Use current slice (its amounts would be
+  // misread), so it keeps pricing in its own currency, never a mix.
+  test("4: Use current slice leaves a quote in another currency in its own currency", async () => {
     load("savedQuote");
     expect(S.currency.value).toBe(S.store.quotes[0]!.currency);
     S.store.spoolman = { ...S.store.spoolman, data: { ...S.store.spoolman.data, currency: null } };
     S.store.settings = { ...S.store.settings, currency: "JPY" };
     useCurrentSlice();
-    expect(S.currency.value).toBe("JPY");
+    expect(S.currency.value).toBe(S.store.quotes[0]!.currency);
     S.store.preview = true;
     const m = mount(QuotePreview);
     for (let i = 0; i < 5; i++) await nextTick();
-    expect(txt(m.root)).toMatch(/¥|JP¥/);
-    expect(txt(m.root)).not.toContain("R$");
+    expect(txt(m.root)).toContain("R$");
+    expect(txt(m.root)).not.toMatch(/¥|JP¥/);
     m.app.unmount(); m.root.remove();
   });
 

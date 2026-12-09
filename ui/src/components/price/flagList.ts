@@ -34,14 +34,14 @@ const itemText = (c: Derived["notCounted"][number]): string =>
       : c.kind === "grams" ? t("notCounted.grams", { slot: c.slot, n: c.plate })
         : t(`notCounted.${c.kind}`);
 
-export function buildFlags(d: Derived, f: FlagFmt, opts: { invalid?: boolean; currencyFrom?: string | null; short?: readonly FilamentShort[]; spoolman?: boolean }): Flag[] {
+export function buildFlags(d: Derived, f: FlagFmt, opts: { invalid?: boolean; currencyFrom?: string | null; short?: readonly FilamentShort[]; spoolman?: boolean; frozen?: boolean }): Flag[] {
   const bad: Flag[] = [];
   const info: Flag[] = [];
   const sel = d.selected && d.selected.ok ? d.selected : null;
   const includedIdx = new Set(d.quoteInput.plates.filter((p) => p.include).map((p) => p.index));
 
   for (const s of slotsWithoutPrice(d)) {
-    bad.push({ id: `slotNoPrice-${s.plate}-${s.n}`, tone: "bad", text: t("flag.slotNoPrice", { n: s.n, preset: presetName(s.preset) }), action: { label: t("flag.pickSpool"), kind: "spool", plate: s.plate, slot: s.n } });
+    bad.push({ id: `slotNoPrice-${s.plate}-${s.n}`, tone: "bad", text: t("flag.slotNoPrice", { n: s.n, preset: presetName(s.preset) }), ...(opts.frozen ? {} : { action: { label: t("flag.pickSpool"), kind: "spool" as const, plate: s.plate, slot: s.n } }) });
   }
   if (sel?.flags.belowBreakEven) bad.push({ id: "belowBreakEven", tone: "bad", text: t("flag.belowBreakEven", { channel: sel.name, amount: f.m(-sel.profit) }) });
   else if (sel?.flags.orderBelowBreakEven) bad.push({ id: "orderBelowBreakEven", tone: "bad", text: t("flag.orderBelowBreakEven", { amount: f.m(-sel.orderProfit) }) });
@@ -82,6 +82,6 @@ export function buildFlags(d: Derived, f: FlagFmt, opts: { invalid?: boolean; cu
   if (opts.currencyFrom) info.push({ id: "currencyMismatch", tone: "info", text: t("currency.mismatch", { old: opts.currencyFrom }), action: { label: t("nav.settings"), kind: "fees" } });
   // The Orca preset fallback: point at the first slot on it, so a spool can be picked from here.
   const fallback = [...includedIdx].sort((a, b) => a - b).flatMap((i) => (d.slotMatches[i] ?? []).filter(isFallback))[0];
-  if (fallback) info.push({ id: "presetPrices", tone: "info", text: t("flag.presetPrices"), ...(opts.spoolman ? { action: { label: t("flag.pickSpool"), kind: "spool" as const, plate: fallback.plateIndex, slot: fallback.slot.n } } : {}) });
+  if (fallback) info.push({ id: "presetPrices", tone: "info", text: t("flag.presetPrices"), ...(opts.spoolman && !opts.frozen ? { action: { label: t("flag.pickSpool"), kind: "spool" as const, plate: fallback.plateIndex, slot: fallback.slot.n } } : {}) });
   return [...bad, ...info];
 }

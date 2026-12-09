@@ -23,7 +23,7 @@ describe("Spoolman test connection", () => {
     const { root, calls } = await runTest("http://10.0.0.1:7912", () => ({ currency: "BRL", filaments: [{}, {}], spools: [{}, {}, {}] }));
     expect(calls.filter((c) => c.cmd === "spoolman_fetch")[0]?.args).toEqual({ url: "http://10.0.0.1:7912" });
     expect(root.querySelector(".result")).toBeNull(); // the result is a toast now, not a notice that stays
-    expect(toastList.list.map((x) => [x.tone, x.title])).toEqual([["success", "Connected. 3 spools, 2 filaments, currency BRL."]]);
+    expect(toastList.list.map((x) => [x.tone, x.title])).toEqual([["success", "Connected. Spools: 3, filaments: 2, currency: BRL."]]);
   });
 
   test.each([

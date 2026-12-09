@@ -10,7 +10,7 @@ import { m } from "./priceState";
 import { useDefault } from "../costs/shared";
 import ChannelSelect from "./ChannelSelect.vue";
 
-const multi = computed(() => store.settings.channels.length >= 2);
+const multi = computed(() => (store.draft.frozenInput?.channels ?? store.settings.channels).length >= 2); // an open quote keeps its own channels
 const spare = computed(() => (result.value.ok ? result.value.sparePieces : 0));
 // How the three quantities compose, from the engine's own numbers: pieces ordered = runs x pieces per run (spare pieces are the
 // rounding up), and every run prints each included plate once per copy. Nothing is recomputed here.
