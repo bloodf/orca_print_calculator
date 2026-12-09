@@ -19,9 +19,15 @@ export function useSpoolmanUrl() {
     url.value = next;
     if (next !== store.settings.spoolman.url) {
       // Spool and filament ids belong to one Spoolman: picks made on another server would point at unrelated spools.
-      // The same server written differently (case, trailing slash, default port) keeps them; so does clearing the address.
-      const other = !!next && !!store.settings.spoolman.url.trim() && serverOf(next) !== serverOf(store.settings.spoolman.url);
-      patchSettings((s) => ({ spoolman: { ...s.spoolman, url: next }, ...(other ? { slotSpools: {}, slotOverrides: {} } : {}) }));
+      // The same server written differently (case, trailing slash, default port) keeps them. A cleared address remembers
+      // the server the picks came from, so entering it again keeps them and entering another one still clears them.
+      patchSettings((s) => {
+        const { picksUrl: _p, ...rest } = s.spoolman;
+        const from = s.spoolman.url.trim() || s.spoolman.picksUrl || "";
+        if (!next) return { spoolman: { ...rest, url: next, ...(from ? { picksUrl: from } : {}) } };
+        const other = !!from && serverOf(next) !== serverOf(from);
+        return { spoolman: { ...rest, url: next }, ...(other ? { slotSpools: {}, slotOverrides: {} } : {}) };
+      });
       void fetchSpoolman(true);
     }
     return true;

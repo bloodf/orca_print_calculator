@@ -116,7 +116,7 @@ const SCALARS: Record<string, (v: unknown) => boolean> = {
 /** Highest quote number a settings file keeps; the Quote sheet field uses the same limit. */
 export const NEXT_NO_MAX = 999_999_999;
 const NESTED: Record<string, Record<string, (v: unknown) => boolean>> = {
-  spoolman: { url: (v) => typeof v === "string", refreshS: (v) => v === 0 || int(10, 300)(v) },
+  spoolman: { url: (v) => typeof v === "string", picksUrl: (v) => typeof v === "string", refreshS: (v) => v === 0 || int(10, 300)(v) },
   sheet: { shopName: (v) => typeof v === "string", footer: (v) => typeof v === "string", validityDays: int(0, 3650), nextNo: int(1, NEXT_NO_MAX), showMade: bool, ...BRAND_SHAPES },
   ui: { open: (v) => isRec(v) && Object.values(v).every(bool), sheetMode: (v) => v === "itemized" || v === "summary" },
 };
