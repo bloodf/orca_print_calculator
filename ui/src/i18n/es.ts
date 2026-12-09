@@ -40,6 +40,7 @@ export const es: Record<MessageKey, string> = {
   "lang.de": "Deutsch",
   "lang.zh": "简体中文",
   "lang.pl": "Polski",
+  "lang.ru": "Русский",
   "printer.estimated": "Estimado",
   "printer.power": "Potencia media",
   "printer.powerHelp": "kWh del enchufe inteligente ÷ horas de impresión × 1000",

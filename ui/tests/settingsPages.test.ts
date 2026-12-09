@@ -109,7 +109,7 @@ describe("settings pages", () => {
   });
 
   test("the Back label and the flag text exist in every language", async () => {
-    for (const [lang, back] of [["pt-BR", "Voltar"], ["es", null], ["de", null], ["zh-CN", null], ["pl", null]] as const) {
+    for (const [lang, back] of [["pt-BR", "Voltar"], ["es", null], ["de", null], ["zh-CN", null], ["pl", null], ["ru", "Назад"]] as const) {
       setLocale(lang);
       await settle();
       const label = root!.querySelector("[data-test=settings-back]")!.textContent!.trim();
