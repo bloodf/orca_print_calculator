@@ -8,7 +8,7 @@ import { openSettingsTab } from "../../state/settingsTab";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
 import type { Defaults, OverridableKey, PrinterProfile } from "../../state/types";
 import { money } from "../../format";
-import { currency, locale } from "../../state/store";
+import { currency, liveCurrency, locale } from "../../state/store";
 import { unknownLines, type Unknown } from "../price/unknownLines";
 
 /** One overridable default: effective value, the saved default, set (writes an override) and reset (with Undo). */
@@ -29,10 +29,13 @@ export function useDefault<K extends OverridableKey>(key: K): {
 
 export const hasOverride = (keys: readonly OverridableKey[]): boolean => keys.some((k) => k in store.draft.overrides);
 
+/** An open saved quote in another currency than today's: its amounts cannot become today's defaults or catalog as they are. */
+export const foreignCurrency = computed(() => currency.value !== liveCurrency.value);
+
 /** Footer "Save as defaults": move the listed overrides into settings.defaults; Undo restores both. */
 export function saveSectionDefaults(keys: readonly OverridableKey[]): void {
   const moved = Object.fromEntries(keys.filter((k) => k in store.draft.overrides).map((k) => [k, store.draft.overrides[k]]));
-  if (!Object.keys(moved).length) return;
+  if (!Object.keys(moved).length || foreignCurrency.value) return;
   const before = { defaults: store.settings.defaults, overrides: store.draft.overrides };
   const rest = { ...store.draft.overrides };
   if (!store.draft.frozenDefaults) keys.forEach((k) => delete rest[k]); // an open saved quote keeps its own value; only today's defaults change

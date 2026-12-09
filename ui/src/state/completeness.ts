@@ -29,7 +29,7 @@ export const plateSeconds = (p: HostPlate | PlateSnapshot): number | null =>
 
 /** A plate's filament weight from its slot weights, or null when any is unknown or the file reported no usage. */
 export function plateGrams(p: HostPlate | PlateSnapshot, slotGrams: readonly (number | null)[]): number | null {
-  if (consumptionMissing(p)) return null;
+  if (consumptionMissing(p) || slotGrams.length !== p.slots.length) return null; // no match for a slot: not 0 g
   return slotGrams.every((x) => x !== null) ? (slotGrams as number[]).reduce((a, b) => a + b, 0) : null; // no slot on a "zero" plate is 0 g
 }
 

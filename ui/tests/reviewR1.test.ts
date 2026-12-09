@@ -7,7 +7,7 @@ import { call } from "../src/bridge";
 import CostDefaults from "../src/components/settings/CostDefaults.vue";
 import PlateCard from "../src/components/plates/PlateCard.vue";
 import { refresh } from "../src/components/plates/refresh";
-import { useDefault } from "../src/components/costs/shared";
+import { foreignCurrency, saveSectionDefaults, useDefault } from "../src/components/costs/shared";
 import { t } from "../src/i18n";
 import { savedQuotes } from "../src/mock/fixtures";
 import { isDirty } from "../src/quoteFlow";
@@ -62,6 +62,18 @@ describe("an open saved quote", () => {
   });
 });
 
+test("a quote in another currency never writes its amounts into today's defaults", () => {
+  openSaved();
+  S.patchDraft({ currency: "JPY" });
+  expect(foreignCurrency.value).toBe(true);
+  const before = S.store.settings.defaults.laborPerHourMinor ?? 0;
+  useDefault("laborPerHourMinor").set(before + 1234);
+  saveSectionDefaults(["laborPerHourMinor"]);
+  expect(S.store.settings.defaults.laborPerHourMinor ?? 0).toBe(before);
+  S.patchDraft({ currency: null });
+  expect(foreignCurrency.value).toBe(false);
+});
+
 describe("plate card", () => {
   const snap = (over: Partial<PlateSnapshot>): PlateSnapshot => ({ index: 0, name: null, seconds: 0, slots: [], ...over });
   const card = async (plate: PlateSnapshot) => {
@@ -98,6 +110,7 @@ test("plate totals: unreported usage is unknown, a zero plate is 0 g, an unflagg
   const { plateGrams, plateSeconds } = await import("../src/state/completeness");
   expect(plateGrams({ consumption: "missing", slots: [] } as never, [])).toBeNull();
   expect(plateGrams({ consumption: "zero", slots: [] } as never, [])).toBe(0);
+  expect(plateGrams({ consumption: "known", slots: [{}] } as never, [])).toBeNull(); // no match for a slot
   expect(plateSeconds({ index: 0, name: null, seconds: 0, slots: [] })).toBeNull();
   expect(plateSeconds({ index: 0, name: null, seconds: 0, secondsKnown: true, slots: [] })).toBe(0);
 });

@@ -11,7 +11,7 @@ import ResetButton from "../base/ResetButton.vue";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
 import Section from "../base/Section.vue";
 import Segmented from "../base/Segmented.vue";
-import { hasOverride, hasProblem, saveSectionDefaults, sectionAmount, useDefault, useOpen } from "./shared";
+import { foreignCurrency, hasOverride, hasProblem, saveSectionDefaults, sectionAmount, useDefault, useOpen } from "./shared";
 
 const KEYS: OverridableKey[] = ["shipping"];
 const ship = useDefault("shipping");
@@ -44,7 +44,7 @@ const amount = computed(() => sectionAmount("shipping"));
     <div v-if="mode !== 'none'" class="amount">
       <MoneyField :model-value="ship.value.value.minor" :label="t('field.shippingAmount')" :digits="digits" :currency="currency" :step="10 ** digits" :helper="helper" @update:model-value="setAmount" />
     </div>
-    <div v-if="edited" class="foot hairline"><Button text type="button" @click="saveSectionDefaults(KEYS)">{{ t("section.saveDefaults") }}</Button></div>
+    <div v-if="edited && !foreignCurrency" class="foot hairline"><Button text type="button" @click="saveSectionDefaults(KEYS)">{{ t("section.saveDefaults") }}</Button></div>
   </Section>
 </template>
 
