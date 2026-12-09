@@ -1,6 +1,7 @@
 // Spoolman address editing shared by Settings and the first-run checklist: validate, save, refetch.
 import { computed, ref, watch } from "vue";
 import { t } from "../../i18n";
+import { serverOf } from "../../state/server";
 import { fetchSpoolman, patchSettings, store } from "../../state/store";
 import { urlProblem } from "./spoolmanError";
 
@@ -36,14 +37,6 @@ export function useSpoolmanUrl() {
   return { url, touched, problem, error, commit, use };
 }
 
-/** One server, however its address is written: scheme, host and port (lower case, default port dropped) and the path without trailing slashes. */
-export function serverOf(url: string): string {
-  try {
-    const u = new URL(url.trim());
-    return `${u.origin}${u.pathname.replace(/\/+$/, "")}`;
-  } catch {
-    return url.trim().replace(/\/+$/, "").toLowerCase();
-  }
-}
+export { serverOf };
 
 export const EXAMPLE_URL = "http://192.168.1.10:7912";

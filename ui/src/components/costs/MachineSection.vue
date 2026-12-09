@@ -77,8 +77,8 @@ const amount = computed(() => sectionAmount("energy", "depreciation", "maintenan
           @update:model-value="(v) => v !== null && !frozen && patchPrinter(model!, { watts: v })"
         />
         <MoneyField
-          id="field-acquisitionMinor" :model-value="price" :label="t('field.printerPrice')" :digits="digits" :currency="currency" :step="step" :max="1e9 * step" nullable :helper="frozen ? undefined : savedFor" :readonly="!!frozen"
-          @update:model-value="(v) => !frozen && patchPrinter(model!, { acquisitionMinor: v })"
+          id="field-acquisitionMinor" :model-value="price" :label="t('field.printerPrice')" :digits="digits" :currency="currency" :step="step" :max="1e9 * step" nullable :helper="frozen ? undefined : savedFor" :readonly="!!frozen || foreignCurrency"
+          @update:model-value="(v) => !frozen && !foreignCurrency && patchPrinter(model!, { acquisitionMinor: v })"
         />
         <NumberField
           :model-value="life" :label="t('field.lifetime')" :scale="1" :step="100" :max="200000" unit="h" nullable :helper="frozen ? undefined : savedFor" :readonly="!!frozen"

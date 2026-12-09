@@ -97,6 +97,7 @@ export async function flushSettings(quiet = false, retried = false): Promise<voi
   if (store.unreadable.includes("settings")) return;
   try {
     const sent = JSON.parse(JSON.stringify(store.settings)) as Settings;
+    const url = store.settings.spoolman.url;
     const saved = await call("save_settings", { settings: sent, base: seen.settings });
     // The host merged in what other windows changed meanwhile: show it, unless this page changed something since sending.
     const merged = saved?.settings ? settingsFrom({ settings: saved.settings } as HostState).settings : null;
@@ -104,6 +105,7 @@ export async function flushSettings(quiet = false, retried = false): Promise<voi
       store.settings = merged;
       setLocale(store.settings.language, store.host.appLanguage);
       seen.settings = JSON.parse(JSON.stringify(merged));
+      spoolmanMoved(url);
     } else seen.settings = sent; // edited meanwhile: the merge was not shown, so the base stays what this page sent
     if (!quiet) {
       store.saveStatus = "saved";
@@ -232,6 +234,12 @@ export async function fetchSpoolman(silent = false): Promise<boolean> {
   }
 }
 
+/** Settings replaced from the file (another window's save merged in) with another Spoolman address: the shown prices and
+ *  currency are the old server's, so read the new one now, whatever the auto-refresh setting. */
+function spoolmanMoved(before: string): void {
+  if (store.settings.spoolman.url !== before) void fetchSpoolman(true);
+}
+
 /** Re-read Spoolman every settings.spoolman.refreshS seconds (30 by default, 0 = off) while the page shows; after
  *  failures it waits longer (up to 5 min), and never while a dialog, picker or form field is in use. */
 function startAutoRefresh(): () => void {
@@ -302,12 +310,14 @@ export async function recoverState(all = false): Promise<boolean> {
   if (wanted.includes("settings") && !still.includes("settings")) {
     const { settings, reset } = settingsFrom(s);
     if (settings) {
+      const url = store.settings.spoolman.url;
       // the file wins over what the page showed meanwhile (built-ins, maybe edited): say so when that changes anything
       if (JSON.stringify(settings) !== JSON.stringify(store.settings)) showToast({ title: t("host.settingsLoaded") });
       store.settings = settings;
       seen.settings = JSON.parse(JSON.stringify(settings)); // as shown (normalized), so only real edits count as changed
       store.settingsReset = reset;
       setLocale(store.settings.language, store.host.appLanguage);
+      spoolmanMoved(url);
     } else still.push("settings");
   }
   if (wanted.includes("quotes") && !still.includes("quotes")) {

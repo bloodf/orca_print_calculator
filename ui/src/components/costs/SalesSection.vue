@@ -40,7 +40,7 @@ function editChannel(f: (c: ChannelDef) => ChannelDef): void {
   if (id && !frozen.value) patchSettings((s) => ({ channels: s.channels.map((c) => (c.id === id ? f(c) : c)) }));
 }
 const setFee = (pctBp: number | null) => editChannel((c) => ({ ...c, tiers: c.tiers.map((x, i) => (i === 0 ? { ...x, pctBp: pctBp ?? 0 } : x)) }));
-const setFixed = (fixedMinor: number | null) => editChannel((c) => ({ ...c, tiers: c.tiers.map((x, i) => (i === 0 ? { ...x, fixedMinor: fixedMinor ?? 0 } : x)) }));
+const setFixed = (fixedMinor: number | null) => !foreignCurrency.value && editChannel((c) => ({ ...c, tiers: c.tiers.map((x, i) => (i === 0 ? { ...x, fixedMinor: fixedMinor ?? 0 } : x)) }));
 const setTax = (taxBp: number | null) => editChannel((c) => ({ ...c, taxBp: taxBp ?? 0 }));
 
 const summary = computed(() => {
@@ -60,7 +60,7 @@ const amount = computed(() => (charges.value ? m(charges.value.fees + charges.va
     <FrozenNote v-if="frozen" />
     <div v-if="channel && tier && single" class="form-grid">
       <PercentField :model-value="tier.pctBp" :label="t('field.fee')" :max="9000 - channel.taxBp" :step="50" :helper="t('field.feeHelp')" :readonly="frozen" @update:model-value="setFee" />
-      <MoneyField :model-value="tier.fixedMinor" :label="t('field.fixedFee')" :digits="digits" :currency="currency" :step="10 ** digits" :helper="saved" :readonly="frozen" @update:model-value="setFixed" />
+      <MoneyField :model-value="tier.fixedMinor" :label="t('field.fixedFee')" :digits="digits" :currency="currency" :step="10 ** digits" :helper="saved" :readonly="frozen || foreignCurrency" @update:model-value="setFixed" />
       <PercentField :model-value="channel.taxBp" :label="t('field.tax')" :max="9000 - tier.pctBp" :step="50" :helper="t('field.taxHelp')" :readonly="frozen" @update:model-value="setTax" />
     </div>
     <div v-else-if="channel" class="steps row">

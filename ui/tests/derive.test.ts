@@ -76,7 +76,7 @@ describe("deriveQuote: host plates to engine input", () => {
     expect(off.pickGone).toBeUndefined(); // Spoolman not loaded: nothing is judged gone
   });
   test("Spooler's spool links reach the match", () => {
-    const d = deriveQuote(input({ spooler: { url: null, presetToFilament: {}, presetToSpool: { "Generic PLA @U1": 4 } } }));
+    const d = deriveQuote(input({ spooler: { url: "http://192.168.1.10:7912", presetToFilament: {}, presetToSpool: { "Generic PLA @U1": 4 } } }));
     expect(d.slotMatches[0]![0]).toMatchObject({ source: "spooler", spoolId: 4, spoolPinned: true });
   });
   test("costs: energy kWh to E4, watts to W10, printer profile, labor", () => {
