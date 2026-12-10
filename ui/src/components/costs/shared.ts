@@ -5,6 +5,7 @@ import { t } from "../../i18n";
 import { kwhE4 } from "../../engine/money";
 import { clearOverride, derived, patchDefaults, patchDraft, patchSettings, result, setOverride, setSectionOpen, setView, store } from "../../state/store";
 import { openSettingsTab } from "../../state/settingsTab";
+import { inThisDraft } from "../../state/draftUndo";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
 import type { Defaults, OverridableKey, PrinterProfile } from "../../state/types";
 import { money } from "../../format";
@@ -22,7 +23,7 @@ export function useDefault<K extends OverridableKey>(key: K): {
     reset: () => {
       const prev = store.draft.overrides[key];
       clearOverride(key);
-      showToast({ title: t("common.resetDone"), action: { label: t("common.undo"), run: () => { if (prev !== undefined) setOverride(key, prev as Defaults[K]); } } });
+      showToast({ title: t("common.resetDone"), action: { label: t("common.undo"), run: inThisDraft(() => { if (prev !== undefined) setOverride(key, prev as Defaults[K]); }) } });
     },
   };
 }
@@ -36,14 +37,26 @@ export const foreignCurrency = computed(() => currency.value !== liveCurrency.va
 export function saveSectionDefaults(keys: readonly OverridableKey[]): void {
   const moved = Object.fromEntries(keys.filter((k) => k in store.draft.overrides).map((k) => [k, store.draft.overrides[k]]));
   if (!Object.keys(moved).length || foreignCurrency.value) return;
-  const before = { defaults: store.settings.defaults, overrides: store.draft.overrides };
+  const before = store.settings.defaults;
   const rest = { ...store.draft.overrides };
-  if (!store.draft.frozenDefaults) keys.forEach((k) => delete rest[k]); // an open saved quote keeps its own value; only today's defaults change
+  const cleared = !store.draft.frozenDefaults;
+  if (cleared) keys.forEach((k) => delete rest[k]); // an open saved quote keeps its own value; only today's defaults change
   patchDefaults(moved);
   patchDraft({ overrides: rest });
+  // Undo puts back only what this action moved, and only where nothing changed it since: later edits to other values win.
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const undoDefaults = () => patchSettings((s) => ({
+    defaults: { ...s.defaults, ...Object.fromEntries(Object.entries(moved).filter(([k, v]) => same(s.defaults[k as OverridableKey], v)).map(([k]) => [k, before[k as OverridableKey]])) },
+  }));
+  const gen = store.draft.gen;
+  const undoOverrides = () => {
+    if (store.draft.gen !== gen) return; // another quote is open now: today's defaults go back, its values stay as they are
+    const back = Object.entries(moved).filter(([k]) => !(k in store.draft.overrides));
+    if (back.length) patchDraft({ overrides: { ...store.draft.overrides, ...Object.fromEntries(back) } });
+  };
   showToast({
     title: t("section.savedDefaults"),
-    action: { label: t("common.undo"), run: () => { patchSettings({ defaults: before.defaults }); patchDraft({ overrides: before.overrides }); } },
+    action: { label: t("common.undo"), run: () => { undoDefaults(); if (cleared) undoOverrides(); } },
   });
 }
 

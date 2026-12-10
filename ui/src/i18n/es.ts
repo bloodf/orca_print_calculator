@@ -339,6 +339,7 @@ export const es: Record<MessageKey, string> = {
   "quote.note": "Nota para el cliente",
   "quote.olderCalc": "Calculado con una versión anterior, que redondeaba el costo por pieza; sus precios se mantienen como se guardaron.",
   "quote.olderCalcMarkup": "Calculado con una versión anterior, que tomaba el markup del precio de venta, de modo que las comisiones del canal y el impuesto reducían el beneficio buscado; sus precios se mantienen como se guardaron.",
+  "quote.olderCalcPiece": "Calculado con una versión anterior del costo por pieza y de las impresiones fallidas; sus precios se mantienen como se guardaron.",
   "quote.repriceCalc": "Recalcular con el cálculo actual",
   "quote.blockedNoPrice": "Todavía no hay precio que exportar.",
   "quote.blockedUnknown": "Lamine de nuevo: se desconoce el tiempo, el peso o el uso de filamento de alguna cama.",

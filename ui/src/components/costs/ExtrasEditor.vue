@@ -9,6 +9,7 @@ import { money } from "../../format";
 import { currency, derived, digits, patchDraft, patchSettings, store } from "../../state/store";
 import { catalogItemOf, demandByItem, planOf } from "../../state/extrasDemand";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
+import { inThisDraft } from "../../state/draftUndo";
 import type { CatalogExtra, QuoteExtra } from "../../state/types";
 import { OuiIcon } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
@@ -63,7 +64,10 @@ function remove(r: QuoteExtra): void {
   void focusAfterRemove(at);
   showToast({
     title: t("extras.removed"),
-    action: { label: t("common.undo"), run: () => { const cur = rows.value; setRows([...cur.slice(0, Math.min(at, cur.length)), r, ...cur.slice(Math.min(at, cur.length))]); } },
+    action: { label: t("common.undo"), run: inThisDraft(() => {
+      const cur = rows.value;
+      if (!cur.some((x) => x.key === r.key)) setRows([...cur.slice(0, Math.min(at, cur.length)), r, ...cur.slice(Math.min(at, cur.length))]);
+    }) },
   });
 }
 function saveToCatalog(r: QuoteExtra): void {
