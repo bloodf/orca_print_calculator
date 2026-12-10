@@ -41,3 +41,12 @@ export function changeDraft(change: () => void, messageKey: string, opts: { with
     },
   });
 }
+
+/**
+ * An Undo action for an edit inside the working quote: it only runs while that same quote is still open. After a close, a switch
+ * to another quote or a new slice it would change the wrong quote, so it says so and changes nothing.
+ */
+export function inThisDraft(run: () => void): () => void {
+  const gen = store.draft.gen;
+  return () => { if (store.draft.gen === gen) run(); else showToast({ title: t("draft.undoStale") }); };
+}

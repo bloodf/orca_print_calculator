@@ -77,7 +77,7 @@ const saveDefaults = (): void => {
     </div>
     <div class="editor">
       <DiscountTierEditor
-        :model-value="store.draft.discountTiers" :default-value="ownTiers()"
+        :key="store.draft.gen" :model-value="store.draft.discountTiers" :default-value="ownTiers()"
         @update:model-value="(v) => patchDraft({ discountTiers: v })" @reset="patchDraft({ discountTiers: ownTiers().map((x) => ({ ...x })) })"
       />
       <Button v-if="edited" text type="button" class="save" @click="saveDefaults">{{ t("section.saveDefaults") }}</Button>
