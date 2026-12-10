@@ -44,19 +44,22 @@ export function saveSectionDefaults(keys: readonly OverridableKey[]): void {
   patchDefaults(moved);
   patchDraft({ overrides: rest });
   // Undo puts back only what this action moved, and only where nothing changed it since: later edits to other values win.
-  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-  const undoDefaults = () => patchSettings((s) => ({
-    defaults: { ...s.defaults, ...Object.fromEntries(Object.entries(moved).filter(([k, v]) => same(s.defaults[k as OverridableKey], v)).map(([k]) => [k, before[k as OverridableKey]])) },
-  }));
+  const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+  const undoDefaults = (): number => {
+    const back = Object.entries(moved).filter(([k, v]) => same(store.settings.defaults[k as OverridableKey], v)).map(([k]) => [k, before[k as OverridableKey]]);
+    if (back.length) patchSettings((s) => ({ defaults: { ...s.defaults, ...Object.fromEntries(back) } }));
+    return back.length;
+  };
   const gen = store.draft.gen;
-  const undoOverrides = () => {
-    if (store.draft.gen !== gen) return; // another quote is open now: today's defaults go back, its values stay as they are
+  const undoOverrides = (): number => {
+    if (!cleared || store.draft.gen !== gen) return 0; // another quote is open now: today's defaults go back, its values stay as they are
     const back = Object.entries(moved).filter(([k]) => !(k in store.draft.overrides));
     if (back.length) patchDraft({ overrides: { ...store.draft.overrides, ...Object.fromEntries(back) } });
+    return back.length;
   };
   showToast({
     title: t("section.savedDefaults"),
-    action: { label: t("common.undo"), run: () => { undoDefaults(); if (cleared) undoOverrides(); } },
+    action: { label: t("common.undo"), run: () => { if (undoDefaults() + undoOverrides() === 0) showToast({ title: t("draft.undoStale") }); } },
   });
 }
 

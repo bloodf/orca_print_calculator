@@ -57,7 +57,28 @@ describe("Undo of Save as defaults", () => {
     undo();
     expect(store.settings.defaults.laborMinutes).toBe(d0.laborMinutes + 9);
     expect(store.draft.overrides).toEqual({});
+    expect(lastToast().title).toBe(t("draft.undoStale"));
   });
+});
+
+test("Undo of a tier removal in the batch table cannot reach a quote opened since", async () => {
+  // The editor is keyed by the open quote: after a switch it is a new instance, and Vue drops emits from the unmounted one.
+  const { default: BatchTable } = await import("../src/components/price/BatchTable.vue");
+  seed({ settings: openAll() });
+  const tiers = [{ minQty: 10, discountBp: 500 }, { minQty: 50, discountBp: 1000 }];
+  store.draft = { ...store.draft, discountTiers: tiers };
+  const r = mount(BatchTable);
+  await nextTick();
+  const del = r.querySelector<HTMLElement>(".editor .rm");
+  expect(del).not.toBeNull();
+  await click(del);
+  expect(store.draft.discountTiers).toHaveLength(1);
+  const undo = lastToast().action!.run;
+  const other = [{ minQty: 20, discountBp: 300 }];
+  store.draft = { ...newDraft(store.settings), discountTiers: other };
+  await nextTick();
+  undo();
+  expect(store.draft.discountTiers).toEqual(other);
 });
 
 describe("Undo of an extra removal", () => {
