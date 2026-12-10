@@ -83,7 +83,9 @@ function mapRows<T>(v: unknown, f: (x: unknown) => T | null): { kept: Record<str
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 const union = (a: unknown[], b: unknown[]): unknown[] => [...a, ...b.filter((x) => !a.some((y) => same(x, y)))];
 
-const BIG = 1_000_000_000;
+/** Largest amount (minor units) a saved cost default keeps; money fields refuse more, so nothing typed is lost on save. */
+export const MAX_MONEY_MINOR = 1_000_000_000;
+const BIG = MAX_MONEY_MINOR;
 const int = (min: number, max: number) => (v: unknown): boolean => typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
 const bool = (v: unknown): boolean => typeof v === "boolean";
 const SHAPES: { [K in keyof Defaults]: (v: unknown) => boolean } = {

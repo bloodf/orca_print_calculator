@@ -945,9 +945,10 @@ def _picks_follow_server(base, mine, disk, out):
     now_mine, now_disk = _server(mine), _server(disk)
     if now_mine == now_disk:  # no switch, or both windows moved to the same server: rows merge as usual
         return
-    if now_mine is not None and now_mine != was:
+    # a forgotten server (Reset all settings: no url, no picksUrl) is a switch too, so its cleared picks win
+    if now_mine != was:
         side = mine
-    elif now_disk is not None and now_disk != was:
+    elif now_disk != was:
         side = disk
     else:
         return
