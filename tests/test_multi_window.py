@@ -249,6 +249,14 @@ class Merges(unittest.TestCase):
         reset, picked = doc("", {}), doc(a, {"P#1": {"spoolId": 1}, "P#2": {"spoolId": 20}})
         for out in (m(base, reset, picked), m(base, picked, reset)):
             self.assertEqual((out["spoolman"], out["slotSpools"]), ({"url": ""}, {}))
+        # review r5: no server yet, then two windows each connect a different one: picks stay with their server
+        none = doc("", {})
+        a_picks = doc(a, {"P#1": {"filamentId": 1, "spoolId": 3}})
+        for mine, disk, want in ((doc(b, {}), a_picks, (b, {})), (doc(b, {"P#2": {"spoolId": 7}}), a_picks, (b, {"P#2": {"spoolId": 7}})), (a_picks, doc(b, {}), (a, a_picks["slotSpools"]))):
+            out = m(none, mine, disk)
+            self.assertEqual((out["spoolman"]["url"], out["slotSpools"]), want)
+        # no server yet and only one window picked one: its picks merge as usual
+        self.assertEqual(m(none, doc("", {"P#2": 2}), a_picks)["slotSpools"], {"P#1": {"filamentId": 1, "spoolId": 3}, "P#2": 2})
         # never-written file: this window's document as it is, unchanged
         mine = doc(b, {})
         self.assertIs(m(base, mine, None), mine)

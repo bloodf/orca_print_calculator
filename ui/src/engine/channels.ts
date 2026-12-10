@@ -2,6 +2,7 @@
 // No marketplace presets or integrations: the user enters the fee percent, fixed fee, tax and
 // optional price tiers they actually pay. Only "Direct" (zero fees) ships.
 import type { ChannelInput } from "./costs";
+import { newKey } from "../ids";
 
 export type TierDef = { minMinor: number; pctBp: number; fixedMinor: number; shippingMinor: number };
 export type ChannelDef = { id: string; name: string; taxBp: number; surchargeMinor: number; tiers: TierDef[] };
@@ -54,11 +55,11 @@ export function toChannelInput(def: ChannelDef): { ok: true; input: ChannelInput
 
 const flat = (): TierDef[] => [{ minMinor: 0, pctBp: 0, fixedMinor: 0, shippingMinor: 0 }];
 
-/** Fresh zero-fee channel with the first free id `custom-<n>` among `existingIds`. */
+/** Fresh zero-fee channel. Its id is unique across windows and never a deleted channel's (settings merge channels by id). */
 export function newCustomChannel(name: string, existingIds: readonly string[] = []): ChannelDef {
-  let n = 1;
-  while (existingIds.includes(`custom-${n}`)) n++;
-  return { id: `custom-${n}`, name, taxBp: 0, surchargeMinor: 0, tiers: flat() };
+  let id = newKey("custom-");
+  while (existingIds.includes(id)) id = newKey("custom-");
+  return { id, name, taxBp: 0, surchargeMinor: 0, tiers: flat() };
 }
 
 const deepFreeze = <T>(o: T): T => {
@@ -71,5 +72,5 @@ export const DEFAULT_CHANNELS: readonly ChannelDef[] = deepFreeze([{ id: "direct
 /** Mutable starting list: Direct plus one blank custom channel for the user's own fees. */
 export function defaultChannels(): ChannelDef[] {
   const list = DEFAULT_CHANNELS.map((c) => ({ ...c, tiers: c.tiers.map((t) => ({ ...t })) })); // no structuredClone: safari14 target
-  return [...list, newCustomChannel("Custom", list.map((c) => c.id))];
+  return [...list, { ...newCustomChannel("Custom"), id: "custom-1" }]; // fixed: every window starts from the same list
 }

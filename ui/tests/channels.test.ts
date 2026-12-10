@@ -82,7 +82,8 @@ describe("newCustomChannel", () => {
   test("fresh, zero-fee, valid", () => {
     const a = newCustomChannel("Mine");
     const b = newCustomChannel("Mine");
-    expect(a).toEqual(b);
+    expect({ ...a, id: "" }).toEqual({ ...b, id: "" });
+    expect(a.id).not.toBe(b.id);
     expect(a.tiers).not.toBe(b.tiers);
     expect(a.name).toBe("Mine");
     expect(validateChannelDef(a)).toEqual([]);
@@ -91,8 +92,8 @@ describe("newCustomChannel", () => {
 
 describe("ids and names", () => {
   test("M5: custom channels get unique ids; duplicate ids are reported", () => {
-    expect(newCustomChannel("A").id).toBe("custom-1");
-    expect(newCustomChannel("B", ["direct", "custom-1", "custom-2"]).id).toBe("custom-3");
+    expect(newCustomChannel("A").id).toMatch(/^custom-/);
+    expect(["direct", "custom-1", "custom-2"]).not.toContain(newCustomChannel("B", ["direct", "custom-1", "custom-2"]).id);
     const a = newCustomChannel("A"), b = { ...newCustomChannel("B"), id: a.id };
     expect(validateChannelList([a, b])).toEqual([{ code: "duplicate_id", index: 1 }]);
     expect(validateChannelList([a, newCustomChannel("B", [a.id])])).toEqual([]);
