@@ -5,8 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-10
+
+### Please test
+- Switch the Spoolman address to a different server: the spools picked per filament slot are cleared. Writing the same server another way (a trailing slash, upper case) keeps them.
+- Open a saved quote made in another currency: it keeps its own amounts and currency, with no "Use current slice" or catalog extras priced in today's currency.
+
 ### Changed
 - Changing the Spoolman address to a different server clears the spools picked per filament slot, since spool numbers from one Spoolman mean nothing on another. The same server written another way (a trailing slash, upper case) keeps them.
+- Shared Orca UI foundation 5.26.0.
 
 ### Fixed
 - An open saved quote in another currency no longer offers "Use current slice" in the gaps list, and its "+ Extra" menu lists no catalog items (they are priced in today's currency).
