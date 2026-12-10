@@ -1,15 +1,19 @@
 // Review loop round 4 (2026-12): one test per confirmed finding in the page.
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { nextTick } from "vue";
 
 let reply: (cmd: string) => unknown = () => ({});
 vi.mock("../src/bridge", async (orig) => ({ ...(await orig<typeof import("../src/bridge")>()), call: vi.fn(async (cmd: string) => reply(cmd)) }));
+import PlateNotices from "../src/components/plates/PlateNotices.vue";
 import { refresh } from "../src/components/plates/refresh";
 import { closeQuote, openQuote, saveQuote } from "../src/state/quotes";
 import * as S from "../src/state/store";
+import { mount, unmount } from "./costsHarness";
 import { en, load } from "./priceKit";
 
 beforeEach(() => { en(); reply = () => ({}); });
-afterEach(() => { closeQuote(); });
+afterEach(() => { unmount(); closeQuote(); });
+const show = async (c: unknown): Promise<HTMLElement> => { const el = mount(c); for (let i = 0; i < 5; i++) { await nextTick(); await Promise.resolve(); } return el; };
 
 describe("plates read on request never rewrite an open saved quote", () => {
   const open = async () => {
@@ -27,6 +31,12 @@ describe("plates read on request never rewrite an open saved quote", () => {
     S.applyImported(other);
     expect(S.store.draft.plates).toEqual(before);
     expect(S.store.pendingPlates).toEqual(other);
+  });
+  test("the open quote's banner names the imported file that waits", async () => {
+    const { other } = await open();
+    S.applyImported([{ ...other[0]!, fileName: "cube.gcode.3mf" }]);
+    const el = await show(PlateNotices);
+    expect(el.querySelector("[data-quote-banner]")?.textContent).toContain("Plates from cube.gcode.3mf are ready.");
   });
   test("Refresh while a saved quote is open keeps its plate controls", async () => {
     const { before, other } = await open();

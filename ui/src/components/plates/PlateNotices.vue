@@ -38,6 +38,11 @@ const readError = computed(() => {
   const e = store.readError;
   return e ? lead(t(e.code === "denied" ? "plates.readDenied" : "plates.readFailed", { n: e.plate + 1 })) : ["", ""];
 });
+// an import that landed while this quote was open waits like a new slice, but names its file
+const pendingText = computed(() => {
+  const file = store.pendingPlates?.find((p) => p.source === "file")?.fileName;
+  return file ? t("plates.newImport", { file }) : t("plates.newSlice");
+});
 const origin = computed(() => lead(store.pendingPlates ? t("plates.newSlice") : t("plates.fromFile", { file: fileName.value })));
 // A price that leaves something out. In one column the price is below the fold, so the page says it here; beside the plates
 // the price panel says it itself and CalculatorView hides this banner.
@@ -69,7 +74,7 @@ const keys = computed(() => ({
   <OuiBanner :show="lockless.length > 0" tone="error" :title="noLock[0]" data-no-lock dismissible :dismiss-key="keys.noLock" :close-label="close">{{ noLock[1] }}</OuiBanner>
   <OuiBanner :show="notLoaded.length > 0" tone="info" :title="waiting[0]" data-not-loaded dismissible :dismiss-key="keys.notLoaded" :close-label="close">{{ waiting[1] }}</OuiBanner>
   <OuiBanner :show="frozen" tone="info" :title="open[0]" data-quote-banner dismissible :dismiss-key="keys.quote" :close-label="close">
-    {{ open[1] }} <span v-if="otherCurrency">{{ t("quote.currencyNote", { old: otherCurrency, now: liveCurrency }) }} </span><span v-if="store.pendingPlates">{{ t("plates.newSlice") }}</span>
+    {{ open[1] }} <span v-if="otherCurrency">{{ t("quote.currencyNote", { old: otherCurrency, now: liveCurrency }) }} </span><span v-if="store.pendingPlates">{{ pendingText }}</span>
     <template #actions>
       <Button v-if="!otherCurrency" severity="secondary" size="small" type="button" @click="useCurrentSlice">{{ t("quote.useCurrent") }}</Button>
       <Button severity="secondary" size="small" type="button" @click="closeQuote">{{ t("quote.close") }}</Button>

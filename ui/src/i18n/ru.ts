@@ -78,6 +78,7 @@ export const ru: Record<MessageKey | PluralExtraKey, string> = {
   "plates.importCancel": "Отмена",
   "plates.fromFile": "Столы из {file}. Нарежьте в OrcaSlicer, чтобы заменить их.",
   "plates.newSlice": "Новая нарезка из OrcaSlicer.",
+  "plates.newImport": "Столы из {file} готовы.",
   "plates.useNewSlice": "Использовать",
   "plates.staleAlert": "Столы могли устареть. Нарежьте снова в OrcaSlicer, чтобы обновить их.",
   "plates.staleBlind": "Отражение, центрирование и несохранённые изменения настроек не отмечают столы. После них нарежьте снова.",

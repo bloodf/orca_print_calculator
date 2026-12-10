@@ -68,6 +68,7 @@ export const es: Record<MessageKey, string> = {
   "plates.importCancel": "Cancelar",
   "plates.fromFile": "Camas de {file}. Lamine en OrcaSlicer para sustituirlas.",
   "plates.newSlice": "Nuevo laminado de OrcaSlicer.",
+  "plates.newImport": "Camas de {file} listas para usar.",
   "plates.useNewSlice": "Usarlo",
   "plates.staleAlert": "Las camas pueden estar desactualizadas. Lamine de nuevo en OrcaSlicer para actualizarlas.",
   "plates.staleBlind": "Reflejar, centrar y cambiar ajustes sin guardar no marcan las camas. Lamine de nuevo después.",
