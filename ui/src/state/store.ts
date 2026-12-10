@@ -95,7 +95,7 @@ export function flushSettings(quiet = false): Promise<void> {
   clearTimeout(saveTimer);
   saveTimer = undefined;
   const next = settingsChain.then(() => saveSettingsNow(quiet));
-  settingsChain = next;
+  settingsChain = next.catch(() => undefined); // a step that threw never stops later saves
   return next;
 }
 async function saveSettingsNow(quiet: boolean, retried = false): Promise<void> {
