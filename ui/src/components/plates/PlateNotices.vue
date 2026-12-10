@@ -43,7 +43,7 @@ const pendingText = computed(() => {
   const file = store.pendingPlates?.find((p) => p.source === "file")?.fileName;
   return file ? t("plates.newImport", { file }) : t("plates.newSlice");
 });
-const origin = computed(() => lead(store.pendingPlates ? t("plates.newSlice") : t("plates.fromFile", { file: fileName.value })));
+const origin = computed(() => lead(store.pendingPlates ? pendingText.value : t("plates.fromFile", { file: fileName.value })));
 // A price that leaves something out. In one column the price is below the fold, so the page says it here; beside the plates
 // the price panel says it itself and CalculatorView hides this banner.
 const incomplete = computed(() => hero.value.kind === "price" && missingCount.value > 0);
@@ -96,7 +96,7 @@ const keys = computed(() => ({
     {{ origin[1] }}
     <template v-if="store.pendingPlates" #actions><Button severity="secondary" size="small" type="button" @click="useNewSlice">{{ t("plates.useNewSlice") }}</Button></template>
   </OuiBanner>
-  <OuiBanner :show="plateOrigin !== 'import' && !!store.pendingPlates && !frozen" tone="info" :title="t('plates.newSlice')" data-origin dismissible :dismiss-key="keys.pending" :close-label="close">
+  <OuiBanner :show="plateOrigin !== 'import' && !!store.pendingPlates && !frozen" tone="info" :title="pendingText" data-origin dismissible :dismiss-key="keys.pending" :close-label="close">
     <template #actions><Button severity="secondary" size="small" type="button" @click="useNewSlice">{{ t("plates.useNewSlice") }}</Button></template>
   </OuiBanner>
   <OuiBanner :show="incomplete" id="quote-incomplete" tone="warn" :title="t('price.incompleteTitle', { n: missingCount })" data-incomplete-banner dismissible :dismiss-key="keys.incomplete" :close-label="close">

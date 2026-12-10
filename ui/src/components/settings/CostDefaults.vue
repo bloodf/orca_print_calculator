@@ -9,7 +9,7 @@ import NumberField from "../base/NumberField.vue";
 import PercentField from "../base/PercentField.vue";
 import CheckField from "../costs/CheckField.vue";
 import SelectField from "../costs/SelectField.vue";
-import { energyText, energyUnits, smallStep } from "../costs/shared";
+import { energyText, energyUnits, maxEnergyUnits, smallStep } from "../costs/shared";
 import { UNIT } from "./units";
 
 const d = computed(() => store.settings.defaults);
@@ -27,7 +27,7 @@ const modes = (): { value: string; label: string }[] => [
   <div>
   <div class="form-grid">
     <MoneyField
-      :model-value="energyUnits(d.energyPerKwh, digits)" :label="t('field.energy')" :digits="digits + 2" :currency="currency" :step="major" :unit="UNIT.kwh" :max="100 * 10 ** (digits + 2)" nullable
+      :model-value="energyUnits(d.energyPerKwh, digits)" :label="t('field.energy')" :digits="digits + 2" :currency="currency" :step="major" :unit="UNIT.kwh" :max="maxEnergyUnits(digits)" nullable
       :helper="t('field.energyHelp')" @update:model-value="(v) => patchDefaults({ energyPerKwh: energyText(v, digits) })"
     />
     <MoneyField :model-value="d.maintenancePerHourMinor" :label="t('field.maintenance')" :digits="digits" :currency="currency" :step="step" :unit="UNIT.hour" @update:model-value="set('maintenancePerHourMinor')($event)" />

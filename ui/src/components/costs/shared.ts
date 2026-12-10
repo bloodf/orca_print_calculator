@@ -68,6 +68,9 @@ export function gotoSettings(anchor: string): void {
 }
 
 // ---- energy price: canonical text "0.95" <-> engine units at (digits + 2) ----
+/** Highest energy price, in major units per kWh: room for tariffs in currencies like COP, IDR or VND (thousands per kWh). */
+export const MAX_ENERGY_MAJOR = 1_000_000;
+export const maxEnergyUnits = (digits: number): number => MAX_ENERGY_MAJOR * 10 ** (digits + 2);
 export const energyUnits = (text: string | null, digits: number): number | null => (text === null ? null : kwhE4(text, digits));
 export function energyText(units: number | null, digits: number): string | null {
   if (units === null) return null;

@@ -17,7 +17,7 @@ import CheckField from "./CheckField.vue";
 import FrozenNote from "./FrozenNote.vue";
 import { unknownLines } from "../price/unknownLines";
 import SelectField from "./SelectField.vue";
-import { foreignCurrency, energyText, energyUnits, hasOverride, hasProblem, patchPrinter, perPiece, sectionAmount, saveSectionDefaults, smallStep, useDefault, useOpen } from "./shared";
+import { foreignCurrency, energyText, energyUnits, maxEnergyUnits, hasOverride, hasProblem, patchPrinter, perPiece, sectionAmount, saveSectionDefaults, smallStep, useDefault, useOpen } from "./shared";
 
 const KEYS: OverridableKey[] = ["energyPerKwh", "maintenancePerHourMinor", "fixedPerPrintHourMinor", "failureBp", "failureMode", "failureIncludesMachine", "depreciationEnabled"];
 const energy = useDefault("energyPerKwh");
@@ -86,7 +86,7 @@ const amount = computed(() => sectionAmount("energy", "depreciation", "maintenan
         />
       </template>
       <MoneyField
-        id="field-energyPerKwh" :model-value="energyUnits(energy.value.value, digits)" :label="t('field.energy')" :digits="e.digits" :currency="currency" :step="step" :max="100 * step * 100" unit="/kWh" nullable
+        id="field-energyPerKwh" :model-value="energyUnits(energy.value.value, digits)" :label="t('field.energy')" :digits="e.digits" :currency="currency" :step="step" :max="maxEnergyUnits(digits)" unit="/kWh" nullable
         :default-value="energyUnits(energy.base.value, digits)" :helper="energy.value.value === null ? undefined : t('field.energyHelp')"
         @update:model-value="(v) => energy.set(energyText(v, digits))" @reset="energy.reset"
       />

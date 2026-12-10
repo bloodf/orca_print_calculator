@@ -13,7 +13,7 @@ import { OuiIcon, OuiPanel } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
 import MoneyField from "./base/MoneyField.vue";
 import MarkupField from "./base/MarkupField.vue";
-import { energyText, energyUnits } from "./costs/shared";
+import { energyText, energyUnits, maxEnergyUnits } from "./costs/shared";
 import { EXAMPLE_URL, useSpoolmanUrl } from "./settings/useSpoolmanUrl";
 import { UNIT } from "./settings/units";
 
@@ -87,7 +87,7 @@ const title = (row: Row): string => t(row === "filament" ? "setup.filament" : ro
               </template>
             </template>
             <MoneyField
-              v-else-if="row === 'energy'" :model-value="energyUnits(d.energyPerKwh, digits)" :label="t('field.energy')" :digits="digits + 2" :currency="currency" :step="10 ** digits" :unit="UNIT.kwh" :max="100 * 10 ** (digits + 2)" nullable
+              v-else-if="row === 'energy'" :model-value="energyUnits(d.energyPerKwh, digits)" :label="t('field.energy')" :digits="digits + 2" :currency="currency" :step="10 ** digits" :unit="UNIT.kwh" :max="maxEnergyUnits(digits)" nullable
               :helper="t('field.energyHelp')" width="md" @update:model-value="(v) => patchDefaults({ energyPerKwh: energyText(v, digits) })"
             />
             <div v-else class="row fr-time">

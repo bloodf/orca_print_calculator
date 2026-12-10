@@ -940,10 +940,12 @@ def _picks_follow_server(base, mine, disk, out):
     if not isinstance(base, dict) or not base or not isinstance(disk, dict):
         return
     was = _server(base)
-    if was is None:  # no server yet: nothing to switch away from (the page keeps picks then too)
-        return
     now_mine, now_disk = _server(mine), _server(disk)
     if now_mine == now_disk:  # no switch, or both windows moved to the same server: rows merge as usual
+        return
+    # no server yet and only one window picked one: nothing to switch away from (the page keeps picks then too). Two
+    # windows that each picked a different server from none are a switch: this save's picks stay with its server.
+    if was is None and (now_mine is None or now_disk is None):
         return
     # a forgotten server (Reset all settings: no url, no picksUrl) is a switch too, so its cleared picks win
     if now_mine != was:

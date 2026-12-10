@@ -87,10 +87,18 @@ const SAVE_DELAY = 600;
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let savedTimer: ReturnType<typeof setTimeout> | undefined;
 
+// Saves are serialized (like save_quotes): each reads the settings and the base when its turn comes, so an overlapping
+// save never sends a base older than what the previous one already merged on disk.
+let settingsChain: Promise<void> = Promise.resolve();
 /** Never write before the host's state was read: until then `store.settings` holds built-in defaults, not the user's file. */
-export async function flushSettings(quiet = false, retried = false): Promise<void> {
+export function flushSettings(quiet = false): Promise<void> {
   clearTimeout(saveTimer);
   saveTimer = undefined;
+  const next = settingsChain.then(() => saveSettingsNow(quiet));
+  settingsChain = next.catch(() => undefined); // a step that threw never stops later saves
+  return next;
+}
+async function saveSettingsNow(quiet: boolean, retried = false): Promise<void> {
   if (store.status !== "ready") return;
   // an unreadable file is never written over; one the host could not read yet (no storage folder) is read first
   if (store.unloaded.includes("settings")) await recoverState();
@@ -113,7 +121,7 @@ export async function flushSettings(quiet = false, retried = false): Promise<voi
       savedTimer = setTimeout(() => { if (store.saveStatus === "saved") store.saveStatus = "idle"; }, 1500);
     }
   } catch (e) {
-    if (!retried && RECOVER_CODES.includes(errorCode(e))) { await recoverState(true); return flushSettings(quiet, true); }
+    if (!retried && RECOVER_CODES.includes(errorCode(e))) { await recoverState(true); return saveSettingsNow(quiet, true); }
     store.saveStatus = "error";
     showToast({ title: failText(t("host.cmdFailed", { action: t("settings.title") }), errorCode(e)), tone: "error", action: { label: t("host.tryAgain"), run: () => void flushSettings() } });
     console.error("save_settings", errorCode(e));
