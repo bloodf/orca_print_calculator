@@ -175,8 +175,13 @@ export function setPlates(plates: HostPlate[], deleted?: number): void {
   const shifted = deleted === undefined ? store.draft : { ...store.draft, plates: shiftPlateControls(store.draft.plates, deleted) };
   store.draft = { ...store.draft, plates: keepPlateControls(shifted, plates) };
 }
+/** Plates read on request (import, Refresh): an open saved quote keeps its own; they wait behind "Use it" like a live slice. */
+export function offerPlates(plates: HostPlate[]): void {
+  if (store.draft.frozenPlates) store.pendingPlates = plates.length ? plates : null;
+  else setPlates(plates);
+}
 /** Plates from an imported file replace the list. */
-export const applyImported = (plates: HostPlate[]): void => setPlates(plates);
+export const applyImported = (plates: HostPlate[]): void => offerPlates(plates);
 export function useNewSlice(): void {
   if (store.pendingPlates) setPlates(store.pendingPlates);
 }

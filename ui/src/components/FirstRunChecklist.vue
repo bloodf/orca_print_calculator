@@ -87,7 +87,7 @@ const title = (row: Row): string => t(row === "filament" ? "setup.filament" : ro
               </template>
             </template>
             <MoneyField
-              v-else-if="row === 'energy'" :model-value="energyUnits(d.energyPerKwh, digits)" :label="t('field.energy')" :digits="digits + 2" :currency="currency" :step="10 ** digits" :unit="UNIT.kwh" nullable
+              v-else-if="row === 'energy'" :model-value="energyUnits(d.energyPerKwh, digits)" :label="t('field.energy')" :digits="digits + 2" :currency="currency" :step="10 ** digits" :unit="UNIT.kwh" :max="100 * 10 ** (digits + 2)" nullable
               :helper="t('field.energyHelp')" width="md" @update:model-value="(v) => patchDefaults({ energyPerKwh: energyText(v, digits) })"
             />
             <div v-else class="row fr-time">

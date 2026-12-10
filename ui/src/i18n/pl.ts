@@ -76,6 +76,7 @@ export const pl: Record<MessageKey | PluralExtraKey, string> = {
   "plates.importCancel": "Anuluj",
   "plates.fromFile": "Płyty z pliku {file}. Potnij w OrcaSlicer, aby je zastąpić.",
   "plates.newSlice": "Nowe cięcie z OrcaSlicer.",
+  "plates.newImport": "Płyty z pliku {file} są gotowe.",
   "plates.useNewSlice": "Użyj",
   "plates.staleAlert": "Płyty mogą być nieaktualne. Potnij ponownie w OrcaSlicer, aby je odświeżyć.",
   "plates.staleBlind": "Odbicie lustrzane, wyśrodkowanie i niezapisane zmiany ustawień nie oznaczają płyt. Po nich potnij ponownie.",

@@ -244,6 +244,11 @@ class Merges(unittest.TestCase):
         self.assertEqual((out["spoolman"], out["slotSpools"]), ({"url": b}, {}))
         # both windows moved to the same new server: its picks merge row by row
         self.assertEqual(m(base, doc(b, {}), doc(b, {"P#5": 5}))["slotSpools"], {"P#5": 5})
+        # review r4: "Reset all settings" forgets the server (no url, no picksUrl); in either save order no pick of A's
+        # survives next to an empty address that could later price them against another server
+        reset, picked = doc("", {}), doc(a, {"P#1": {"spoolId": 1}, "P#2": {"spoolId": 20}})
+        for out in (m(base, reset, picked), m(base, picked, reset)):
+            self.assertEqual((out["spoolman"], out["slotSpools"]), ({"url": ""}, {}))
         # never-written file: this window's document as it is, unchanged
         mine = doc(b, {})
         self.assertIs(m(base, mine, None), mine)

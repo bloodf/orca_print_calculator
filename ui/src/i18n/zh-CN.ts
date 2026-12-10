@@ -68,6 +68,7 @@ export const zhCN: Record<MessageKey, string> = {
   "plates.importCancel": "取消",
   "plates.fromFile": "盘来自 {file}。在 OrcaSlicer 中切片即可替换。",
   "plates.newSlice": "OrcaSlicer 有新的切片。",
+  "plates.newImport": "来自 {file} 的盘已就绪。",
   "plates.useNewSlice": "使用",
   "plates.staleAlert": "盘的数据可能已过期。请在 OrcaSlicer 中重新切片以刷新。",
   "plates.staleBlind": "镜像、居中和未保存的设置更改不会标记盘。完成这些操作后请重新切片。",

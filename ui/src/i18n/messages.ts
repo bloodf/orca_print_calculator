@@ -67,6 +67,7 @@ export const messages = {
   "plates.importCancel": ["Cancel", "Cancelar"],
   "plates.fromFile": ["Plates from {file}. Slice in OrcaSlicer to replace them.", "Placas de {file}. Fatie no OrcaSlicer para substituir."],
   "plates.newSlice": ["New slice from OrcaSlicer.", "Novo fatiamento no OrcaSlicer."],
+  "plates.newImport": ["Plates from {file} are ready.", "Placas de {file} prontas."],
   "plates.useNewSlice": ["Use it", "Usar"],
   "plates.staleAlert": ["Plates may be out of date. Slice again in OrcaSlicer to refresh them.", "As placas podem estar desatualizadas. Fatie de novo no OrcaSlicer para atualizá-las."],
   "plates.staleBlind": ["Mirroring, centering and unsaved setting changes don't mark plates. Slice again after them.", "Espelhar, centralizar e mudar ajustes sem salvar não marcam as placas. Fatie de novo depois disso."],

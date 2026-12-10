@@ -6,6 +6,7 @@ import NumberField from "../src/components/base/NumberField.vue";
 import PercentField from "../src/components/base/PercentField.vue";
 import Stepper from "../src/components/base/Stepper.vue";
 import { setLocale } from "../src/i18n";
+import { defaultDefaults, migrateDefaults } from "../src/state/defaults";
 
 let app: App | null = null;
 let root: HTMLElement;
@@ -39,6 +40,14 @@ describe("MoneyField", () => {
     input().dispatchEvent(new Event("blur"));
     await nextTick();
     expect(input().value).toBe("50.5");
+  });
+  test("review r4: an amount the saved defaults would reset is refused while typing, the largest kept one is accepted", async () => {
+    const { model, input } = mount(MoneyField, { ...money, currency: "USD" }, 1000);
+    await type(input(), "10000000.01");
+    expect(model.value).toBe(1000);
+    await type(input(), "10000000");
+    expect(model.value).toBe(1_000_000_000);
+    expect(migrateDefaults({ minOrderMinor: model.value }, defaultDefaults("USD")).reset).toEqual([]);
   });
   test("shows the locale text and a currency prefix", () => {
     setLocale("pt-BR");

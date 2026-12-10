@@ -68,6 +68,7 @@ export const de: Record<MessageKey, string> = {
   "plates.importCancel": "Abbrechen",
   "plates.fromFile": "Platten aus {file}. Slicen Sie in OrcaSlicer, um sie zu ersetzen.",
   "plates.newSlice": "Neuer Slice aus OrcaSlicer.",
+  "plates.newImport": "Platten aus {file} sind bereit.",
   "plates.useNewSlice": "Übernehmen",
   "plates.staleAlert": "Die Platten sind möglicherweise veraltet. Slicen Sie in OrcaSlicer erneut, um sie zu aktualisieren.",
   "plates.staleBlind": "Spiegeln, Zentrieren und nicht gespeicherte Einstellungsänderungen markieren keine Platten. Slicen Sie danach erneut.",
