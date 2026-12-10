@@ -368,6 +368,7 @@ class Rpc(HostCase):
         datadir = Path(self.tmp) / "OrcaSlicer"
         pkg = datadir / "orca_plugins" / "_subscribed" / "owner" / "uuid" / "__whl_extracted__" / "orca_print_calculator"
         (datadir / "spooler").mkdir(parents=True)
+        (datadir / "system").mkdir()   # OrcaSlicer makes it at startup, before any plugin loads
         (datadir / "spooler" / "spooler.log").write_text("loaded")
         run_spooler(datadir)
         with mock.patch.object(self.host_mod.Host, "storage", lambda host: ""), \

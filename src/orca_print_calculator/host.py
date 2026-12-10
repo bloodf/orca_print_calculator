@@ -195,6 +195,14 @@ def spoolman_data(raw):
     }
 
 
+def _orca_data_dir(path):
+    """OrcaSlicer's data folder above `path`: the parent of the nearest orca_plugins folder, only when it holds the
+    system/ preset folder OrcaSlicer makes at startup before any plugin loads. A source checkout that merely sits in a
+    folder named orca_plugins has none, so it is never taken for one. None when not found."""
+    plugins = next((p for p in Path(path).parents if p.name == "orca_plugins"), None)
+    return plugins.parent if plugins is not None and (plugins.parent / "system").is_dir() else None
+
+
 def _setup_log(folder):
     if log.handlers:
         return
@@ -325,7 +333,7 @@ class Host:
         own folder (orca_plugins/[_subscribed/<user>/<uuid>/__whl_extracted__/]...), known before storage is."""
         out = []
         for start in (self.storage() if ask_storage else "", os.path.dirname(os.path.abspath(__file__))):
-            datadir = next((p.parent for p in Path(start).parents if p.name == "orca_plugins"), None) if start else None
+            datadir = _orca_data_dir(start) if start else None
             if datadir and datadir / "spooler" not in out:
                 out.append(datadir / "spooler")
         return out

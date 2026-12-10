@@ -69,6 +69,9 @@ def install_orca(storage=None):
         storage = root / "OrcaSlicer" / "orca_plugins" / "plugin_data" / "orca_print_calculator"
         storage.mkdir(parents=True)
     orca.storage_dir = str(storage)
+    plugins = next((p for p in Path(storage).parents if p.name == "orca_plugins"), None)
+    if plugins is not None:   # OrcaSlicer makes <data>/system at startup, before any plugin loads
+        (plugins.parent / "system").mkdir(parents=True, exist_ok=True)
 
     def ui(fn):
         def wrapper(*a, **k):
@@ -164,11 +167,6 @@ def load_plugin(path):
     sys.path[:] = [p for p in sys.path if p != str(path)]
     sys.path.insert(0, str(path))
     importlib.invalidate_caches()
-    pkg = importlib.import_module("orca_print_calculator")
-    # The host also looks for Spooler above the package's own orca_plugins folder. A checkout that sits under a folder
-    # named orca_plugins would then read a real Spooler install next to it: place the package in the fake Orca instead.
-    if any(p.name == "orca_plugins" for p in Path(pkg.host.__file__).resolve().parents):
-        storage = Path(sys.modules["orca"].storage_dir)
-        plugins = next((p for p in storage.parents if p.name == "orca_plugins"), storage)
-        pkg.host.__file__ = str(plugins / "orca_print_calculator" / "host.py")
-    return pkg
+    # The host also looks for Spooler above the package's own folder; a checkout has no OrcaSlicer system/ folder
+    # above it (tests/test_data_dir_guard.py), so only the fake Orca's storage path finds one.
+    return importlib.import_module("orca_print_calculator")
