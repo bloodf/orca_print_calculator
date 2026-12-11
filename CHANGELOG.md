@@ -5,6 +5,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.14.2] - 2026-12-11
+
+### Please test
+- Click Save as defaults, then Undo: only the values that moved go back, edits made after the save stay, and another open quote is not touched. With nothing left to restore, Undo says so.
+- Import a file or press Refresh while a saved quote is open: the quote's banner names the waiting file, and the quote's plate controls stay as they were until you choose Use it.
+- With the plugin open in two windows, Reset all settings in one: spools picked in the other window do not come back next to an empty Spoolman address.
+- Open a quote saved with an older version: the note above it describes how that quote was priced.
+
+### Changed
+- Energy price fields, in Settings and on first run, take tariffs up to 1,000,000 per kWh.
+- Money fields refuse amounts larger than saved cost defaults can keep.
+- Shared Orca UI foundation 5.26.1.
+
+### Fixed
+- Undo of Save as defaults puts back only the values it moved, keeps later edits, and leaves another open quote alone. When there is nothing left to restore it says so.
+- Undo of a reset or of a removed extra only acts on the quote it came from, and undoing an extra removal never adds the row twice. The batch discount editor's undo can no longer reach another quote.
+- Quotes saved with older pricing (piece and failed-print pricing) show the right note instead of the note for the oldest quotes.
+- An import or Refresh while a saved quote is open waits behind Use it instead of dropping the quote's plate controls. The quote's banner names the imported file instead of calling it a new slice from OrcaSlicer, also after the quote is closed.
+- Reset all settings counts as a Spoolman server change, so spools picked in another window no longer survive next to an empty address. Two windows that each connect a different server keep their picks with their own server.
+- Settings saves run one at a time, so an overlapping save no longer writes stale values, and a failed step no longer stops later saves.
+- New channels get ids that stay unique across windows.
+- Running the plugin from a source folder named orca_plugins no longer makes it look for Spooler beside that folder. Only the orca_plugins folder inside OrcaSlicer's data folder counts.
+
 ## [0.14.1] - 2026-12-10
 
 ### Please test
