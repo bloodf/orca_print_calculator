@@ -11,8 +11,8 @@ importers:
   .:
     dependencies:
       '@orca-plugins/ui-foundation':
-        specifier: github:bloodf/orca-ui-foundation#v5.26.0
-        version: https://codeload.github.com/bloodf/orca-ui-foundation/tar.gz/16b0a4125d7d5d69e374bd7258240a51da2c57f3(@primeuix/themes@3.1.1)(primevue@5.0.6(vue@3.5.47(typescript@7.0.2)))(vue@3.5.47(typescript@7.0.2))
+        specifier: github:bloodf/orca-ui-foundation#v5.26.1
+        version: https://codeload.github.com/bloodf/orca-ui-foundation/tar.gz/b50862f971c390cbf49474606116ee77ce4a90f2(@primeuix/themes@3.1.1)(primevue@5.0.6(vue@3.5.47(typescript@7.0.2)))(vue@3.5.47(typescript@7.0.2))
       '@primeuix/themes':
         specifier: 3.1.1
         version: 3.1.1
@@ -96,9 +96,9 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@orca-plugins/ui-foundation@https://codeload.github.com/bloodf/orca-ui-foundation/tar.gz/16b0a4125d7d5d69e374bd7258240a51da2c57f3':
-    resolution: {gitHosted: true, integrity: sha512-opW31P/EZrMW+5hDwZEzgm8HQMaiMuYZRcEw2nduX/Rfd1iwpPaMJJhpLiwDiEqyyY8EC7n8ICibeQDfQC5Vhw==, tarball: https://codeload.github.com/bloodf/orca-ui-foundation/tar.gz/16b0a4125d7d5d69e374bd7258240a51da2c57f3}
-    version: 5.26.0
+  '@orca-plugins/ui-foundation@https://codeload.github.com/bloodf/orca-ui-foundation/tar.gz/b50862f971c390cbf49474606116ee77ce4a90f2':
+    resolution: {gitHosted: true, integrity: sha512-4J18pCBFy0AhrBS5l4tpmyYXJNimrmmpJIWRdb91852NdnwbkumYz5yeifZsUq2eS95xZmjGXfqYetKzeWrpZw==, tarball: https://codeload.github.com/bloodf/orca-ui-foundation/tar.gz/b50862f971c390cbf49474606116ee77ce4a90f2}
+    version: 5.26.1
     peerDependencies:
       '@primeuix/themes': ^3.1.1
       primevue: ^5.0.5
@@ -1085,7 +1085,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@orca-plugins/ui-foundation@https://codeload.github.com/bloodf/orca-ui-foundation/tar.gz/16b0a4125d7d5d69e374bd7258240a51da2c57f3(@primeuix/themes@3.1.1)(primevue@5.0.6(vue@3.5.47(typescript@7.0.2)))(vue@3.5.47(typescript@7.0.2))':
+  '@orca-plugins/ui-foundation@https://codeload.github.com/bloodf/orca-ui-foundation/tar.gz/b50862f971c390cbf49474606116ee77ce4a90f2(@primeuix/themes@3.1.1)(primevue@5.0.6(vue@3.5.47(typescript@7.0.2)))(vue@3.5.47(typescript@7.0.2))':
     dependencies:
       '@primeuix/themes': 3.1.1
       primevue: 5.0.6(vue@3.5.47(typescript@7.0.2))
