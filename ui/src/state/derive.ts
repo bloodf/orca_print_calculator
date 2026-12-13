@@ -74,9 +74,10 @@ export function pruneSlotSpools(
   slotSpools: Readonly<Record<string, SlotSpool>>,
   data: { filaments: readonly { id: number }[]; spools: readonly { id: number; archived: boolean }[] },
 ): Record<string, SlotSpool> {
-  if (!data.filaments.length && !data.spools.length) return { ...slotSpools }; // an empty answer (a fresh or restoring server) is no proof
+  const picks = Object.entries(slotSpools);
+  if (!picks.length || (!data.filaments.length && !data.spools.length)) return { ...slotSpools }; // an empty answer (a fresh or restoring server) is no proof
   const ok = (p: SlotSpool) => (p.spoolId === undefined ? data.filaments.some((f) => f.id === p.filamentId) : data.spools.some((s) => s.id === p.spoolId));
-  return Object.fromEntries(Object.entries(slotSpools).filter(([, p]) => ok(p)));
+  return Object.fromEntries(picks.filter(([, p]) => ok(p)));
 }
 
 function viewOf(plateIndex: number, slot: HostSlot, i: DeriveInput): SlotMatchView {

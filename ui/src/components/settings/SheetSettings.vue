@@ -40,7 +40,7 @@ async function onPick(e: Event): Promise<void> {
 }
 // The typed text is kept here while it isn't a colour yet: the field says so, and blur or Escape goes back to the saved one.
 const hexText = ref<string | null>(null);
-const hexBad = computed(() => hexText.value !== null && !HEX.test(hexText.value.trim()));
+const hexBad = computed(() => !HEX.test((hexText.value ?? sheet.value.accent).trim())); // a damaged saved value is flagged too
 function onHex(e: Event): void {
   const v = (e.target as HTMLInputElement).value;
   hexText.value = v;
