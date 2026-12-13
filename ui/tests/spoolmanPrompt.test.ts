@@ -28,6 +28,15 @@ describe("first Spoolman request to a new address", () => {
     await expect(spoolmanFetch(B)).rejects.toMatchObject({ code: "denied" });
     expect(fetches()).toEqual([B, B, B]);
   });
+  test("two requests denied together share the one retry, so both get the prompt's answer", async () => {
+    const C = "http://10.0.0.4:7912";
+    let n = 0;
+    vi.mocked(call).mockImplementation((async () => { n += 1; if (n <= 2) throw new BridgeError("denied"); return spoolman(); }) as never);
+    const [a, b] = await Promise.all([spoolmanFetch(C), spoolmanFetch(C)]);
+    expect(a).toEqual(spoolman());
+    expect(b).toEqual(spoolman());
+    expect(fetches()).toEqual([C, C, C]);
+  });
   test("other errors are not retried", async () => {
     vi.mocked(call).mockRejectedValue(new BridgeError("timeout"));
     await expect(spoolmanFetch("http://10.0.0.3:7912")).rejects.toMatchObject({ code: "timeout" });

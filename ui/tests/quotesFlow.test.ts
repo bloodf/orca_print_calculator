@@ -168,6 +168,12 @@ describe("export the quote list", () => {
     await exportQuoteList(store.quotes, new Date(2026, 10, 14, 16, 42));
     expect(calls.filter((c) => c.cmd === "export_file").map((c) => (c.args as { name: string }).name)).toEqual(["quotes-2026-11-14-0905.csv", "quotes-2026-11-14-1642.csv"]);
   });
+  test("an export made before the host knew its storage folder fills in the exports folder (CALC-014)", async () => {
+    await saveQuote(true);
+    store.exportsDir = null;
+    await exportQuote("csv", store.quotes[0]!);
+    expect(store.exportsDir).toBe("/out");
+  });
   test("the last export's path stays in the store after the toast is gone (CALC-014)", async () => {
     await saveQuote(true);
     store.lastExport = null;

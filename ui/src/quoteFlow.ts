@@ -95,6 +95,7 @@ async function sendFile(file: { name: string; text: string }): Promise<void> {
   try {
     const { path } = await call("export_file", file);
     store.lastExport = path; // stays under the export buttons after the toast is gone
+    if (!store.exportsDir) store.exportsDir = path.replace(/[\\/][^\\/]*$/, ""); // read before storage was ready: the folder is known now
     showToast({ title: t("export.saved", { path }), action: { label: t("export.copyPath"), run: () => void copyText(path).then((ok) => { if (ok) showToast({ title: t("export.copied") }); }) }, timeout: 12000 });
   } catch (e) {
     console.error("export_file", errorCode(e));
