@@ -5,7 +5,8 @@ import Button from "primevue/button";
 import InputText from "primevue/inputtext";
 import Select from "primevue/select";
 import { computed, ref } from "vue";
-import { call, errorCode } from "../../bridge";
+import { errorCode } from "../../bridge";
+import { spoolmanFetch } from "../../spoolmanFetch";
 import { t } from "../../i18n";
 import { sameServer } from "../../state/server";
 import { patchSettings, store } from "../../state/store";
@@ -33,7 +34,7 @@ async function runTest(): Promise<void> {
   if (!canTest.value) return;
   testing.value = true;
   try {
-    const d = await call("spoolman_fetch", { url: url.value.trim() });
+    const d = await spoolmanFetch(url.value.trim());
     showToast({ tone: "success", key: "spoolman-test", title: t("spoolman.connected", { spools: d.spools.length, filaments: d.filaments.length, currency: d.currency ?? "—" }) });
   } catch (e) {
     showToast({ tone: "error", key: "spoolman-test", title: spoolmanErrorMessage(errorCode(e)) });

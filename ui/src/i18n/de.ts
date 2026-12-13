@@ -452,7 +452,7 @@ export const de: Record<MessageKey, string> = {
   "spoolman.error.unreachable": "Spoolman ist unter dieser Adresse nicht erreichbar.",
   "spoolman.error.http": "Spoolman hat mit Fehler {status} geantwortet.",
   "spoolman.error.bad_json": "Die Adresse hat geantwortet, ist aber nicht Spoolman.",
-  "spoolman.error.denied": "Der Zugriff wurde in OrcaSlicer nicht erlaubt. Speichern Sie die Adresse erneut, um die Abfrage zu erhalten.",
+  "spoolman.error.denied": "OrcaSlicer hat den Zugriff auf diese Adresse nicht erlaubt. Versuchen Sie es erneut und wählen Sie Ja, wenn OrcaSlicer fragt.",
   "spoolman.error.redirected": "Spoolman hat auf eine andere Adresse umgeleitet. Geben Sie die endgültige Adresse ein.",
   "spoolman.error.too_large": "Die Antwort von Spoolman war zu groß zum Lesen. Prüfen Sie, ob die Adresse zu Spoolman gehört.",
   "spoolman.error.host": "OrcaSlicer konnte diese Anfrage nicht ausführen. Versuchen Sie es erneut.",

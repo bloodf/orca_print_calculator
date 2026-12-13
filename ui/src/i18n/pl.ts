@@ -484,7 +484,7 @@ export const pl: Record<MessageKey | PluralExtraKey, string> = {
   "spoolman.error.unreachable": "Brak połączenia z serwerem Spoolman pod tym adresem.",
   "spoolman.error.http": "Spoolman zwrócił błąd {status}.",
   "spoolman.error.bad_json": "Ten adres odpowiada, ale to nie jest Spoolman.",
-  "spoolman.error.denied": "OrcaSlicer nie zezwolił na dostęp. Zapisz adres ponownie, aby wyświetlić prośbę o zgodę.",
+  "spoolman.error.denied": "OrcaSlicer nie zezwolił na dostęp do tego adresu. Spróbuj ponownie i wybierz Tak, gdy OrcaSlicer zapyta.",
   "spoolman.error.redirected": "Spoolman przekierował na inny adres. Wpisz adres docelowy.",
   "spoolman.error.too_large": "Odpowiedź serwera Spoolman była zbyt duża do odczytania. Sprawdź, czy to adres serwera Spoolman.",
   "spoolman.error.host": "OrcaSlicer nie mógł wykonać tego żądania. Spróbuj ponownie.",

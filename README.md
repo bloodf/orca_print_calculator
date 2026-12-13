@@ -239,7 +239,7 @@ Slice a plate in OrcaSlicer, press **Refresh**, or import a sliced `.gcode.3mf`.
 <details>
 <summary>What do the Spoolman errors mean?</summary>
 
-"Can't reach Spoolman at that address" means the address or network is wrong. "That address answered, but it isn't Spoolman" means a different service answered. "Access was not allowed in OrcaSlicer. Save the address again to get the prompt." means you denied the permission prompt. "Spoolman redirected to another address" means you should enter the final address. While Spoolman is offline, filament uses preset prices.
+"Can't reach Spoolman at that address" means the address or network is wrong. "That address answered, but it isn't Spoolman" means a different service answered. "OrcaSlicer didn't allow access to this address. Try again and choose Yes when OrcaSlicer asks." means you answered No to OrcaSlicer's prompt (the first request to a new address asks again on its own, so the prompt appears without a second click). "Spoolman redirected to another address" means you should enter the final address. While Spoolman is offline, filament uses preset prices.
 </details>
 
 <details>

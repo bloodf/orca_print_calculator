@@ -11,6 +11,7 @@ import { deriveQuote, failedDerive, pruneSlotSpools, safeDigits } from "./derive
 import { changeDraft } from "./draftUndo";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
 import { parseQuotes } from "./validate";
+import { spoolmanFetch } from "../spoolmanFetch";
 import type { Draft, HostInfo, HostPlate, HostState, OverridableKey, Defaults, SavedQuote, Settings, SpoolerInfo, SpoolmanData, SpoolmanState, View } from "./types";
 
 export type Status = "loading" | "ready" | "error";
@@ -233,7 +234,7 @@ export async function fetchSpoolman(silent = false): Promise<boolean> {
   // A quiet re-read of the address already shown keeps showing its data until the answer (no "connecting" flash).
   if (!(silent && store.spoolman.state === "ok" && dataUrl === url)) store.spoolman = { ...store.spoolman, state: "connecting", error: url === failedUrl ? store.spoolman.error : null };
   try {
-    const data = await call("spoolman_fetch", { url });
+    const data = await spoolmanFetch(url);
     if (mine !== fetchSeq) return true;
     store.spoolman = { state: "ok", data, error: null };
     dataUrl = url;

@@ -451,7 +451,7 @@ export const messages = {
   "spoolman.error.unreachable": ["Can't reach Spoolman at that address.", "Não foi possível acessar o Spoolman nesse endereço."],
   "spoolman.error.http": ["Spoolman answered with error {status}.", "O Spoolman respondeu com erro {status}."],
   "spoolman.error.bad_json": ["That address answered, but it isn't Spoolman.", "O endereço respondeu, mas não é o Spoolman."],
-  "spoolman.error.denied": ["Access was not allowed in OrcaSlicer. Save the address again to get the prompt.", "O acesso não foi permitido no OrcaSlicer. Salve o endereço de novo para ver o pedido."],
+  "spoolman.error.denied": ["OrcaSlicer didn't allow access to this address. Try again and choose Yes when OrcaSlicer asks.", "O OrcaSlicer não permitiu o acesso a este endereço. Tente de novo e escolha Sim quando o OrcaSlicer perguntar."],
   "spoolman.error.redirected": ["Spoolman redirected to another address. Enter the final address.", "O Spoolman redirecionou para outro endereço. Digite o endereço final."],
   "spoolman.error.too_large": ["Spoolman's answer was too big to read. Check that the address is Spoolman.", "A resposta do Spoolman é grande demais para ler. Confira se o endereço é do Spoolman."],
   "spoolman.error.host": ["OrcaSlicer couldn't run that request. Try again.", "O OrcaSlicer não conseguiu executar o pedido. Tente de novo."],

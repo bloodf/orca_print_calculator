@@ -239,7 +239,7 @@ Fatie uma mesa no OrcaSlicer, use **Atualizar** ou importe um `.gcode.3mf` fatia
 <details>
 <summary>O que significam os erros do Spoolman?</summary>
 
-"Não foi possível acessar o Spoolman nesse endereço" indica endereço ou rede errados. "O endereço respondeu, mas não é o Spoolman" indica que outro serviço respondeu. "O acesso não foi permitido no OrcaSlicer. Salve o endereço de novo para ver o pedido." indica que você negou a permissão. "O Spoolman redirecionou para outro endereço" pede que você informe o endereço final. Com o Spoolman fora do ar, o filamento usa o preço dos perfis.
+"Não foi possível acessar o Spoolman nesse endereço" indica endereço ou rede errados. "O endereço respondeu, mas não é o Spoolman" indica que outro serviço respondeu. "O OrcaSlicer não permitiu o acesso a este endereço. Tente de novo e escolha Sim quando o OrcaSlicer perguntar." indica que você respondeu Não ao pedido do OrcaSlicer (o primeiro acesso a um endereço novo pergunta de novo sozinho, então o pedido aparece sem um segundo clique). "O Spoolman redirecionou para outro endereço" pede que você informe o endereço final. Com o Spoolman fora do ar, o filamento usa o preço dos perfis.
 </details>
 
 <details>

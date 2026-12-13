@@ -1645,7 +1645,7 @@ via `Intl.PluralRules` with `_one` / `_other` suffixed keys. `i18n.ts` exports `
 | spoolman.error.unreachable | Can't reach Spoolman at that address. | Não foi possível acessar o Spoolman nesse endereço. |
 | spoolman.error.http | Spoolman answered with error {status}. | O Spoolman respondeu com erro {status}. |
 | spoolman.error.bad_json | That address answered, but it isn't Spoolman. | O endereço respondeu, mas não é o Spoolman. |
-| spoolman.error.denied | Access was not allowed in OrcaSlicer. Save the address again to get the prompt. | O acesso não foi permitido no OrcaSlicer. Salve o endereço de novo para ver o pedido. |
+| spoolman.error.denied | OrcaSlicer didn't allow access to this address. Try again and choose Yes when OrcaSlicer asks. | O OrcaSlicer não permitiu o acesso a este endereço. Tente de novo e escolha Sim quando o OrcaSlicer perguntar. |
 | spoolman.error.unknown | Spoolman failed: {detail} | Falha no Spoolman: {detail} |
 | pricing.defaultTiers | Default discount tiers | Faixas de desconto padrão |
 | channel.compare | Compare {name} | Comparar {name} |

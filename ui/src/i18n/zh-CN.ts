@@ -452,7 +452,7 @@ export const zhCN: Record<MessageKey, string> = {
   "spoolman.error.unreachable": "无法通过该地址访问 Spoolman。",
   "spoolman.error.http": "Spoolman 返回了错误 {status}。",
   "spoolman.error.bad_json": "该地址有响应，但不是 Spoolman。",
-  "spoolman.error.denied": "OrcaSlicer 未允许访问。请重新保存地址以再次显示授权提示。",
+  "spoolman.error.denied": "OrcaSlicer 未允许访问此地址。请重试，并在 OrcaSlicer 询问时选择“是”。",
   "spoolman.error.redirected": "Spoolman 重定向到了另一个地址。请输入最终地址。",
   "spoolman.error.too_large": "Spoolman 的响应过大，无法读取。请确认该地址是 Spoolman。",
   "spoolman.error.host": "OrcaSlicer 无法执行该请求。请重试。",

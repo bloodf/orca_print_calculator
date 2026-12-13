@@ -485,7 +485,7 @@ export const ru: Record<MessageKey | PluralExtraKey, string> = {
   "spoolman.error.unreachable": "Spoolman по этому адресу недоступен.",
   "spoolman.error.http": "Spoolman ответил ошибкой {status}.",
   "spoolman.error.bad_json": "По этому адресу что-то отвечает, но это не Spoolman.",
-  "spoolman.error.denied": "Доступ не разрешён в OrcaSlicer. Сохраните адрес ещё раз, чтобы появился запрос.",
+  "spoolman.error.denied": "OrcaSlicer не разрешил доступ к этому адресу. Попробуйте ещё раз и выберите «Да», когда OrcaSlicer спросит.",
   "spoolman.error.redirected": "Spoolman перенаправил на другой адрес. Введите конечный адрес.",
   "spoolman.error.too_large": "Ответ Spoolman слишком велик для чтения. Проверьте, что это адрес Spoolman.",
   "spoolman.error.host": "OrcaSlicer не смог выполнить этот запрос. Попробуйте ещё раз.",
