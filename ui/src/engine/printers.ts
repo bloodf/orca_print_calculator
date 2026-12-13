@@ -5,23 +5,15 @@ export type PrinterPreset = {
   model: string;
   watts: number;
   estimated: boolean;
-  sourceUrl: string;
 };
 
-const SOURCES = {
-  bambu: "https://bambulab.com/pt-br/support/documentation",
-  creality: "https://www.creality.com/",
-  sovol: "https://www.sovol3d.com/collections/3d-printers",
-  snapmaker: "https://snapmaker.com/collections/3d-printers",
-  prusa: "https://help.prusa3d.com/article/faq-frequently-asked-questions_1932",
-} as const;
 
-const preset = (id: string, manufacturer: PrinterManufacturer, model: string, watts: number, sourceUrl: string, estimated = true): PrinterPreset => ({ id, manufacturer, model, watts, sourceUrl, estimated });
-const bambu = (id: string, model: string, watts: number) => preset(id, "Bambu Lab", model, watts, SOURCES.bambu);
-const creality = (id: string, model: string, watts: number) => preset(id, "Creality", model, watts, SOURCES.creality);
-const sovol = (id: string, model: string, watts: number) => preset(id, "Sovol", model, watts, SOURCES.sovol);
-const snapmaker = (id: string, model: string, watts: number) => preset(id, "Snapmaker", model, watts, SOURCES.snapmaker);
-const prusa = (id: string, model: string, watts: number, estimated = true) => preset(id, "Prusa", model, watts, SOURCES.prusa, estimated);
+const preset = (id: string, manufacturer: PrinterManufacturer, model: string, watts: number, estimated = true): PrinterPreset => ({ id, manufacturer, model, watts, estimated });
+const bambu = (id: string, model: string, watts: number) => preset(id, "Bambu Lab", model, watts);
+const creality = (id: string, model: string, watts: number) => preset(id, "Creality", model, watts);
+const sovol = (id: string, model: string, watts: number) => preset(id, "Sovol", model, watts);
+const snapmaker = (id: string, model: string, watts: number) => preset(id, "Snapmaker", model, watts);
+const prusa = (id: string, model: string, watts: number, estimated = true) => preset(id, "Prusa", model, watts, estimated);
 
 // Typical PLA printing draw, not PSU/nameplate maximum. All values remain editable in the calculator.
 export const PRINTER_PRESETS: PrinterPreset[] = [

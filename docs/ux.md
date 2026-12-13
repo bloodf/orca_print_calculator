@@ -10,9 +10,6 @@ Engine API consumed (read the files, not restated): `ui/src/engine/quote.ts` (`c
 `parseScaled`, `formatMoney`, `kwhE4`, `separators`), `printerMatch.ts` (`resolveWatts`, `matchPrinter`),
 `costs.ts` (`feeFor`, `deadZones`, `LineId`).
 
-**Do not import `ui/src/engine/cost.ts`.** It is the vendored float/BRL legacy file kept only for the vendored
-printers test; its labels are Portuguese literals.
-
 ---
 
 ## 0. Surface classification (visant-frontend step 0)
@@ -1905,7 +1902,7 @@ pt-BR, keyboard only for one full pass.
 **Copy and code hygiene**
 - [ ] Every visible string comes from `i18n.ts`; pt-BR has no English leftovers; sentence case; no exclamation marks.
 - [ ] No banned features from §7.10 in source (grep `:has(`, `@container`, `structuredClone`, `.at(`, `dvh`, `<dialog`, `inert`, `aspect-ratio`, `accent-color`).
-- [ ] No `data-stub`, no `TODO`, no imports of `engine/cost.ts`.
+- [ ] No `data-stub`, no `TODO`.
 - [ ] No marketplace names, presets, rate sources or "as of" dates anywhere in the UI or bundle (grep `Mercado`, `Shopee`, `Etsy`, `unverified`). Fresh settings = one "Direct" channel; channel select and comparison absent until a 2nd channel exists; comparison collapsed by default.
 - [ ] First run: Sales fee section open with Fee %, Fixed fee per piece, Tax %; edits there change the channel in Settings.
 - [ ] `?state=ok` with unitsPerSet 4 and quantity 10 shows "2 spare pieces" under Quantity.

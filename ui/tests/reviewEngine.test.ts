@@ -3,7 +3,6 @@ import { describe, expect, test } from "vitest";
 import { computeRunsCost, feeFor, mulDivRound, suggestPrice, type ChannelInput } from "../src/engine/costs";
 import { computeQuote, perPieceShares, type QuoteChannel, type QuoteInput } from "../src/engine/quote";
 import { prettyUp, priceChannel, type PricingContext } from "../src/engine/quotePricing";
-import { calculate, DEFAULT_INPUT } from "../src/engine/cost";
 import { markupOf, marginOf, MAX_MARKUP_BP } from "../src/state/markup";
 
 const costs: QuoteInput["costs"] = {
@@ -122,16 +121,5 @@ describe("rounding helpers", () => {
     expect(markupOf(12000)).toBe(MAX_MARKUP_BP);
     expect(markupOf(0)).toBe(0);
     for (let m = 0; m <= 9091; m += 7) expect(marginOf(markupOf(m))).toBe(m);
-  });
-});
-
-describe("legacy float model (engine/cost.ts) guards", () => {
-  test("garbage numbers read as 0, fees over 100% give no price", () => {
-    const r = calculate({ ...DEFAULT_INPUT, printMinutes: Number.NaN, lifetimeHours: 0, unitsPerPrint: -3, extras: [{ name: "ring", unitCost: 2, qty: 2, per: "print" }, { name: "led", unitCost: 1, qty: 1, per: "piece" }] });
-    expect(r.extrasSubtotal).toBe(5);
-    expect(r.profitPerPrinterHour).toBeNull();
-    expect(calculate({ ...DEFAULT_INPUT, channel: { id: "x", name: "x", feePct: 100, feeFixed: 0 } }).price).toBeNull();
-    expect(calculate({ ...DEFAULT_INPUT, pricing: { mode: "margin", pct: 100 } }).price).toBeNull();
-    expect(calculate({ ...DEFAULT_INPUT, pricing: { mode: "margin", pct: 30 } }).price).toBeGreaterThan(0);
   });
 });

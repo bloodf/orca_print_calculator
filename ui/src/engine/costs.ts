@@ -75,7 +75,7 @@ function runFractions(i: EngineInput) {
   const materialQ = i.materials.map((m) => ({ key: m.key, q: q(m.pricePerKgCents, m.gramsMg, 1_000_000) }));
   const filament = materialQ.reduce<Q>((s, m) => add(s, m.q), [0n, 1n]);
   const energy: Q = [big(wattsW10) * big(sec) * big(i.kwhE4), 3_600_000_000n];
-  // ponytail: lifetimeHours = 0 means no depreciation (same as shared/cost.ts)
+  // ponytail: lifetimeHours = 0 means no depreciation
   const depreciation: Q = i.depreciationEnabled && lifetimeHours > 0 ? q(acquisitionCents, sec, 3600 * lifetimeHours) : [0n, 1n];
   const maintenance = q(i.maintenancePerHourCents, sec, 3600);
   /** What a failure of these materials and seconds loses (filament, energy, and wear when it counts). */
