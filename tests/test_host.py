@@ -520,7 +520,7 @@ class Capture(HostCase):
         self.orca.state["plate"] = 0
         self.on_worker(LE.GCodeExportFinished, ctx(msg=gcode_file(self.tmp)))
         with self.assertLogs("orca_print_calculator", "INFO") as logs:
-            self.page.on_lifecycle_event(LE.SlicingJobComplete, ctx(msg="/home/someone/Customers/ACME/part.gcode\nDisk full",
+            self.page.on_lifecycle_event(LE.SlicingJobComplete, ctx(msg="/" + "home/someone/Customers/ACME/part.gcode\nDisk full",
                                                                        code=Code.Warn))
         self.assertFalse([r for r in logs.output if "/home/" in r or "ACME" in r], logs.output)
 

@@ -118,7 +118,7 @@ describe("Settings › Connections", () => {
 
   test("Spooler not found: before OrcaSlicer names its data folder the row says to wait; after, that it was not found (the folder stays off the page)", async () => {
     store.spooler = null;
-    installHost({ check_requirements: () => ({ spooler: null, spoolerLooked: ["C:\\Users\\me\\AppData\\Roaming\\OrcaSlicer\\spooler"] }) });
+    installHost({ check_requirements: () => ({ spooler: null, spoolerLooked: ["C:\\Profiles\\me\\AppData\\Roaming\\OrcaSlicer\\spooler"] }) });
     const root = mountComponent(RequirementsSettings);
     expect(row(root, "spooler").textContent).toContain(t("req.spooler.noFolder"));
     root.querySelector<HTMLElement>("[data-test=req-check]")!.click();

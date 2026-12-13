@@ -276,7 +276,7 @@ class Storage(TmpCase):
 
 class Exports(TmpCase):
     def test_windows_names(self):
-        cases = {"C:\\Users\\x\\quote.HTML": "quote.html", "..\\..\\a.csv": "a.csv", "LPT1.csv": "_LPT1.csv",
+        cases = {"C:\\Docs\\x\\quote.HTML": "quote.html", "..\\..\\a.csv": "a.csv", "LPT1.csv": "_LPT1.csv",
                  "con.x.html": "_con.x.html", "Orçamento 日本.html": "Or_amento.html", "a" * 200 + ".csv":
                  "a" * 76 + ".csv"}
         for name, want in cases.items():

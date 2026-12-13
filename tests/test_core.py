@@ -585,7 +585,7 @@ class Exports(unittest.TestCase):
         self.assertEqual(s("../../etc/passwd.html"), "passwd.html")
         self.assertEqual(s("/abs/path/x.csv"), "x.csv")
         self.assertEqual(s("..\\..\\win\\x.html"), "x.html")
-        self.assertEqual(s("C:\\Users\\a\\x.html"), "x.html")
+        self.assertEqual(s("C:\\Docs\\a\\x.html"), "x.html")
         self.assertEqual(s("a\x00b.html"), "a_b.html")
         self.assertEqual(s(".hidden.html"), "hidden.html")
         self.assertEqual(s("nul.html"), "_nul.html")

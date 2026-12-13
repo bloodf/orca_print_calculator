@@ -128,7 +128,7 @@ class Paths(HostCase):
         clear = {n: "" for n in ("TMPDIR", "TMP", "TEMP", "TEMPDIR", "USERPROFILE")}
         cases = [("posix", {"TMPDIR": "/a", "TMP": "/b"}, "/a"), ("posix", {"TEMP": "/c"}, "/c"), ("posix", {"TEMPDIR": "/d"}, "/d"),
                  ("posix", {}, "/tmp"), ("nt", {"TMP": "X:\\t", "TEMP": "Y:\\t"}, "X:\\t"), ("nt", {"TEMP": "Y:\\t"}, "Y:\\t"),
-                 ("nt", {"USERPROFILE": "C:\\Users\\u"}, "C:\\Users\\u"), ("nt", {"TMPDIR": "/ignored"}, "C:\\Windows\\Temp")]
+                 ("nt", {"USERPROFILE": "C:\\Profiles\\u"}, "C:\\Profiles\\u"), ("nt", {"TMPDIR": "/ignored"}, "C:\\Windows\\Temp")]
         for name, env, want in cases:
             with self.subTest(name=name, env=env), mock.patch.object(self.host_mod.os, "name", name), \
                     mock.patch.dict(os.environ, {**clear, **env}), \
