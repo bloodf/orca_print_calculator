@@ -16,6 +16,7 @@ import * as S from "../src/state/store";
 import { clearToasts, toastList as toasts } from "@orca-plugins/ui-foundation/src/components/toast";
 import { parseQuotes } from "../src/state/validate";
 import { load } from "./priceKit";
+import { CLEARED } from "../src/state/derive";
 
 const calls = () => vi.mocked(call);
 let app: App | null = null;
@@ -238,6 +239,32 @@ describe("LOW: no silent zeroing, flags, unreadable files", () => {
     expect(kinds).not.toContain("energy");
     expect(kinds).not.toContain("labor");
     expect(kinds).not.toContain("wear"); // the frozen machine has a price and a lifetime, today's profile does not
+  });
+  test("a cleared printer price or lifetime stays cleared: no depreciation, the wear flag, an empty field (CALC-008)", async () => {
+    load("ok");
+    S.store.settings = { ...S.store.settings, currency: "USD", printers: {}, defaults: { ...S.store.settings.defaults, depreciationEnabled: true } };
+    const model = S.store.host.printerModel!;
+    expect(S.derived.value.notCounted.map((n) => n.kind)).not.toContain("wear"); // the USD starting value prices wear
+    for (const key of ["acquisitionMinor", "lifetimeHours"] as const) {
+      S.store.settings = { ...S.store.settings, printers: { [model]: { watts: null, acquisitionMinor: null, lifetimeHours: null, [key]: CLEARED } } };
+      expect(S.derived.value.notCounted.map((n) => n.kind), key).toContain("wear");
+      expect(S.derived.value.quoteInput.costs.machine[key === "acquisitionMinor" ? "acquisitionCents" : "lifetimeHours"], key).toBe(0);
+    }
+    // null (never set) still takes the starting value
+    S.store.settings = { ...S.store.settings, printers: { [model]: { watts: 120, acquisitionMinor: null, lifetimeHours: null } } };
+    expect(S.derived.value.notCounted.map((n) => n.kind)).not.toContain("wear");
+    // through the field: clearing saves the cleared marker and the field shows empty
+    S.setSectionOpen("machine", true);
+    const el = await mountC(MachineSection);
+    const input = field(el, "Printer price");
+    expect(input.value).not.toBe("");
+    input.value = "";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("blur"));
+    await flush();
+    expect(S.store.settings.printers[model]!.acquisitionMinor).toBe(CLEARED);
+    expect(input.value).toBe("");
+    expect(S.derived.value.notCounted.map((n) => n.kind)).toContain("wear");
   });
   test("with unreadable files, settings edits send no save and add no toast; quote saves say why once", async () => {
     load("ok");
