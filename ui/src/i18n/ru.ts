@@ -352,6 +352,7 @@ export const ru: Record<MessageKey | PluralExtraKey, string> = {
   "tier.discount": "Скидка",
   "tier.add": "Ступень скидки",
   "tier.removed": "Ступень скидки удалена",
+  "tier.list": "Ступени скидки",
   "bar.total": "{total} за {n}",
   "quote.openList": "Открыть в сметах",
   "bar.details": "Подробнее",

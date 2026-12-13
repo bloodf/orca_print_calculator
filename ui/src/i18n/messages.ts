@@ -324,6 +324,7 @@ export const messages = {
   "tier.discount": ["Discount", "Desconto"],
   "tier.add": ["Discount tier", "Faixa de desconto"],
   "tier.removed": ["Discount tier removed", "Faixa de desconto removida"],
+  "tier.list": ["Discount tiers", "Faixas de desconto"],
   "bar.total": ["{total} for {n}", "{total} para {n}"],
   "quote.openList": ["See in Quotes", "Ver em Orçamentos"],
   "bar.details": ["Details", "Detalhes"],

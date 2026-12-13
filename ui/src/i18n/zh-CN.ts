@@ -325,6 +325,7 @@ export const zhCN: Record<MessageKey, string> = {
   "tier.discount": "折扣",
   "tier.add": "折扣档位",
   "tier.removed": "已移除折扣档位",
+  "tier.list": "折扣档位",
   "bar.total": "{n} 件共 {total}",
   "quote.openList": "在报价列表中查看",
   "bar.details": "详情",

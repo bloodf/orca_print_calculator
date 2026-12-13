@@ -351,6 +351,7 @@ export const pl: Record<MessageKey | PluralExtraKey, string> = {
   "tier.discount": "Rabat",
   "tier.add": "Próg rabatowy",
   "tier.removed": "Usunięto próg rabatowy",
+  "tier.list": "Progi rabatowe",
   "bar.total": "{total} za {n}",
   "quote.openList": "Zobacz w wycenach",
   "bar.details": "Szczegóły",

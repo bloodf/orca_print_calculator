@@ -325,6 +325,7 @@ export const de: Record<MessageKey, string> = {
   "tier.discount": "Rabatt",
   "tier.add": "Rabattstufe",
   "tier.removed": "Rabattstufe entfernt",
+  "tier.list": "Rabattstufen",
   "bar.total": "{total} für {n}",
   "quote.openList": "In Angeboten anzeigen",
   "bar.details": "Details",

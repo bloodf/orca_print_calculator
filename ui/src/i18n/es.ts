@@ -325,6 +325,7 @@ export const es: Record<MessageKey, string> = {
   "tier.discount": "Descuento",
   "tier.add": "Tramo de descuento",
   "tier.removed": "Tramo de descuento eliminado",
+  "tier.list": "Tramos de descuento",
   "bar.total": "{total} por {n}",
   "quote.openList": "Ver en Presupuestos",
   "bar.details": "Detalles",

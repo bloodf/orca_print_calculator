@@ -44,6 +44,18 @@ describe("breakdown bars", () => {
       if (id === "extras") expect(details).toEqual(legacy && quantity === 10 ? [60, 96] : [50, 80]); // calc 4: per piece printed; the spares are their own line
     }
   });
+  test("two extras with the same name are two detail rows (CALC-021: rows keyed by the engine's key, not the label)", async () => {
+    load("ok", { draft: (d) => ({ ...d, extras: [
+      { key: "a", label: "Box", unitMinor: 50, qtyE3: 1000, per: "piece" },
+      { key: "b", label: "Box", unitMinor: 70, qtyE3: 1000, per: "piece" },
+    ] }) });
+    const el = await show(BreakdownBars);
+    const row = el.querySelector("[data-row=extras]")!;
+    row.querySelector<HTMLButtonElement>("button")!.click(); await nextTick();
+    const labels: string[] = [];
+    for (let n = row.nextElementSibling; n?.classList.contains("det"); n = n.nextElementSibling) labels.push(txt(n.querySelector(".lbl")));
+    expect(labels).toEqual(["Box", "Box"]);
+  });
   test("rows carry amount, share and a bar scaled to the largest row", async () => {
     load("ok", { settings: (s) => ({ ...s, ui: { ...s.ui, open: { breakdown: true } } }) });
     const el = await show(BreakdownBars);
@@ -176,6 +188,11 @@ describe("discount tier editor", () => {
     const el = await show(DiscountTierEditor, { modelValue: initial, defaultValue: dflt, "onUpdate:modelValue": (v: DiscountTier[]) => seen.push(v) });
     return { el, seen };
   };
+  test("the reset button is named for the tier list, not the add button (CALC-021)", async () => {
+    const { el } = await host(tiers, [{ minQty: 5, discountBp: 100 }]);
+    const reset = [...el.querySelectorAll("button")].find((b) => b.getAttribute("aria-label")?.startsWith("Reset"));
+    expect(reset?.getAttribute("aria-label")).toContain("Discount tiers");
+  });
   test("add appends a sensible tier; max 6 hides the add button", async () => {
     const { el, seen } = await host(tiers);
     el.querySelector<HTMLButtonElement>(".add")!.click();
