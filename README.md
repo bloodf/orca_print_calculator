@@ -87,7 +87,7 @@ The plugin is on Orca Cloud: [cloud.orcaslicer.com/p/521c07cf6de2](https://cloud
 | | Rounding and minimum | A minimum order amount and four rounding modes: Exact, Round to 3 significant digits, Ends in 9, Ends in 0 or 5. Rounding always goes up. |
 | | Batch pricing | Quantity, discount tiers and a table with unit cost, unit price, order total, order profit and margin per tier. |
 | | Quote sheet | **Print quote** opens an itemised or summary sheet and the print dialog, where you can save a PDF. The sheet carries your logo, company details, payment terms and accent colour. |
-| | Export | CSV and HTML files go to the plugin data folder and the tab shows the path. **Export list** in the Quotes tab writes one CSV row per quote shown. |
+| | Export | CSV and HTML files go to the plugin data folder and the tab shows the path. **Export list** in the Quotes tab writes one CSV row per quote shown. Column names, row kinds and yes/no stay in English and amounts use "." decimals, so spreadsheets and scripts read every file the same way; item names follow the page language. |
 | | Starting values | In BRL, USD and EUR every cost starts with a typical value (price per kWh, labour rate, printer price and lifetime, 5% failure rate, 100% markup). Other currencies start empty. |
 | | Settings | One page with every group (connections, costs, pricing, sales channels, printers, quote sheet, general) and an index that jumps to each. Changes save on their own. |
 | | Currency and theme | Any currency, taken from Spoolman or set in Settings. The page is built to follow OrcaSlicer's dark and light themes, in lime with a deep green bar; this is not verified inside OrcaSlicer yet. |
@@ -96,7 +96,7 @@ The plugin is on Orca Cloud: [cloud.orcaslicer.com/p/521c07cf6de2](https://cloud
 
 ## 🛠️ How to use
 
-1. Open the **Print Calculator** tab. On the first run, **Set up once** asks for three things: filament prices (connect Spoolman, or skip and use preset prices), the energy price and your hourly rate. If Spooler is installed, it offers the Spoolman address Spooler already uses. **Settings › Requirements** shows whether Spooler was found, and if not, the folder it looked in (`spooler` inside OrcaSlicer's data folder).
+1. Open the **Print Calculator** tab. On the first run, **Set up once** asks for three things: filament prices (connect Spoolman, or skip and use preset prices), the energy price and your hourly rate. If Spooler is installed, it offers the Spoolman address Spooler already uses. **Settings › Connections** shows whether Spooler is running in this OrcaSlicer ("Spooler isn't running in this OrcaSlicer." when it is not) and **Check again** looks once more.
 2. To connect Spoolman later, open **Settings › Connections**, type the **Spoolman address** (for example `http://localhost:7912`) and press **Test connection**. OrcaSlicer asks once whether the plugin may reach that address.
 3. Slice a plate, or use "Slice all". Each plate appears under **Plates**. Press **Refresh** if one is missing, or use **Import sliced file** for a `.gcode.3mf`.
 4. Click the filament chips of a plate to see the price per kg of each slot and what priced it. **Change** picks the Spoolman spool loaded in that slot (best matches first), goes back to **Auto**, or lets you type a price per kg.
@@ -121,6 +121,7 @@ No telemetry. Nothing leaves your machine except requests to the Spoolman addres
 | Read access to OrcaSlicer's temporary slicing folder | Read the G-code OrcaSlicer writes for each plate. |
 | Network, only to the Spoolman address you enter | Read spools, filaments and currency. Only redirects within the same address are followed. |
 | Files in the plugin's own data folder | Store settings and quotes, write exports and the log. |
+| Read Spooler's files (`spooler/profiles.json` and `spooler/spooler_settings.json` in OrcaSlicer's data folder), only while Spooler runs | Take the Spoolman address and the preset links Spooler made. OrcaSlicer 2.5 lets plugins read its data folder without a prompt; if a read is refused anyway, Settings › Connections says "Files not readable" instead of "Connected". |
 
 The plugin does not ask for full access.
 
@@ -161,7 +162,7 @@ With **Auto**, each slot is matched in this order and the first match wins:
 6. The only Spoolman filament with the slot's material and about the same colour ("Material and color").
 7. No match: a price per kg you typed for that preset ("Typed"), else the preset `filament_cost` per kg, labelled "Orca preset" with a hint to pick a spool.
 
-Each slot says what priced it: "Spoolman spool #14", "Spoolman filament #3", "Orca preset" or "typed".
+Each slot says what priced it: "Spoolman spool", "Spoolman filament", "Orca preset" or "typed". Spoolman ids are not shown.
 
 A slot with no price counts as 0 and the price panel says so. A slot matched to a Spoolman filament that has no price (no priced spool, no filament price) is priced the same way: typed price, then preset price.
 
@@ -183,7 +184,7 @@ Fees are worked out on the price of one piece and multiplied by the quantity. Th
 <details>
 <summary>What happens when a run makes more pieces than the order needs?</summary>
 
-The spare pieces are charged to the order. Each cost line is rounded once on the whole order, not per piece (calculation version 2), and the markup is measured on cost after fees and tax (calculation version 3). Quotes saved earlier keep the numbers they were saved with. "Reprice with the current calculation", in the quote's own notes, applies the current calculation on purpose.
+The spare pieces are their own cost: the cost per piece is the cost of one piece (a run's cost divided by the pieces it makes), and the spares are shown apart, still counted in the order cost and the order profit. Beside the price, "Charging the spare pieces" shows what one piece would sell for if the spares were charged to the pieces sold. Calculation versions: 2 rounds each cost line once on the whole order, 3 measures the markup on cost after fees and tax, 4 prices one piece and shows spares apart, 5 makes the failure rate each part's chance to fail ("Reprint only the failed part" reprints that part alone, "Reprint the whole plate" loses the plate), 6 counts the parts on one print of each plate for a whole-plate failure. Quotes saved earlier keep the numbers they were saved with. "Reprice with the current calculation", in the quote's own notes, applies the current calculation on purpose.
 </details>
 
 <details>
@@ -232,7 +233,7 @@ Known limits until then:
 <details>
 <summary>No plates appear. What now?</summary>
 
-Slice a plate in OrcaSlicer, press **Refresh**, or import a sliced `.gcode.3mf`. Check `plugin.log` for `G-code read failed`.
+Slice a plate in OrcaSlicer, press **Refresh**, or import a sliced `.gcode.3mf`. In `plugin.log`, look for `G-code read failed` (the file could not be read), `slice written outside the temp folder this plugin may read` (the page also says so), `the sliced plate is unknown` or `slicing job complete with no export stashed`.
 </details>
 
 <details>

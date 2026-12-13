@@ -130,7 +130,7 @@ async function saveSettingsNow(quiet: boolean, retried = false): Promise<void> {
 
 export function patchSettings(patch: Partial<Settings> | ((s: Settings) => Partial<Settings>)): void {
   store.settings = { ...store.settings, ...(typeof patch === "function" ? patch(store.settings) : patch) };
-  // A picked spool that Spoolman deleted or archived is dropped with the next save (only judged on loaded data).
+  // A picked spool that Spoolman deleted is dropped with the next save (only judged on loaded data, never on an empty answer).
   if (store.spoolman.state === "ok") store.settings = { ...store.settings, slotSpools: pruneSlotSpools(store.settings.slotSpools, store.spoolman.data) };
   pinCurrency();
   setLocale(store.settings.language, store.host.appLanguage);
@@ -198,8 +198,9 @@ function onPlates(data: unknown): void {
   const plates = Array.isArray(d) ? d : d?.plates;
   if (!Array.isArray(plates)) return;
   store.readError = Array.isArray(d) ? null : d.readError ?? null;
-  // imported or saved plates stay until the user opts in; an empty list (project closed) is nothing to offer
-  if (plateOrigin.value !== "live") store.pendingPlates = plates.length ? plates : null;
+  // imported or saved plates stay until the user opts in; an empty list (project closed) is nothing to offer, and neither is
+  // a slice that couldn't be read (the list is the one already offered or shown)
+  if (plateOrigin.value !== "live") { if (!store.readError) store.pendingPlates = plates.length ? plates : null; }
   else setPlates(plates, Array.isArray(d) ? undefined : d.deleted);
 }
 function onHost(data: unknown): void {

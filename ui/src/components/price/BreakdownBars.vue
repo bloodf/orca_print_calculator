@@ -14,7 +14,7 @@ import { charges, m, pct, priced, useOpen } from "./priceState";
 import { LINE_ORDER, unknownLines, type Why } from "./unknownLines";
 
 /** `why`: the amount is not known (shown as a dash with the reason); `partial`: a known amount that leaves something out. */
-type Row = { id: string; label: string; minor: number; profit?: boolean; total?: boolean; why?: Why; partial?: Why | true; detail?: { label: string; minor: number }[] };
+type Row = { id: string; label: string; minor: number; profit?: boolean; total?: boolean; why?: Why; partial?: Why | true; detail?: { key: string; label: string; minor: number }[] };
 
 const open = useOpen("breakdown", () => true);
 const expanded = ref<Record<string, boolean>>({});
@@ -41,7 +41,7 @@ const rows = computed<Row[]>(() => {
     // calc 4: production detail is shared over every piece printed (spares are their own cost), order detail over the pieces ordered
     const per = l.id !== "orderExtras" && calc >= PIECE_CALC ? r.piecesPrinted : q;
     const scale = (x: number) => mulDivRound(x, orderDetail ? 1 : r.piecesPrinted, per);
-    out.push({ id: l.id, label: t(`line.${l.id}`), minor: l.perPiece, ...(why ? { partial: why } : {}), ...(l.detail?.length ? { detail: l.detail.map((d) => ({ label: labels.get(d.key) ?? d.key, minor: scale(d.minor) })) } : {}) });
+    out.push({ id: l.id, label: t(`line.${l.id}`), minor: l.perPiece, ...(why ? { partial: why } : {}), ...(l.detail?.length ? { detail: l.detail.map((d) => ({ key: d.key, label: labels.get(d.key) ?? d.key, minor: scale(d.minor) })) } : {}) });
   }
   for (const [id, why] of Object.entries(unk)) if (why && !seen.has(id)) out.push({ id, label: t(`line.${id}`), minor: 0, why }); // the engine left it out: it is still a line
   const order = (id: string): number => { const i = (LINE_ORDER as readonly string[]).indexOf(id); return i < 0 ? LINE_ORDER.length : i; };
@@ -92,7 +92,7 @@ const toggle = (id: string): void => { expanded.value = { ...expanded.value, [id
             <span class="shr num oui-muted">{{ share(row.minor) }}</span>
             <span class="amt num" :class="{ 'oui-strong': row.profit }">{{ m(row.minor) }}</span>
           </li>
-          <li v-for="d in expanded[row.id] ? row.detail : []" :key="`${row.id}-${d.label}`" class="row-grid det oui-meta">
+          <li v-for="d in expanded[row.id] ? row.detail : []" :key="`${row.id}-${d.key}`" class="row-grid det oui-meta">
             <span /><span class="lbl">{{ d.label }}</span><span /><span class="amt num">{{ m(d.minor) }}</span>
           </li>
         </template>

@@ -6,6 +6,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import urllib.error
 import zipfile
 from pathlib import Path
@@ -492,6 +493,20 @@ class SpoolerFiles(unittest.TestCase):
                                                 "Elegoo PLA Red #41 @Elegoo Centauri 2": 41})
         self.assertEqual(r["preset_to_filament"], {})
 
+    def test_refused_read_is_reported(self):  # CALC-005: a refusal is not "Spooler has no data"
+        self.put("profiles.json", "{}")
+        os_err = PermissionError("audit: permission required")
+        real = Path.read_text
+
+        def refuse(path, *a, **k):
+            if path.parent.name == "spooler":
+                raise os_err
+            return real(path, *a, **k)
+        with mock.patch.object(Path, "read_text", refuse):
+            r = core.read_spooler_files(str(self.dir))
+        self.assertEqual(r, {"detected": True, "spoolman_url": None, "preset_to_filament": {}, "preset_to_spool": {},
+                             "read_error": "denied"})
+
     def test_url_only(self):
         self.put("spooler_settings.json", json.dumps({"spoolman_url": "http://h"}))
         r = core.read_spooler_files(str(self.dir))
@@ -570,7 +585,7 @@ class Exports(unittest.TestCase):
         self.assertEqual(s("../../etc/passwd.html"), "passwd.html")
         self.assertEqual(s("/abs/path/x.csv"), "x.csv")
         self.assertEqual(s("..\\..\\win\\x.html"), "x.html")
-        self.assertEqual(s("C:\\Users\\a\\x.html"), "x.html")
+        self.assertEqual(s("C:\\Docs\\a\\x.html"), "x.html")
         self.assertEqual(s("a\x00b.html"), "a_b.html")
         self.assertEqual(s(".hidden.html"), "hidden.html")
         self.assertEqual(s("nul.html"), "_nul.html")

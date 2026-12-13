@@ -74,8 +74,10 @@ export function pruneSlotSpools(
   slotSpools: Readonly<Record<string, SlotSpool>>,
   data: { filaments: readonly { id: number }[]; spools: readonly { id: number; archived: boolean }[] },
 ): Record<string, SlotSpool> {
+  const picks = Object.entries(slotSpools);
+  if (!picks.length || (!data.filaments.length && !data.spools.length)) return { ...slotSpools }; // an empty answer (a fresh or restoring server) is no proof
   const ok = (p: SlotSpool) => (p.spoolId === undefined ? data.filaments.some((f) => f.id === p.filamentId) : data.spools.some((s) => s.id === p.spoolId));
-  return Object.fromEntries(Object.entries(slotSpools).filter(([, p]) => ok(p)));
+  return Object.fromEntries(picks.filter(([, p]) => ok(p)));
 }
 
 function viewOf(plateIndex: number, slot: HostSlot, i: DeriveInput): SlotMatchView {
@@ -138,11 +140,23 @@ function channelsFor(i: DeriveInput, selectedId: string): { list: QuoteChannel[]
 
 const shippingOf = (s: Defaults["shipping"]): QuoteInput["shipping"] => (s.mode === "absorbed" ? { mode: "absorbed", minor: s.minor } : { mode: "customer", minor: s.mode === "none" ? 0 : s.minor });
 
-/** Printer price and lifetime: the saved profile, else the built-in value for the currency, else not set. */
+/**
+ * A printer price or lifetime the user cleared. null in a profile means "never set" (the starting value for the currency
+ * applies; older files and a profile made by editing the watts hold null), so a cleared field is saved as 0, which prices
+ * no wear either way (CALC-008).
+ */
+export const CLEARED = 0;
+/** The value a printer price or lifetime field shows: empty when cleared, else the saved one, else the starting value. */
+export const shownMachine = (saved: number | null | undefined, start: number | null | undefined): number | null =>
+  saved === CLEARED ? null : saved ?? start ?? null;
+/** What a printer price or lifetime field saves: a cleared field is CLEARED, never null (that would bring the starting value back). */
+export const savedMachine = (v: number | null): number => v ?? CLEARED;
+
+/** Printer price and lifetime: the saved profile, else the built-in value for the currency, else not set (also when cleared). */
 export function machineOf(i: Pick<DeriveInput, "host" | "settings" | "currency">): { acquisitionMinor: number | null; lifetimeHours: number | null } {
   const profile = i.host.printerModel ? i.settings.printers[i.host.printerModel] : undefined;
   const preset = profile || i.host.printerModel ? presetFor(i.currency) : null; // no printer, no fields to edit it: nothing hidden is charged
-  return { acquisitionMinor: profile?.acquisitionMinor ?? preset?.printerMinor ?? null, lifetimeHours: profile?.lifetimeHours ?? preset?.lifetimeHours ?? null };
+  return { acquisitionMinor: shownMachine(profile?.acquisitionMinor, preset?.printerMinor), lifetimeHours: shownMachine(profile?.lifetimeHours, preset?.lifetimeHours) };
 }
 
 function costsOf(i: DeriveInput, d: Defaults, digits: number, watts: number): QuoteInput["costs"] {

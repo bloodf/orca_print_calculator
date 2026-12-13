@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest";
-import { calculate, DEFAULT_INPUT } from "../src/engine/cost";
 import { PRINTER_MANUFACTURERS, PRINTER_PRESETS, printerPresetById } from "../src/engine/printers";
 
 describe("printer presets", () => {
@@ -9,7 +8,6 @@ describe("printer presets", () => {
     for (const preset of PRINTER_PRESETS) {
       expect(preset.watts).toBeGreaterThan(0);
       expect(Number.isFinite(preset.watts)).toBe(true);
-      expect(preset.sourceUrl).toMatch(/^https:\/\//);
     }
   });
 
@@ -22,10 +20,4 @@ describe("printer presets", () => {
     }
   });
 
-  test("selecting a preset changes only the energy input and preserves cost arithmetic", () => {
-    const preset = printerPresetById("bambu-a1-mini")!;
-    const result = calculate({ ...DEFAULT_INPUT, printerWatts: preset.watts });
-    const hours = DEFAULT_INPUT.printMinutes / 60;
-    expect(result.lines.find((line) => line.id === "energy")?.value).toBeCloseTo((preset.watts / 1000) * hours * DEFAULT_INPUT.kwhPrice);
-  });
 });

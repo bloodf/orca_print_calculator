@@ -14,12 +14,22 @@ The other plugins of this family publish the same way.
 
 - The tag is `vX.Y.Z` (numeric) and equals `version` in `pyproject.toml`; `scripts/build.py --release-tag` checks it again.
 - The same gates as CI: shared UI snapshot, lint, typecheck, coverage thresholds, contract fixtures, build,
-  bundle size (1,410,000 B), Python tests.
+  bundle size (1,410,000 B), Python tests. `scripts/build.py` also refuses a Python module of 150,000 B or more
+  (see "Size limits" below).
 - `dist/SHA256SUMS` matches the wheel, and the wheel's metadata and `VERSION` equal the version.
 - `CHANGELOG.md` has a non-empty `## [X.Y.Z] - date` section. It becomes the GitHub release notes (when empty)
   and the Orca Cloud changelog. Orca Cloud keeps at most 4000 characters, so `scripts/release_notes.py` cuts the
   copy it sends at a line boundary and adds a link to the release page.
 - The OIDC token is masked in the log. No secret is stored in the repository.
+
+## Size limits
+
+- **Each Python module under 150,000 B.** Orca Cloud's review reads every Python source and refuses one over
+  150 kB (Spooler's `i18n.py` hit it). `scripts/build.py` stops when a `.py` in the wheel reaches
+  `PY_FILE_CAP` (150,000 B), and `tests/test_release.py` checks the sources and the shipped wheel.
+- **The page under 1,410,000 B.** `app.html` is one file of about 1.39 MB and is not under the 150 kB rule: 0.14.2
+  shipped it and passed review. The limit is WebView2's: keep it under 90% of its 1.5 MiB page
+  (`ui/tests/build.test.ts`, the "Bundle size gate" step in both workflows).
 
 ## Prerequisites (outside the repository)
 
@@ -44,7 +54,7 @@ The other plugins of this family publish the same way.
 - The run is green and its last step printed HTTP 201 (`response.json`) and "Published vX.Y.Z to Orca Cloud".
 - The release lists `orca_print_calculator_any.whl` and `SHA256SUMS`; the attached `SHA256SUMS` is the authority
   for what was published. Rebuilds on one machine are byte-identical (the release report checks
-  this), and the toolchain is pinned in the workflow (Node 26.13.1, pnpm 12.18.0, Python 3.15, `--frozen-lockfile`),
+  this), and the toolchain is pinned in the workflow (the Node, pnpm and Python versions in `.github/workflows/ci.yml`, `--frozen-lockfile`),
   but a build on another OS is not guaranteed to match byte for byte: compare it, and treat a difference as
   something to explain, not as a failed release.
 - The wheel carries a build provenance attestation: download it from the release and run

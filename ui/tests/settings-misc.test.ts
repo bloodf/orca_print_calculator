@@ -175,4 +175,25 @@ describe("language and about", () => {
     lastToast()!.action!.run();
     expect(store.settings.sheet.shopName).toBe("Mine");
   });
+
+  test("reset keeps the quote counter: a deleted quote's number is never given out again (CALC-015)", async () => {
+    installHost({ spoolman_fetch: () => ({ currency: null, filaments: [], spools: [] }) });
+    store.settings = { ...store.settings, sheet: { ...store.settings.sheet, nextNo: 6 } };
+    store.quotes = []; // quotes 1 to 5 were saved, then deleted
+    const root = mountComponent(AboutSettings);
+    const btn = () => root.querySelector<HTMLElement>("button.p-button-danger")!;
+    btn().click(); await flush();
+    btn().click(); await flush();
+    expect(store.settings.sheet.nextNo).toBe(6);
+  });
+
+  test("the armed reset is announced in a status line, not by the button's own label (CALC-021)", async () => {
+    installHost({ spoolman_fetch: () => ({ currency: null, filaments: [], spools: [] }) });
+    const root = mountComponent(AboutSettings);
+    const status = () => root.querySelector<HTMLElement>("[data-reset-status]");
+    expect(status()?.textContent?.trim() ?? "").toBe("");
+    root.querySelector<HTMLElement>("button.p-button-danger")!.click(); await flush();
+    expect(status()!.textContent).toContain("Click again");
+    expect(root.querySelector("button.p-button-danger")!.hasAttribute("aria-live")).toBe(false);
+  });
 });

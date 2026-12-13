@@ -5,6 +5,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Please test
+- Import a large sliced `.gcode.3mf`: it reads quickly and OrcaSlicer's window does not freeze while it loads.
+- In Costs › Printer and energy, clear Printer price (or Lifetime): the field stays empty, "printer wear not counted" shows and no depreciation is charged.
+- In Settings › Quote sheet, type `#12` in the accent colour field: it is marked invalid with a message, and leaving the field puts the saved colour back.
+- With quotes saved and some deleted, Reset all settings, then save a new quote: it gets the next number, not one used before.
+
+### Changed
+- Importing a sliced file sends only the slice data the calculator reads, not the whole file, so large files no longer freeze OrcaSlicer while they load.
+- Settings › Connections says "Files not readable" when Spooler runs but its files could not be read, instead of "Connected".
+- The README describes the current pricing (spare pieces, calculation versions 4 to 6), the slot labels, where the Spooler check is, the Spooler file read in the access table, and that CSV column names stay in English.
+
+### Fixed
+- A slice OrcaSlicer wrote outside the folder the calculator may read is now reported on the page instead of being dropped without a word.
+- A cleared printer price or lifetime no longer comes back as the starting value and keeps charging wear.
+- Reset all settings no longer lets a deleted quote's number be given out again.
+- A Spoolman that answers with no spools and no filaments no longer erases the spools picked per slot.
+- The accent colour field now says when the value is not a colour.
+- Screen readers: the discount tiers' reset button is named for the tiers, and the "click again to reset" step is announced.
+- `plugin.log` no longer records the export path when a slicing job fails.
+
 ## [0.14.2] - 2026-12-11
 
 ### Please test

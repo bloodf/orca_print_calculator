@@ -68,7 +68,7 @@ jobs:
         run: python3 scripts/build.py --release-tag "$TAG"
       - name: Bundle size gate
         run: |
-          # 1,340,000 B since foundation 5.16.0 (default texts in seven languages); 1,300,000 since the OuiSpool reel renders (1,200,000 since the per-slot spool picker, #18); ui/tests/build.test.ts uses the same figure.
+          # 1,410,000 B since Russian (0.14.0); history and the WebView2 ceiling in ui/tests/build.test.ts, which uses the same figure.
           size="$(wc -c < ui/dist/index.html)"
           echo "ui/dist/index.html: $size bytes (limit 1410000)"
           [ "$size" -le 1410000 ] || { echo "::error::ui/dist/index.html is $size bytes, over 1410000"; exit 1; }

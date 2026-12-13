@@ -44,14 +44,42 @@ class ReleaseNotes(unittest.TestCase):
         self.assertEqual(release_notes.fit(full, 0, footer), full)
 
 
+class SourceSizes(unittest.TestCase):
+    """Orca Cloud's review reads each Python source and refuses one over 150 kB (Spooler's i18n.py hit it). The page
+    (app.html, one file of ~1.4 MB) is not under that rule: 0.14.2 shipped it and passed review. CALC-002"""
+
+    def test_every_module_is_under_the_review_limit(self):
+        import build
+        for path in sorted((ROOT / "src" / "orca_print_calculator").glob("*.py")):
+            with self.subTest(path.name):
+                self.assertLess(path.stat().st_size, build.PY_FILE_CAP, path.name)
+
+    def test_build_refuses_an_oversized_module(self):
+        import build
+        build.check_sizes({"orca_print_calculator/core.py": b"x" * (build.PY_FILE_CAP - 1),
+                           "orca_print_calculator/app.html": b"x" * (build.PY_FILE_CAP * 9)})
+        with self.assertRaises(SystemExit) as caught:
+            build.check_sizes({"orca_print_calculator/host.py": b"x" * build.PY_FILE_CAP})
+        self.assertIn("host.py", str(caught.exception))
+
+
 class WheelPackaging(unittest.TestCase):
+    """The wheel scripts/build.py made (CI builds before the tests; the tests never build). CALC-010"""
+    WHEEL = ROOT / "dist" / "orca_print_calculator_any.whl"
+
     @classmethod
     def setUpClass(cls):
-        import tempfile
         import zipfile
-        import build
-        cls.zip = zipfile.ZipFile(build.build(out_dir=Path(tempfile.mkdtemp())))
+        from fakes import require_built
+        require_built(cls.WHEEL, "dist/orca_print_calculator_any.whl")
+        cls.zip = zipfile.ZipFile(cls.WHEEL)
         cls.addClassCleanup(cls.zip.close)
+
+    def test_every_module_is_under_the_review_limit(self):  # CALC-002: the gate build.py applies, on the shipped bytes
+        import build
+        for name in self.zip.namelist():
+            if name.endswith(".py"):
+                self.assertLess(self.zip.getinfo(name).file_size, build.PY_FILE_CAP, name)
 
     def test_licenses_travel_with_the_wheel(self):
         di = "orca_print_calculator-%s.dist-info/licenses/" % PROJECT["version"]

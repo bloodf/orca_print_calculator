@@ -251,6 +251,13 @@ describe("events", () => {
     expect(S.plateOrigin.value).toBe("live");
     expect(S.store.pendingPlates).toBeNull();
   });
+  test("a slice that couldn't be read while imported plates show is said, not offered as a new slice", async () => {
+    await boot("imported");
+    const live = S.store.plates.map((p) => ({ ...p, source: "slice" as const, fileName: null }));
+    push("plates", { plates: live, readError: { plate: null, code: "outside_temp" } });
+    expect(S.store.readError).toEqual({ plate: null, code: "outside_temp" });
+    expect(S.store.pendingPlates).toBeNull();
+  });
   test("an empty plates event (project closed) while imported plates show offers no empty \"New slice\"", async () => {
     await boot("imported");
     push("plates", { plates: [] });

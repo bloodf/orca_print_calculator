@@ -64,6 +64,10 @@ describe("deriveQuote: host plates to engine input", () => {
     expect(pruneSlotSpools({ a: { filamentId: 1, spoolId: 5 }, b: { filamentId: 1, spoolId: 6 }, c: { filamentId: 1, spoolId: 7 }, d: { filamentId: 1 }, e: { filamentId: 2 } }, data))
       .toEqual({ a: { filamentId: 1, spoolId: 5 }, b: { filamentId: 1, spoolId: 6 }, d: { filamentId: 1 } });
   });
+  test("pruneSlotSpools keeps every pick when Spoolman answers with no spools and no filaments (CALC-016)", () => {
+    const picks = { a: { filamentId: 1, spoolId: 5 }, d: { filamentId: 1 } };
+    expect(pruneSlotSpools(picks, { filaments: [], spools: [] })).toEqual(picks);
+  });
   test("a pick whose spool is archived or whose filament is gone is noted on the slot, and Auto prices it", () => {
     const key = slotSpoolKey(HOST.printerPreset, 1)!;
     const sm = spoolman();

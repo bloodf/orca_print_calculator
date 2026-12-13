@@ -4,10 +4,12 @@
 import enum
 import importlib
 import importlib.util
+import os
 import sys
 import tempfile
 import threading
 import types
+import unittest
 from pathlib import Path
 
 
@@ -150,6 +152,17 @@ def run_spooler(datadir, version="0.40.0"):
     m = mod.Mesh("spooler", "Spooler", version, str(datadir))
     m.join(caps={"stock": {"v": 1}})
     return m
+
+
+def require_built(path, what):
+    """Tests that need a build output (scripts/build.py): skipped on a fresh checkout, a failure in CI (which builds
+    first), so a missing file can't pass there unnoticed. The tests never build: that needs pnpm, Node and the network,
+    and rewrites the tree."""
+    if Path(path).is_file():
+        return
+    if os.environ.get("CI"):
+        raise AssertionError("%s missing: CI runs python3 scripts/build.py before the tests" % what)
+    raise unittest.SkipTest("%s missing: run python3 scripts/build.py first" % what)
 
 
 def load_plugin(path):

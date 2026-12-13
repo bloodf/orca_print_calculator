@@ -33,8 +33,9 @@ export type CommandName = keyof Commands;
 /** Events pushed by the host. `host.kind` says why the host info changed. */
 export type HostEvent = { kind?: "PresetSelected" | "ProjectOpened" | "NewProject" | "ProjectClosed"; host?: HostInfo };
 /** `deleted` is the index of a plate the user removed; the plates after it have already moved down by one. */
-/** `readError`: the plate whose new G-code the host couldn't read, and why (`denied`, `missing`, `io`); absent once a read succeeds. */
-export type ReadError = { plate: number; code: string };
+/** `readError`: the plate whose new G-code the host couldn't read, and why (`denied`, `missing`, `io`, or `outside_temp`: written
+ * outside the folder the plugin may read, plate null when unknown); absent once a read succeeds. */
+export type ReadError = { plate: number | null; code: string };
 export type PlatesEvent = { plates: HostPlate[]; deleted?: number; readError?: ReadError } | HostPlate[];
 
 /** A host failure. `code` is a machine code (`not_zip`, `no_slice_info`, `too_big`, `unreachable`, `http_503`, `timeout`, ...). */

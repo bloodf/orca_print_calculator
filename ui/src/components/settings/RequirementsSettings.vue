@@ -33,6 +33,7 @@ const spoolman = computed<Row>(() => {
 // The host asks the plugin mesh. OrcaSlicer 2.5 denies plugins its install records, so a Spooler that isn't running can't
 // be told apart from one that isn't installed: it "isn't running in this OrcaSlicer", with how to get it.
 const spooler = computed<Row>(() => (busy.value ? checking()
+  : store.spooler?.readError ? { status: "missing", label: t("req.spooler.unreadable"), detail: t("req.spooler.denied") }
   : store.spooler ? { status: "found", label: t("req.connected") }
   : VERSION_GAP.includes(store.spoolerState) ? { status: "missing", label: t("req.notConnected"), detail: t("req.spooler.version") }
   : { status: "missing", label: t("req.notConnected"), absent: true, detail: t(store.spoolerLooked.length ? "req.spooler.notFound" : "req.spooler.noFolder") }));

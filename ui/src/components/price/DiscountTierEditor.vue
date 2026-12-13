@@ -51,7 +51,7 @@ function remove(i: number): void {
   <div class="tiers">
     <div v-if="overridden" class="row edited">
       <span class="ovr-dot" aria-hidden="true" /><span class="oui-sr">{{ t("a11y.edited") }}</span>
-      <ResetButton :label="t('tier.add')" :default-text="defaultText" @click="emit('reset')" />
+      <ResetButton :label="t('tier.list')" :default-text="defaultText" @click="emit('reset')" />
     </div>
     <div v-for="(tier, i) in modelValue" :key="i" class="tier" data-tier @focusout="sortOnBlur">
       <div class="trow">

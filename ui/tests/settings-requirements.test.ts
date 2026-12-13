@@ -36,6 +36,19 @@ describe("Settings › Connections", () => {
     expect(root.textContent).not.toContain("Optional ·");
   });
 
+  test("Spooler runs but its files could not be read: the row says so instead of Connected (CALC-005)", () => {
+    store.spooler = { url: null, presetToFilament: {}, presetToSpool: {}, readError: "denied" };
+    store.spoolerState = "running";
+    installHost();
+    const root = mountComponent(RequirementsSettings);
+    const spooler = row(root, "spooler");
+    expect(spooler.querySelector(".oui-status")?.textContent).toBe(t("req.spooler.unreadable"));
+    expect(spooler.textContent).toContain("OrcaSlicer refused access to Spooler's files");
+    expect(spooler.dataset.status).toBe("missing");
+    expect(spooler.dataset.optional).not.toBe("true");
+    expect(root.textContent).not.toMatch(LEAKS);
+  });
+
   test("the links are named for where they lead and copy the address, which a click would otherwise load over the plugin", async () => {
     store.spooler = null;
     installHost();
@@ -105,7 +118,7 @@ describe("Settings › Connections", () => {
 
   test("Spooler not found: before OrcaSlicer names its data folder the row says to wait; after, that it was not found (the folder stays off the page)", async () => {
     store.spooler = null;
-    installHost({ check_requirements: () => ({ spooler: null, spoolerLooked: ["C:\\Users\\me\\AppData\\Roaming\\OrcaSlicer\\spooler"] }) });
+    installHost({ check_requirements: () => ({ spooler: null, spoolerLooked: ["C:\\Profiles\\me\\AppData\\Roaming\\OrcaSlicer\\spooler"] }) });
     const root = mountComponent(RequirementsSettings);
     expect(row(root, "spooler").textContent).toContain(t("req.spooler.noFolder"));
     root.querySelector<HTMLElement>("[data-test=req-check]")!.click();

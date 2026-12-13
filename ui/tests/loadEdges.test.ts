@@ -44,3 +44,27 @@ describe("next quote number limit", () => {
     expect(store.settings.sheet.nextNo).toBe(5_000_000); // past 999,999,999 the saved file would reject it
   });
 });
+
+describe("accent colour text field (CALC-017)", () => {
+  beforeEach(() => { resetStore(); installHost(); });
+  afterEach(() => { unmountComponent(); });
+  test("a value that isn't #RRGGBB is marked invalid with a message, keeps the stored colour, and goes back on blur", async () => {
+    const root = mountComponent(SheetSettings);
+    const el = root.querySelector<HTMLInputElement>("#sheet-accent")!;
+    const before = store.settings.sheet.accent;
+    el.value = "#12"; el.dispatchEvent(new Event("input", { bubbles: true }));
+    await flush();
+    expect(el.getAttribute("aria-invalid")).toBe("true");
+    const msg = root.querySelector(`#${el.getAttribute("aria-describedby")}`);
+    expect(msg?.textContent).toContain("#RRGGBB");
+    expect(store.settings.sheet.accent).toBe(before);
+    el.dispatchEvent(new Event("blur"));
+    await flush();
+    expect(el.value).toBe(before);
+    expect(el.getAttribute("aria-invalid")).not.toBe("true");
+    el.value = "#123456"; el.dispatchEvent(new Event("input", { bubbles: true }));
+    await flush();
+    expect(store.settings.sheet.accent).toBe("#123456");
+    expect(el.getAttribute("aria-invalid")).not.toBe("true");
+  });
+});

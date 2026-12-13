@@ -199,7 +199,7 @@ class Gcode(unittest.TestCase):
 
     def test_config_block_end_without_newline(self):
         head = "; CONFIG_BLOCK_START\n; printer_model = X1\n; CONFIG_BLOCK_END"
-        self.assertTrue(core._read_head(io.BytesIO(head.encode()), len(head)).endswith("CONFIG_BLOCK_END"))
+        self.assertTrue(core._read_head(io.BytesIO(head.encode())).endswith("CONFIG_BLOCK_END"))
 
 
 class Storage(TmpCase):
@@ -276,7 +276,7 @@ class Storage(TmpCase):
 
 class Exports(TmpCase):
     def test_windows_names(self):
-        cases = {"C:\\Users\\x\\quote.HTML": "quote.html", "..\\..\\a.csv": "a.csv", "LPT1.csv": "_LPT1.csv",
+        cases = {"C:\\Docs\\x\\quote.HTML": "quote.html", "..\\..\\a.csv": "a.csv", "LPT1.csv": "_LPT1.csv",
                  "con.x.html": "_con.x.html", "Orçamento 日本.html": "Or_amento.html", "a" * 200 + ".csv":
                  "a" * 76 + ".csv"}
         for name, want in cases.items():

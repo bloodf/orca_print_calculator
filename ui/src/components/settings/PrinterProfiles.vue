@@ -8,6 +8,7 @@ import { t } from "../../i18n";
 import { liveCurrency as currency, liveDigits as digits, patchSettings, store } from "../../state/store";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
 import { presetFor } from "../../state/markup";
+import { savedMachine, shownMachine } from "../../state/derive";
 import type { PrinterProfile } from "../../state/types";
 import { OuiIcon } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
@@ -58,10 +59,10 @@ function remove(model: string): void {
             <p class="sm oui-muted pp-sug">{{ t("printer.suggested", { watts: match(m).watts, how: t(`printer.how.${match(m).how}`) }) }} <span v-if="match(m).estimated" class="oui-chip badge" data-tone="warn">{{ t("printer.estimated") }}</span></p>
           </div>
           <MoneyField
-            :model-value="profile(m)?.acquisitionMinor ?? presetFor(currency)?.printerMinor ?? null" :label="t('field.printerPrice')" :digits="digits" :currency="currency" :step="major" :max="10 ** 9 * major" nullable
-            @update:model-value="(v) => patchPrinter(m, { acquisitionMinor: v })"
+            :model-value="shownMachine(profile(m)?.acquisitionMinor, presetFor(currency)?.printerMinor)" :label="t('field.printerPrice')" :digits="digits" :currency="currency" :step="major" :max="10 ** 9 * major" nullable
+            @update:model-value="(v) => patchPrinter(m, { acquisitionMinor: savedMachine(v) })"
           />
-          <NumberField :model-value="profile(m)?.lifetimeHours ?? presetFor(currency)?.lifetimeHours ?? null" :label="t('field.lifetime')" :scale="1" :step="100" :max="200000" :unit="UNIT.hours" nullable @update:model-value="(v) => patchPrinter(m, { lifetimeHours: v })" />
+          <NumberField :model-value="shownMachine(profile(m)?.lifetimeHours, presetFor(currency)?.lifetimeHours)" :label="t('field.lifetime')" :scale="1" :step="100" :max="200000" :unit="UNIT.hours" nullable @update:model-value="(v) => patchPrinter(m, { lifetimeHours: savedMachine(v) })" />
         </div>
       </li>
     </ul>

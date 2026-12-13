@@ -36,7 +36,9 @@ const off = computed(() => lead(t("spoolman.offlineAlert")));
 const stale = computed(() => lead(t("plates.staleAlert")));
 const readError = computed(() => {
   const e = store.readError;
-  return e ? lead(t(e.code === "denied" ? "plates.readDenied" : "plates.readFailed", { n: e.plate + 1 })) : ["", ""];
+  if (!e) return ["", ""];
+  if (e.code === "outside_temp" || e.plate === null) return lead(t("plates.readOutside"));
+  return lead(t(e.code === "denied" ? "plates.readDenied" : "plates.readFailed", { n: e.plate + 1 }));
 });
 // an import that landed while this quote was open waits like a new slice, but names its file
 const pendingText = computed(() => {
