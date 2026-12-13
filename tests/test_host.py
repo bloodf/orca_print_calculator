@@ -14,7 +14,7 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
-from fakes import LifecycleEvent as LE, LifecycleEvtCode as Code, Preset, ctx, install_orca, run_spooler, load_plugin
+from fakes import LifecycleEvent as LE, LifecycleEvtCode as Code, Preset, ctx, install_orca, run_spooler, load_plugin, require_built
 
 ROOT = Path(__file__).resolve().parents[1]
 FIX = ROOT / "tests" / "fixtures"
@@ -129,9 +129,8 @@ class Loading(HostCase):
         self.pkg.PrintCalculator().register_capabilities()
         self.assertEqual(len(self.orca.registered), 1)
 
-    @unittest.skipUnless((SRC / "orca_print_calculator" / "app.html").is_file(),
-                         "app.html is built by python3 scripts/build.py (CI builds before the tests)")
     def test_page_serves_the_built_app(self):
+        require_built(SRC / "orca_print_calculator" / "app.html", "src/orca_print_calculator/app.html")
         self.assertEqual(self.page.get_ui(), (Path(self.pkg.__file__).parent / "app.html").read_text("utf-8"))
 
     def test_page_basics(self):
@@ -376,6 +375,22 @@ class Rpc(HostCase):
             self.assertEqual(self.pkg.HOST.spooler_folders(), [datadir / "spooler"])
             self.assertIsNotNone(self.pkg.HOST.spooler_state()["spooler"])
 
+    def test_refused_spooler_read_reaches_the_page(self):  # CALC-005: not "Connected" with nothing in it
+        datadir = Path(self.orca.storage_dir).parents[2]
+        (datadir / "spooler").mkdir(exist_ok=True)
+        (datadir / "spooler" / "profiles.json").write_text("{}")
+        run_spooler(datadir)
+        real = self.host_mod.core._read_small_json
+
+        def refuse(path):
+            raise PermissionError("audit: permission required")
+        self.host_mod.core._read_small_json = refuse
+        try:
+            spooler = self.cmd("check_requirements")["data"]["spooler"]
+        finally:
+            self.host_mod.core._read_small_json = real
+        self.assertEqual(spooler, {"url": None, "presetToFilament": {}, "presetToSpool": {}, "readError": "denied"})
+
     def test_no_requirement_check_at_import_or_register(self):
         def boom(*a, **k):
             raise AssertionError("read_spooler_files ran before the page asked")
@@ -488,6 +503,37 @@ class Capture(HostCase):
         self.assertEqual(last["plates"][0]["seconds"], 607)  # the old numbers stay, flagged
         self.slice(0, gcode_file(self.tmp, name=".1.6.gcode"))
         self.assertNotIn("readError", self.events("plates")[-1])
+
+    def test_orca_temp_gcode_outside_the_read_tree_tells_the_page(self):  # CALC-004
+        other = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, other, True)
+        self.slice(0, gcode_file(other, name=".1.42.gcode"))   # Orca's temp name, but not where the grant points
+        self.assertEqual(self.events("plates")[-1], {"plates": [], "readError": {"plate": 0, "code": "outside_temp"}})
+
+    def test_user_export_outside_the_read_tree_stays_quiet(self):  # CALC-004: "Export G-code" is not a slice to read
+        other = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, other, True)
+        self.slice(0, gcode_file(other, name="customer part.gcode"))
+        self.assertEqual(self.events("plates"), [])
+
+    def test_failed_job_logs_no_path(self):  # CALC-013: plugin.log is shared when something fails
+        self.orca.state["plate"] = 0
+        self.on_worker(LE.GCodeExportFinished, ctx(msg=gcode_file(self.tmp)))
+        with self.assertLogs("orca_print_calculator", "INFO") as logs:
+            self.page.on_lifecycle_event(LE.SlicingJobComplete, ctx(msg="/home/someone/Customers/ACME/part.gcode\nDisk full",
+                                                                       code=Code.Warn))
+        self.assertFalse([r for r in logs.output if "/home/" in r or "ACME" in r], logs.output)
+
+    def test_slice_all_without_plate_events_keeps_plates_apart(self):  # CALC-003
+        """Orca 2.5.3's Slice all selects each plate (PartPlateList::select_plate fires PlateSelected synchronously)
+        before slicing it. Without that event the plate is still read from Orca on the next UI-thread event."""
+        for i in range(3):
+            self.orca.state["plate"] = i
+            self.page.on_lifecycle_event(LE.ObjectChanged, ctx())   # any UI-thread event refreshes the selection
+            self.on_worker(LE.SliceStarted, ctx())
+            self.on_worker(LE.GCodeExportFinished, ctx(msg=gcode_file(self.tmp, name=".1.%d.gcode" % (60 + i))))
+            self.page.on_lifecycle_event(LE.SlicingJobComplete, ctx())
+        self.assertEqual([p["index"] for p in self.events("plates")[-1]["plates"]], [0, 1, 2])
 
     def test_export_handler_never_touches_orca(self):
         self.on_worker(LE.GCodeExportFinished, ctx(msg=gcode_file(self.tmp)))
@@ -734,6 +780,20 @@ class Spoolman(HostCase):
         self.assertEqual(data["spools"][0]["remainingWeight"], 412.5)  # SpoolPicker shows grams left
         self.assertEqual(set(data["filaments"][0]), FILAMENT_KEYS)
         self.assertEqual(self.orca.violations, [])
+
+    def test_skipped_rows_are_logged(self):  # CALC-019: core counts malformed rows; the log says so
+        opener = spoolman_opener()
+
+        def with_bad_row(req, timeout=None):
+            res = opener(req, timeout)
+            if req.full_url.endswith("/api/v1/filament"):
+                return FakeResp(req.full_url, [{"id": "x"}, {"id": 3, "name": "PLA", "vendor": None, "material": "PLA"}])
+            return res
+        self.host_mod.opener = with_bad_row
+        with self.assertLogs("orca_print_calculator", "INFO") as logs:
+            self.page.on_message({"type": "cmd", "id": 9, "cmd": "spoolman_fetch", "args": {"url": "http://h:7912"}})
+            self.assertTrue(self.wait_res(9)["ok"])
+        self.assertTrue([r for r in logs.output if "1 malformed row" in r], logs.output)
 
     def test_error_codes(self):
         cases = [

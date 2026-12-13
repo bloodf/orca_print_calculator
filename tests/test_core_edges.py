@@ -199,7 +199,7 @@ class Gcode(unittest.TestCase):
 
     def test_config_block_end_without_newline(self):
         head = "; CONFIG_BLOCK_START\n; printer_model = X1\n; CONFIG_BLOCK_END"
-        self.assertTrue(core._read_head(io.BytesIO(head.encode()), len(head)).endswith("CONFIG_BLOCK_END"))
+        self.assertTrue(core._read_head(io.BytesIO(head.encode())).endswith("CONFIG_BLOCK_END"))
 
 
 class Storage(TmpCase):

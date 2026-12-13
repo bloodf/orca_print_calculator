@@ -86,7 +86,7 @@ def _decode(raw):
     return raw.decode("utf-8", errors="replace")
 
 
-def _read_head(fh, size):
+def _read_head(fh):
     """First 4 KB, extended to CONFIG_BLOCK_END when the config block sits at the head (Bambu)."""
     data = fh.read(HEAD_BYTES)
     while len(data) < HEAD_CAP:
@@ -112,7 +112,7 @@ def read_gcode_parts(path):
     try:
         with open(path, "rb") as fh:
             size = os.fstat(fh.fileno()).st_size
-            head = _read_head(fh, size)
+            head = _read_head(fh)
             fh.seek(max(0, size - TAIL_BYTES))
             tail = _decode(fh.read(TAIL_BYTES))
     except PermissionError as exc:
@@ -646,10 +646,13 @@ def spoolman_fetch(base_url, opener=None, timeout=SPOOLMAN_TIMEOUT, deadline=SPO
 # ------------------------------------------------------ Spooler files (T3.2)
 
 def _read_small_json(path):
+    """Parsed dict, or None for a missing, large or broken file. A refused read (PermissionError) is raised."""
     try:
         if path.stat().st_size > JSON_FILE_CAP:
             return None
         data = json.loads(path.read_text("utf-8"))
+    except PermissionError:
+        raise
     except (OSError, ValueError, RecursionError):  # RecursionError: nesting bomb
         return None
     return data if isinstance(data, dict) else None
@@ -679,7 +682,9 @@ SPOOLER_FILES = ("presence.json", "spooler.log", "spooler_settings.json", "profi
 
 def read_spooler_files(datadir):
     """Spooler plugin data -> {detected, spoolman_url, preset_to_filament, preset_to_spool}. Never raises.
-    `preset_to_spool` comes from profiles.json `spools` (Spooler's presets per spool), which win over the filament's."""
+    `preset_to_spool` comes from profiles.json `spools` (Spooler's presets per spool), which win over the filament's.
+    A refused read adds `read_error: "denied"` (detected: the caller only reads when the mesh sees Spooler running).
+    OrcaSlicer 2.5.3 allows plugins its whole data folder (PluginAuditManager::install_hook), so no grant is asked."""
     result = {"detected": False, "spoolman_url": None, "preset_to_filament": {}, "preset_to_spool": {}}
     try:
         root = Path(datadir) / "spooler"
@@ -693,6 +698,8 @@ def read_spooler_files(datadir):
             url = normalize_base_url(settings.get("spoolman_url"))
         except ValueError:
             url = None
+    except PermissionError:
+        return {**result, "detected": True, "read_error": "denied"}
     except (OSError, TypeError, ValueError):
         return result
     return {"detected": True, "spoolman_url": url, "preset_to_filament": mapping,

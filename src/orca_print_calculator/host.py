@@ -1,8 +1,8 @@
 """Host side: page RPC, slice capture, lifecycle and stale logic. Everything that calls `orca` lives here.
 
-Threads (docs/spike.md): `on_message` and every lifecycle event except `GCodeExportFinished` arrive on the
-UI thread. `GCodeExportFinished` arrives on the slicing worker, where only `core.split_export_msg` and the
-stash lock are used: no `orca` call, no file I/O. Spoolman requests run on a plugin thread.
+Threads (docs/spike.md): `on_message` and every lifecycle event except `SliceStarted` and `GCodeExportFinished`
+arrive on the UI thread. Those two arrive on the slicing worker, where only `core.split_export_msg` and the stash
+lock are used: no `orca` call, no file I/O. Spoolman requests run on a plugin thread.
 Payload field names follow ui/src/state/types.ts; unknown values are None, never 0.
 """
 
@@ -86,6 +86,11 @@ def permissions():
 
 
 TEMP_MODEL_DIR = os.path.dirname(temp_read_root())  # replaced in tests
+
+
+# PartPlate::get_tmp_gcode_path (OrcaSlicer 2.5.3): ".<pid>.<counter>.gcode" in the project's temp folder. A user's
+# "Export G-code" never has this name, so one outside the read tree means the computed temp root is wrong here.
+ORCA_TEMP_GCODE = re.compile(r"\.\d+\.\d+\.gcode")
 
 
 def _in_temp_tree(path):
@@ -364,8 +369,12 @@ class Host:
         info = next((i for i in infos if i["detected"]), None) or (infos[0] if infos else None)
         if info is None:   # no data folder known: nothing to read (never a path relative to OrcaSlicer's own folder)
             return {"url": None, "presetToFilament": {}, "presetToSpool": {}}
-        return {"url": info["spoolman_url"], "presetToFilament": info["preset_to_filament"],
-                "presetToSpool": info["preset_to_spool"]}
+        out = {"url": info["spoolman_url"], "presetToFilament": info["preset_to_filament"],
+               "presetToSpool": info["preset_to_spool"]}
+        if info.get("read_error"):   # refused (OrcaSlicer's audit hook, or the system): the page says so, not "Connected"
+            log.warning("Spooler's files not read: %s", info["read_error"])
+            out["readError"] = info["read_error"]
+        return out
 
     def spooler_state(self):
         """`spooler` (None unless the mesh sees it running), `spoolerState` (its mesh state) and `spoolerLooked`, the
@@ -541,8 +550,8 @@ class Host:
         fresh = [e for e in stash if now - e[2] <= STASH_MAX_AGE]
         if len(fresh) < len(stash):
             log.info("%d stale export(s) dropped", len(stash) - len(fresh))
-        if code != "Ok":
-            log.info("slicing job %s (%s): %d export(s) dropped", code, getattr(ctx, "msg", ""), len(fresh))
+        if code != "Ok":   # code only: the message can hold a user export's path (home and customer folders)
+            log.info("slicing job %s: %d export(s) dropped", code, len(fresh))
             return None
         if not fresh:
             log.info("slicing job complete with no export stashed")
@@ -554,7 +563,12 @@ class Host:
             log.warning("G-code export failed; plate not updated")
             return None
         if not _in_temp_tree(path):
-            log.info("export outside Orca's temp tree (user export?); not read")
+            if ORCA_TEMP_GCODE.fullmatch(os.path.basename(path)):
+                # Orca's own slice, written where this plugin was not granted to read: say so on the page.
+                log.warning("slice written outside the temp folder this plugin may read (%s); not read", TEMP_MODEL_DIR)
+                self.push_plates(readError={"plate": job_plate, "code": "outside_temp"})
+            else:
+                log.info("export outside Orca's temp tree (user export?); not read")
             return None
         return path, job_plate
 
@@ -682,7 +696,10 @@ def cmd_spoolman_fetch(host, args, rid):
     def run():
         reply = {"ok": False, "error": "host_error"}
         try:
-            reply = {"ok": True, "data": spoolman_data(core.spoolman_fetch(base, opener=opener))}
+            raw = core.spoolman_fetch(base, opener=opener)
+            if raw["skipped"]:
+                log.info("spoolman_fetch: %d malformed row(s) skipped", raw["skipped"])
+            reply = {"ok": True, "data": spoolman_data(raw)}
         except core.CoreError as exc:
             log.info("spoolman_fetch failed: %s", exc.code)  # code only: the detail can name the host
             if exc.code == "denied":
