@@ -200,6 +200,16 @@ def spoolman_data(raw):
     }
 
 
+def _app_language():
+    """OrcaSlicer's UI language: app_info()["language"] (OrcaSlicer 2.5.x, PluginHostApp.cpp; UI thread only), else
+    app_language() where a host has it (removed before 2.5.0). None when neither answers. ORG-001"""
+    info = _try(lambda: orca.host.app_info())
+    lang = _text(info.get("language")) if isinstance(info, dict) else None
+    if lang:
+        return lang
+    return _text(_try(lambda: orca.host.app_language())) if hasattr(orca.host, "app_language") else None
+
+
 def _orca_data_dir(path):
     """OrcaSlicer's data folder above `path`: the parent of the nearest orca_plugins folder, only when it holds the
     system/ preset folder OrcaSlicer makes at startup before any plugin loads. A source checkout that merely sits in a
@@ -311,7 +321,7 @@ class Host:
         name = re.sub(r"\.3mf$", "", os.path.basename(path), flags=re.I) if path else None
         preset = _text(_try(lambda: printer.name)) if printer else None  # slot spool picks are kept per printer preset
         return {"projectName": name or None, "printerModel": model, "printerVendor": cfg("printer_vendor"), "printerPreset": preset,
-                "pluginVersion": self.version, "appLanguage": _text(_try(lambda: orca.host.app_language()))}
+                "pluginVersion": self.version, "appLanguage": _app_language()}
 
     def preset_slots(self):
         bundle = _try(orca.host.preset_bundle)
