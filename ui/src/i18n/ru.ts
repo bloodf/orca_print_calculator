@@ -84,6 +84,7 @@ export const ru: Record<MessageKey | PluralExtraKey, string> = {
   "plates.staleBlind": "Отражение, центрирование и несохранённые изменения настроек не отмечают столы. После них нарежьте снова.",
   "plates.readDenied": "Новую нарезку стола {n} не удалось прочитать: OrcaSlicer запретил доступ. Разрешите его, когда OrcaSlicer спросит, или дайте Print Calculator доступ к файлам в окне «Плагины» OrcaSlicer, затем нарежьте снова.",
   "plates.readFailed": "Новую нарезку стола {n} не удалось прочитать. Нарежьте снова в OrcaSlicer; если это повторяется, причину можно найти в журнале плагина.",
+  "plates.readOutside": "Новая нарезка сохранена вне папки, которую Print Calculator может читать, поэтому она не прочитана. Ожидаемая папка указана в журнале плагина.",
   "plates.unitsPerSet_one": "Один цикл этих столов даёт {control} штуку",
   "plates.unitsPerSet_few": "Один цикл этих столов даёт {control} штуки",
   "plates.unitsPerSet_many": "Один цикл этих столов даёт {control} штук",
@@ -712,4 +713,6 @@ export const ru: Record<MessageKey | PluralExtraKey, string> = {
   "req.spooler.version": "Эта версия Spooler не может передать данные калькулятору. Обновите оба до последних версий.",
   "req.linkCopied": "Ссылка скопирована. Вставьте её в браузер.",
   "req.spooler.noFolder": "OrcaSlicer ещё не сообщил плагину, где находится папка данных. Подождите немного, затем нажмите «Проверить снова».",
+  "req.spooler.unreadable": "Файлы не читаются",
+  "req.spooler.denied": "OrcaSlicer запретил доступ к файлам Spooler, поэтому его адрес Spoolman и привязки профилей не используются. Разрешите доступ, если OrcaSlicer спросит, затем нажмите «Проверить снова».",
 };

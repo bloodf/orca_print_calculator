@@ -21,8 +21,9 @@ export type HostPlate = {
   consumption?: Consumption;
   slicedAt: string | null /* ISO time the host captured it */; source: "slice" | "file"; fileName: string | null; slots: HostSlot[];
 };
-/** `presetToSpool`: Spooler's presets made for one spool (profiles.json `spools`); absent from an older host. */
-export type SpoolerInfo = { url: string | null; presetToFilament: Record<string, number>; presetToSpool?: Record<string, number> } | null;
+/** `presetToSpool`: Spooler's presets made for one spool (profiles.json `spools`); absent from an older host.
+ * `readError`: Spooler runs but its files could not be read (`denied`); url and links are then empty. */
+export type SpoolerInfo = { url: string | null; presetToFilament: Record<string, number>; presetToSpool?: Record<string, number>; readError?: string } | null;
 export type SpoolmanSpoolRow = SpoolmanSpool & { remainingWeight?: number | null };
 export type SpoolmanData = { currency: string | null; filaments: SpoolmanFilament[]; spools: SpoolmanSpoolRow[] };
 /** `unreadable`: names of saved files ("settings", "quotes") that exist but could not be read; the host refuses to overwrite them. */

@@ -74,6 +74,7 @@ export const zhCN: Record<MessageKey, string> = {
   "plates.staleBlind": "镜像、居中和未保存的设置更改不会标记盘。完成这些操作后请重新切片。",
   "plates.readDenied": "无法读取盘 {n} 的新切片：OrcaSlicer 拒绝了访问。请在 OrcaSlicer 询问时允许，或在 OrcaSlicer 的插件窗口中为 Print Calculator 授予文件访问权限，然后重新切片。",
   "plates.readFailed": "无法读取盘 {n} 的新切片。请在 OrcaSlicer 中重新切片；如果反复出现，插件日志会说明原因。",
+  "plates.readOutside": "新切片保存在 Print Calculator 可读取的文件夹之外，因此未被读取。插件日志中写明了预期的文件夹。",
   "plates.unitsPerSet_one": "这些盘每轮可产出 {control} 件",
   "plates.unitsPerSet_other": "这些盘每轮可产出 {control} 件",
   "plate.title": "盘 {n}",
@@ -675,4 +676,6 @@ export const zhCN: Record<MessageKey, string> = {
   "req.spooler.version": "此版本的 Spooler 无法与计算器共享数据。请将两者都更新到最新版本。",
   "req.linkCopied": "链接已复制。请粘贴到浏览器中。",
   "req.spooler.noFolder": "OrcaSlicer 尚未告知此插件其数据文件夹的位置。请稍候，然后再次检查。",
+  "req.spooler.unreadable": "文件无法读取",
+  "req.spooler.denied": "OrcaSlicer 拒绝访问 Spooler 的文件，因此不会使用其 Spoolman 地址和预设关联。如果 OrcaSlicer 询问，请允许，然后重新检查。",
 };

@@ -156,6 +156,15 @@ describe("page notices", () => {
     await nextTick();
     expect(el.querySelector("[data-read-error]")).toBeNull();
   });
+  test("a slice written outside the folder the plugin may read is said, with or without a known plate (CALC-004)", async () => {
+    load("ok");
+    store.readError = { plate: null, code: "outside_temp" };
+    const el = await show(PlateNotices);
+    expect(txt(el.querySelector("[data-read-error]"))).toContain("A new slice was saved outside the folder Print Calculator may read");
+    store.readError = { plate: 2, code: "outside_temp" };
+    await nextTick();
+    expect(txt(el.querySelector("[data-read-error]"))).toContain("The plugin log names the folder it expected.");
+  });
   test("stale plates: one short sentence with the way out, and the fine print is in the guide", async () => {
     load("stale");
     const el = await show(PlateNotices);

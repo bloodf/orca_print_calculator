@@ -73,6 +73,7 @@ export const messages = {
   "plates.staleBlind": ["Mirroring, centering and unsaved setting changes don't mark plates. Slice again after them.", "Espelhar, centralizar e mudar ajustes sem salvar não marcam as placas. Fatie de novo depois disso."],
   "plates.readDenied": ["Plate {n}'s new slice couldn't be read: OrcaSlicer refused access. Allow it when OrcaSlicer asks, or give Print Calculator file access in OrcaSlicer's Plugins window, then slice again.", "O novo fatiamento da placa {n} não pôde ser lido: o OrcaSlicer recusou o acesso. Permita quando o OrcaSlicer perguntar, ou dê acesso a arquivos ao Print Calculator na janela Plugins do OrcaSlicer, e fatie de novo."],
   "plates.readFailed": ["Plate {n}'s new slice couldn't be read. Slice again in OrcaSlicer; if it keeps happening, the plugin log says why.", "O novo fatiamento da placa {n} não pôde ser lido. Fatie de novo no OrcaSlicer; se continuar, o log do plugin diz o motivo."],
+  "plates.readOutside": ["A new slice was saved outside the folder Print Calculator may read, so it wasn't read. The plugin log names the folder it expected.", "Um novo fatiamento foi salvo fora da pasta que o Print Calculator pode ler, então não foi lido. O log do plugin informa a pasta esperada."],
   "plates.unitsPerSet_one": ["One run of these plates makes {control} piece", "Uma rodada destas placas rende {control} peça"],
   "plates.unitsPerSet_other": ["One run of these plates makes {control} pieces", "Uma rodada destas placas rende {control} peças"],
   "plate.title": ["Plate {n}", "Placa {n}"],
@@ -674,6 +675,8 @@ export const messages = {
   "req.spooler.version": ["This Spooler version can't share its data with the Calculator. Update both to their latest versions.", "Esta versão do Spooler não consegue compartilhar dados com a Calculadora. Atualize os dois para a versão mais recente."],
   "req.linkCopied": ["Link copied. Paste it into your browser.", "Link copiado. Cole no seu navegador."],
   "req.spooler.noFolder": ["OrcaSlicer hasn't told this plugin where its data folder is yet. Wait a moment, then Check again.", "O OrcaSlicer ainda não informou a este plugin onde fica a pasta de dados. Aguarde um pouco e verifique de novo."],
+  "req.spooler.unreadable": ["Files not readable", "Arquivos não lidos"],
+  "req.spooler.denied": ["OrcaSlicer refused access to Spooler's files, so its Spoolman address and preset links aren't used. Allow it if OrcaSlicer asks, then Check again.", "O OrcaSlicer recusou o acesso aos arquivos do Spooler, então o endereço do Spoolman e os vínculos de perfis dele não são usados. Permita se o OrcaSlicer perguntar e verifique de novo."],
 } satisfies Record<string, readonly [string, string?]>;
 
 export type MessageKey = keyof typeof messages;

@@ -82,6 +82,7 @@ export const pl: Record<MessageKey | PluralExtraKey, string> = {
   "plates.staleBlind": "Odbicie lustrzane, wyśrodkowanie i niezapisane zmiany ustawień nie oznaczają płyt. Po nich potnij ponownie.",
   "plates.readDenied": "Nie można odczytać nowego cięcia płyty {n}: OrcaSlicer odmówił dostępu. Zezwól, gdy OrcaSlicer zapyta, albo daj Print Calculator dostęp do plików w oknie Plugins w OrcaSlicer, a potem potnij ponownie.",
   "plates.readFailed": "Nie można odczytać nowego cięcia płyty {n}. Potnij ponownie w OrcaSlicer; jeśli to się powtarza, przyczyna jest w dzienniku wtyczki.",
+  "plates.readOutside": "Nowe cięcie zapisano poza folderem, który Print Calculator może czytać, więc nie zostało odczytane. Dziennik wtyczki podaje oczekiwany folder.",
   "plates.unitsPerSet_one": "Jeden cykl tych płyt daje {control} sztukę",
   "plates.unitsPerSet_few": "Jeden cykl tych płyt daje {control} sztuki",
   "plates.unitsPerSet_many": "Jeden cykl tych płyt daje {control} sztuk",
@@ -711,4 +712,6 @@ export const pl: Record<MessageKey | PluralExtraKey, string> = {
   "req.spooler.version": "Ta wersja Spoolera nie może udostępniać danych Kalkulatorowi. Zaktualizuj oba do najnowszej wersji.",
   "req.linkCopied": "Link skopiowany. Wklej go w przeglądarce.",
   "req.spooler.noFolder": "OrcaSlicer nie przekazał jeszcze tej wtyczce, gdzie jest jej folder danych. Poczekaj chwilę i sprawdź ponownie.",
+  "req.spooler.unreadable": "Pliki nieczytelne",
+  "req.spooler.denied": "OrcaSlicer odmówił dostępu do plików Spoolera, więc jego adres Spoolman i powiązania profili nie są używane. Zezwól, jeśli OrcaSlicer zapyta, a potem sprawdź ponownie.",
 };

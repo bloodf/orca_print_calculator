@@ -74,6 +74,7 @@ export const de: Record<MessageKey, string> = {
   "plates.staleBlind": "Spiegeln, Zentrieren und nicht gespeicherte Einstellungsänderungen markieren keine Platten. Slicen Sie danach erneut.",
   "plates.readDenied": "Der neue Slice von Platte {n} konnte nicht gelesen werden: OrcaSlicer hat den Zugriff verweigert. Erlauben Sie ihn, wenn OrcaSlicer fragt, oder geben Sie Print Calculator im Plugins-Fenster von OrcaSlicer Dateizugriff, und slicen Sie dann erneut.",
   "plates.readFailed": "Der neue Slice von Platte {n} konnte nicht gelesen werden. Slicen Sie in OrcaSlicer erneut; wenn es wieder passiert, steht der Grund im Plugin-Protokoll.",
+  "plates.readOutside": "Ein neuer Slice wurde außerhalb des Ordners gespeichert, den Print Calculator lesen darf, und wurde deshalb nicht gelesen. Das Plugin-Protokoll nennt den erwarteten Ordner.",
   "plates.unitsPerSet_one": "Ein Durchlauf dieser Platten ergibt {control} Stück",
   "plates.unitsPerSet_other": "Ein Durchlauf dieser Platten ergibt {control} Stück",
   "plate.title": "Platte {n}",
@@ -675,4 +676,6 @@ export const de: Record<MessageKey, string> = {
   "req.spooler.version": "Diese Spooler-Version kann ihre Daten nicht mit dem Rechner teilen. Aktualisieren Sie beide auf die neueste Version.",
   "req.linkCopied": "Link kopiert. Fügen Sie ihn in Ihren Browser ein.",
   "req.spooler.noFolder": "OrcaSlicer hat diesem Plugin seinen Datenordner noch nicht mitgeteilt. Kurz warten, dann erneut prüfen.",
+  "req.spooler.unreadable": "Dateien nicht lesbar",
+  "req.spooler.denied": "OrcaSlicer hat den Zugriff auf die Dateien von Spooler verweigert, daher werden dessen Spoolman-Adresse und Profilzuordnungen nicht verwendet. Erlauben Sie ihn, wenn OrcaSlicer fragt, und prüfen Sie dann erneut.",
 };

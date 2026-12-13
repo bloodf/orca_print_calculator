@@ -74,6 +74,7 @@ export const es: Record<MessageKey, string> = {
   "plates.staleBlind": "Reflejar, centrar y cambiar ajustes sin guardar no marcan las camas. Lamine de nuevo después.",
   "plates.readDenied": "El nuevo laminado de la cama {n} no se pudo leer: OrcaSlicer denegó el acceso. Permítalo cuando OrcaSlicer lo pida, o dé acceso a archivos a Print Calculator en la ventana Plugins de OrcaSlicer, y lamine de nuevo.",
   "plates.readFailed": "El nuevo laminado de la cama {n} no se pudo leer. Lamine de nuevo en OrcaSlicer; si se repite, el registro del plugin dice por qué.",
+  "plates.readOutside": "Un nuevo laminado se guardó fuera de la carpeta que Print Calculator puede leer, así que no se leyó. El registro del plugin indica la carpeta esperada.",
   "plates.unitsPerSet_one": "Una tanda de estas camas produce {control} pieza",
   "plates.unitsPerSet_other": "Una tanda de estas camas produce {control} piezas",
   "plate.title": "Cama {n}",
@@ -675,4 +676,6 @@ export const es: Record<MessageKey, string> = {
   "req.spooler.version": "Esta versión de Spooler no puede compartir sus datos con la Calculadora. Actualice ambos a su última versión.",
   "req.linkCopied": "Enlace copiado. Péguelo en su navegador.",
   "req.spooler.noFolder": "OrcaSlicer aún no le ha indicado a este plugin dónde está su carpeta de datos. Espere un momento y vuelva a comprobar.",
+  "req.spooler.unreadable": "Archivos no legibles",
+  "req.spooler.denied": "OrcaSlicer denegó el acceso a los archivos de Spooler, así que no se usan su dirección de Spoolman ni sus vínculos de perfiles. Permítalo si OrcaSlicer lo pide y luego compruebe de nuevo.",
 };
