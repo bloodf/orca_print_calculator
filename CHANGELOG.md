@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The README describes the current pricing (spare pieces, calculation versions 4 to 6), the slot labels, where the Spooler check is, the Spooler file read in the access table, and that CSV column names stay in English.
 
 ### Fixed
+- On first use the page follows OrcaSlicer's language again. It read it through a call OrcaSlicer 2.5 no longer has, so it fell back to the system language.
 - A slice OrcaSlicer wrote outside the folder the calculator may read is now reported on the page instead of being dropped without a word.
 - A cleared printer price or lifetime no longer comes back as the starting value and keeps charging wear.
 - Reset all settings no longer lets a deleted quote's number be given out again.

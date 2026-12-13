@@ -273,13 +273,18 @@ class Rpc(HostCase):
         self.assertIsNone(state["spooler"])
 
     def test_state_reports_host_language_without_requiring_the_api(self):
+        """OrcaSlicer 2.5.x has no orca.host.app_language: the language is app_info()["language"]
+        (PluginHostApp.cpp, v2.5.3). app_language is only a fallback for a host that has it. ORG-001"""
         self.assertIsNone(self.cmd("get_state")["data"]["host"]["appLanguage"])
-        self.orca.host.app_language = lambda: "pt_BR"
+        self.orca.host.app_info = lambda: {"version": "2.5.3", "language": "pt_BR"}
         self.assertEqual(self.cmd("get_state")["data"]["host"]["appLanguage"], "pt_BR")
         def unavailable():
             raise RuntimeError("GUI not ready")
-        self.orca.host.app_language = unavailable
+        self.orca.host.app_info = unavailable
         self.assertIsNone(self.cmd("get_state")["data"]["host"]["appLanguage"])
+        self.orca.host.app_info = lambda: {"version": "2.5.3"}   # no language key: the older call, if there is one
+        self.orca.host.app_language = lambda: "de_DE"
+        self.assertEqual(self.cmd("get_state")["data"]["host"]["appLanguage"], "de_DE")
 
     def test_state_with_plate_matches_types_ts(self):
         self.slice(0, gcode_file(self.tmp))
