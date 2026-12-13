@@ -1,7 +1,7 @@
 """Build the OrcaSlicer plugin as a pure-Python wheel: dist/orca_print_calculator_any.whl.
 
 Runs the UI build, copies ui/dist/index.html as it is to the generated src/orca_print_calculator/app.html (a plain
-data file in the package, read with importlib.resources), puts the tab icon brand/plugin-icon.png into the generated
+data file in the package, read with pkgutil.get_data), puts the tab icon brand/plugin-icon.png into the generated
 src/orca_print_calculator/_assets.py, then zips the package with hand-written dist-info.
 Zip timestamps are fixed so equal sources give equal bytes.
 """
@@ -22,6 +22,10 @@ SRC = ROOT / "src" / PKG
 UI = ROOT / "ui"
 MODULES = ("core", "host", "mesh")  # mesh.py: copied from ui-foundation by copy_vendored()
 
+
+# Orca Cloud's review reads each Python source and refuses one over 150 kB (Spooler's i18n.py hit it); the page,
+# app.html, is not under that rule (0.14.2 shipped 1.39 MB and passed). docs/release.md "Size limits".
+PY_FILE_CAP = 150_000
 
 ICON = ROOT / "brand" / "plugin-icon.png"  # the store tile at 40 px; OrcaSlicer draws it 20 px high
 
@@ -74,11 +78,19 @@ def wheel_files(project):
     for name, text in sources.items():
         ast.parse(text, name + ".py")  # syntax check only
         files["%s/%s.py" % (PKG, name)] = text.encode("utf-8")
-    # The page as a plain data file: get_ui reads it with importlib.resources.
+    # The page as a plain data file: get_ui reads it with pkgutil.get_data.
     files["%s/app.html" % PKG] = (SRC / "app.html").read_bytes()
     # The icon as a file next to the modules: get_icon's answer while the storage folder is not available yet.
     files["%s/orca_print_calculator-icon.png" % PKG] = icon_png()  # host.ICON_FILE
     return files
+
+
+def check_sizes(files):
+    """Every .py in the wheel under PY_FILE_CAP bytes, or the build stops."""
+    big = sorted("%s (%d B)" % (path, len(data)) for path, data in files.items()
+                 if path.endswith(".py") and len(data) >= PY_FILE_CAP)
+    if big:
+        raise SystemExit("over Orca Cloud's %d B per-module review limit: %s" % (PY_FILE_CAP, ", ".join(big)))
 
 
 def dist_info(project, files):
@@ -119,6 +131,7 @@ def build(out_dir=ROOT / "dist", release_tag=None):
     write_assets(build_ui(), icon_png())
     copy_vendored()
     files = wheel_files(project)
+    check_sizes(files)
     files.update(dist_info(project, files))
     out_dir.mkdir(parents=True, exist_ok=True)
     artifact = out_dir / (PKG + "_any.whl")

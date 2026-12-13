@@ -13,7 +13,7 @@ import unittest
 from unittest import mock
 from pathlib import Path
 
-from fakes import install_orca, install_spooler, load_plugin
+from fakes import install_orca, install_spooler, load_plugin, require_built
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
@@ -189,8 +189,8 @@ class Joining(Case):
 
 
 class Vendored(unittest.TestCase):
-    @unittest.skipUnless(FOUNDATION_MESH.is_file(), "ui/node_modules not installed")
     def test_mesh_is_the_foundations(self):
+        require_built(FOUNDATION_MESH, "ui/node_modules (pnpm -C ui install)")
         self.assertEqual((SRC / "orca_print_calculator" / "mesh.py").read_bytes(), FOUNDATION_MESH.read_bytes())
 
 
