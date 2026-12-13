@@ -198,8 +198,9 @@ function onPlates(data: unknown): void {
   const plates = Array.isArray(d) ? d : d?.plates;
   if (!Array.isArray(plates)) return;
   store.readError = Array.isArray(d) ? null : d.readError ?? null;
-  // imported or saved plates stay until the user opts in; an empty list (project closed) is nothing to offer
-  if (plateOrigin.value !== "live") store.pendingPlates = plates.length ? plates : null;
+  // imported or saved plates stay until the user opts in; an empty list (project closed) is nothing to offer, and neither is
+  // a slice that couldn't be read (the list is the one already offered or shown)
+  if (plateOrigin.value !== "live") { if (!store.readError) store.pendingPlates = plates.length ? plates : null; }
   else setPlates(plates, Array.isArray(d) ? undefined : d.deleted);
 }
 function onHost(data: unknown): void {

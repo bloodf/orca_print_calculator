@@ -509,6 +509,11 @@ class Capture(HostCase):
         self.addCleanup(shutil.rmtree, other, True)
         self.slice(0, gcode_file(other, name=".1.42.gcode"))   # Orca's temp name, but not where the grant points
         self.assertEqual(self.events("plates")[-1], {"plates": [], "readError": {"plate": 0, "code": "outside_temp"}})
+        self.slice(1, gcode_file(self.tmp, name=".1.43.gcode"))
+        self.slice(1, gcode_file(other, name=".1.44.gcode"))
+        last = self.events("plates")[-1]
+        self.assertEqual(last["readError"], {"plate": 1, "code": "outside_temp"})
+        self.assertTrue(last["plates"][0]["stale"])   # the old numbers stay, flagged
 
     def test_user_export_outside_the_read_tree_stays_quiet(self):  # CALC-004: "Export G-code" is not a slice to read
         other = tempfile.mkdtemp()

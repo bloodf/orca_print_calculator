@@ -78,7 +78,7 @@ function removeLogo(): void {
             <div class="row">
               <ColorPicker format="hex" :model-value="sheet.accent.replace('#', '')" :pt="{ preview: { 'aria-label': t('sheet.accent') } }" @update:model-value="(v) => patchSheet({ accent: `#${String(v).replace('#', '')}` })" />
               <InputText id="sheet-accent" class="num se-hex" maxlength="7" spellcheck="false" autocomplete="off" :model-value="hexText ?? sheet.accent" :invalid="hexBad"
-                         :aria-invalid="hexBad ? 'true' : undefined" :aria-describedby="hexBad ? 'sheet-accent-err' : undefined" @input="onHex" @blur="hexDone" @keydown.esc="hexDone" />
+                         :aria-invalid="hexBad ? 'true' : undefined" :aria-describedby="hexBad ? 'sheet-accent-err' : undefined" @input="onHex" @blur="hexDone" @keydown.esc.stop="hexDone" />
               <Button v-if="sheet.accent.toLowerCase() !== DEFAULT_ACCENT.toLowerCase()" text type="button" @click="patchSheet({ accent: DEFAULT_ACCENT })">{{ t("sheet.accentReset") }}</Button>
             </div>
             <p v-if="hexBad" id="sheet-accent-err" class="sm se-hex-err" role="alert">{{ t("sheet.accentInvalid") }}</p>

@@ -566,7 +566,7 @@ class Host:
             if ORCA_TEMP_GCODE.fullmatch(os.path.basename(path)):
                 # Orca's own slice, written where this plugin was not granted to read: say so on the page.
                 log.warning("slice written outside the temp folder this plugin may read (%s); not read", TEMP_MODEL_DIR)
-                self.push_plates(readError={"plate": job_plate, "code": "outside_temp"})
+                self.read_failed(self.path_index.get(path, job_plate), "outside_temp")
             else:
                 log.info("export outside Orca's temp tree (user export?); not read")
             return None
@@ -595,15 +595,20 @@ class Host:
         except core.CoreError as exc:
             # The page says so and flags the plate's old numbers as out of date, instead of keeping them silently.
             log.warning("G-code read failed: %s", exc.code)
-            if index in self.plates:
-                self.plates = {**self.plates, index: {**self.plates[index], "stale": True}}
-            self.push_plates(readError={"plate": index, "code": exc.code})
+            self.read_failed(index, exc.code)
             return
         parsed = core.parse_gcode(head, tail)
         slots = slots_from(parsed, [(s["n"], s["grams"], None) for s in parsed["slots"]], self.preset_slots())
         self.plates = {**self.plates, index: plate(index, parsed["seconds"], slots, "slice", consumption=parsed["consumption"])}
         log.info("plate %d captured: seconds=%s slots=%d", index, parsed["seconds"], len(slots))
         self.push_plates()
+
+    def read_failed(self, index, code):
+        """The page says the new slice wasn't read and flags the plate's old numbers as out of date, instead of keeping
+        them silently. `index` None: the plate is unknown."""
+        if index in self.plates:
+            self.plates = {**self.plates, index: {**self.plates[index], "stale": True}}
+        self.push_plates(readError={"plate": index, "code": code})
 
     def mark_stale(self):
         if all(p["stale"] for p in self.plates.values()):
