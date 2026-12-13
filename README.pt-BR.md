@@ -96,7 +96,7 @@ O plugin está no Orca Cloud: [cloud.orcaslicer.com/p/521c07cf6de2](https://clou
 
 ## 🛠️ Como usar
 
-1. Abra a aba **Print Calculator**. No primeiro uso, **Configure uma vez** pede três coisas: o preço do filamento (conecte o Spoolman, ou pule e use o preço dos perfis), o preço da energia e o valor da sua hora. Se o Spooler estiver instalado, ele oferece o endereço do Spoolman que o Spooler já usa. **Ajustes › Requisitos** mostra se o Spooler foi encontrado e, se não, a pasta onde procurou (`spooler` dentro da pasta de dados do OrcaSlicer).
+1. Abra a aba **Print Calculator**. No primeiro uso, **Configure uma vez** pede três coisas: o preço do filamento (conecte o Spoolman, ou pule e use o preço dos perfis), o preço da energia e o valor da sua hora. Se o Spooler estiver instalado, ele oferece o endereço do Spoolman que o Spooler já usa. **Ajustes › Conexões** mostra se o Spooler está em execução neste OrcaSlicer ("O Spooler não está em execução neste OrcaSlicer." quando não está) e **Verificar de novo** procura outra vez.
 2. Para conectar o Spoolman depois, abra **Ajustes › Conexões**, digite o **Endereço do Spoolman** (por exemplo `http://localhost:7912`) e use **Testar conexão**. O OrcaSlicer pergunta uma vez se o plugin pode acessar esse endereço.
 3. Fatie uma mesa, ou use "Fatiar tudo". Cada mesa aparece em **Placas**. Use **Atualizar** se faltar alguma, ou **Importar arquivo fatiado** para um `.gcode.3mf`.
 4. Clique nos filamentos de uma mesa para ver o preço por kg de cada slot e de onde ele veio. **Trocar** escolhe o carretel do Spoolman que está naquele slot (os mais parecidos primeiro), volta para **Automático** ou deixa você digitar um preço por kg.
@@ -121,6 +121,7 @@ Sem telemetria. Nada sai da sua máquina, a não ser as requisições ao endere�
 | Leitura na pasta temporária de fatiamento do OrcaSlicer | Ler o G-code que o OrcaSlicer gera para cada mesa. |
 | Rede, só para o endereço do Spoolman que você informar | Ler carretéis, filamentos e moeda. Só redirecionamentos dentro do mesmo endereço são seguidos. |
 | Arquivos na pasta de dados do próprio plugin | Guardar ajustes e orçamentos, gravar exportações e o log. |
+| Leitura dos arquivos do Spooler (`spooler/profiles.json` e `spooler/spooler_settings.json` na pasta de dados do OrcaSlicer), só enquanto o Spooler roda | Pegar o endereço do Spoolman e os vínculos de perfis que o Spooler criou. O OrcaSlicer 2.5 deixa plugins lerem a pasta de dados dele sem perguntar; se mesmo assim a leitura for recusada, Ajustes › Conexões mostra "Arquivos não lidos" em vez de "Conectado". |
 
 O plugin não pede acesso total.
 
@@ -161,7 +162,7 @@ Em **Automático**, cada slot é ligado nesta ordem, e a primeira correspondênc
 6. O único filamento do Spoolman com o material do slot e mais ou menos a mesma cor ("Material e cor").
 7. Sem correspondência: um preço por kg digitado por você para esse perfil ("Digitado"), senão o `filament_cost` do perfil por kg, marcado como "perfil do Orca" com uma dica para escolher um carretel.
 
-Cada slot diz de onde veio o preço: "Carretel #14 do Spoolman", "filamento #3", "perfil do Orca" ou "digitado".
+Cada slot diz de onde veio o preço: "Carretel do Spoolman", "Filamento do Spoolman", "perfil do Orca" ou "digitado". Os ids do Spoolman não aparecem.
 
 Um slot sem preço conta como 0 e o painel de preço avisa. Um slot ligado a um filamento do Spoolman sem preço (nenhum carretel com preço, nenhum preço no filamento) segue a mesma regra: preço digitado, depois preço do perfil.
 
@@ -183,7 +184,7 @@ As taxas são calculadas sobre o preço de uma peça e multiplicadas pela quanti
 <details>
 <summary>O que acontece quando uma rodada rende mais peças do que o pedido pede?</summary>
 
-As peças a mais entram no custo do pedido. Cada linha de custo é arredondada uma vez sobre o pedido inteiro, não por peça (versão de cálculo 2), e o markup é medido sobre o custo depois das taxas e do imposto (versão de cálculo 3). Orçamentos salvos antes mantêm os números com que foram salvos. "Reprecificar com o cálculo atual", nas notas do próprio orçamento, aplica o cálculo atual de propósito.
+As peças a mais têm custo próprio: o custo por peça é o custo de uma peça (o custo da rodada dividido pelas peças que ela rende), e as peças a mais aparecem à parte, ainda contadas no custo e no lucro do pedido. Ao lado do preço, "Cobrando as peças a mais" mostra por quanto uma peça seria vendida se as peças a mais fossem cobradas das peças vendidas. Versões de cálculo: 2 arredonda cada linha de custo uma vez sobre o pedido inteiro, 3 mede o markup sobre o custo depois das taxas e do imposto, 4 precifica uma peça e mostra as peças a mais à parte, 5 faz da taxa de falha a chance de cada peça falhar ("Reimprimir só a peça que falhou" reimprime só ela, "Reimprimir a placa inteira" perde a mesa), 6 conta as peças de uma impressão de cada mesa na falha da mesa inteira. Orçamentos salvos antes mantêm os números com que foram salvos. "Reprecificar com o cálculo atual", nas notas do próprio orçamento, aplica o cálculo atual de propósito.
 </details>
 
 <details>
@@ -232,7 +233,7 @@ Limites conhecidos até lá:
 <details>
 <summary>Nenhuma mesa aparece. E agora?</summary>
 
-Fatie uma mesa no OrcaSlicer, use **Atualizar** ou importe um `.gcode.3mf` fatiado. Procure `G-code read failed` no `plugin.log`.
+Fatie uma mesa no OrcaSlicer, use **Atualizar** ou importe um `.gcode.3mf` fatiado. No `plugin.log`, procure `G-code read failed` (o arquivo não pôde ser lido), `slice written outside the temp folder this plugin may read` (a página também avisa), `the sliced plate is unknown` ou `slicing job complete with no export stashed`.
 </details>
 
 <details>
