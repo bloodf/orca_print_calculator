@@ -87,10 +87,10 @@ The plugin is on Orca Cloud: [cloud.orcaslicer.com/p/521c07cf6de2](https://cloud
 | | Rounding and minimum | A minimum order amount and four rounding modes: Exact, Round to 3 significant digits, Ends in 9, Ends in 0 or 5. Rounding always goes up. |
 | | Batch pricing | Quantity, discount tiers and a table with unit cost, unit price, order total, order profit and margin per tier. |
 | | Quote sheet | **Print quote** opens an itemised or summary sheet and the print dialog, where you can save a PDF. The sheet carries your logo, company details, payment terms and accent colour. |
-| | Export | CSV and HTML files go to the plugin data folder and the tab shows the path. **Export list** in the Quotes tab writes one CSV row per quote shown. Column names, row kinds and yes/no stay in English and amounts use "." decimals, so spreadsheets and scripts read every file the same way; item names follow the page language. |
+| | Export | CSV and HTML files go to the `exports` folder in the plugin's data folder. The path of the last export stays under the export buttons with **Copy path**, and **Settings › General** shows the folder. **Export list** in the Quotes tab writes one CSV row per quote shown, named to the minute (`quotes-YYYY-MM-DD-HHMM.csv`). CSV files use ";" and a decimal comma in Portuguese, Spanish, German, Polish and Russian, where Excel expects them, and "," with "." otherwise; **Settings › General › CSV separator** changes it. Column names, row kinds and yes/no stay in English; item names follow the page language. |
 | | Starting values | In BRL, USD and EUR every cost starts with a typical value (price per kWh, labour rate, printer price and lifetime, 5% failure rate, 100% markup). Other currencies start empty. |
 | | Settings | One page with every group (connections, costs, pricing, sales channels, printers, quote sheet, general) and an index that jumps to each. Changes save on their own. |
-| | Currency and theme | Any currency, taken from Spoolman or set in Settings. The page is built to follow OrcaSlicer's dark and light themes, in lime with a deep green bar; this is not verified inside OrcaSlicer yet. |
+| | Currency and theme | Any currency, taken from Spoolman or set in Settings. The page follows OrcaSlicer's dark and light themes, in lime with a deep green bar; both are checked in headless Chrome, not yet on a recorded run inside OrcaSlicer. |
 
 <a id="-how-to-use"></a>
 
@@ -125,7 +125,7 @@ No telemetry. Nothing leaves your machine except requests to the Spoolman addres
 
 The plugin does not ask for full access.
 
-Its data folder is `orca_plugins/plugin_data/<plugin name>/` inside OrcaSlicer's data folder. The `<plugin name>` is not confirmed yet (see [docs/live-run.md](docs/live-run.md)).
+Its data folder is under `orca_plugins/plugin_data/` inside OrcaSlicer's data folder (an Orca Cloud install adds a folder per account). The exports folder in it is shown in **Settings › General** with **Copy path**.
 
 | File | What it holds |
 |---|---|
@@ -220,9 +220,9 @@ OrcaSlicer does not say which plate changed, so the tab marks the whole project.
 <details>
 <summary>Has it been tested inside OrcaSlicer?</summary>
 
-Not yet. The page and the pricing engine are tested outside OrcaSlicer with a mock host, and the Python host against a fake `orca` module. Nothing has run against a real OrcaSlicer, Spoolman server or printer. The procedure for that is in [docs/live-run.md](docs/live-run.md).
+It is released on Orca Cloud and runs inside OrcaSlicer 2.5 for its subscribers. The automated tests run outside OrcaSlicer: the page and the pricing engine against a mock host, the Python host against a fake `orca` module, Spoolman against a local fake server. How the host finds slices, plates and Spooler's files was checked against OrcaSlicer 2.5.3's source on macOS. A full recorded run of the checklist in [docs/live-run.md](docs/live-run.md) is still to be done.
 
-Known limits until then:
+Known limits:
 
 - G-code parsing for Bambu Lab printers rests on synthetic fixtures, and real Bambu output may differ. The only real fixtures come from a Snapmaker U1.
 - Linux and Windows temp-folder paths, printing and the file picker are unverified.

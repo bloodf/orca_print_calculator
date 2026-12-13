@@ -760,7 +760,7 @@ field rule; auto-expanded when filled): Title (defaults to project name), Custom
 
 **QuotesView**: header row: title "Quotes" xl 600, count muted, search input (240px, `search` icon prefix,
 filters title/customer/number), then `.btn` "Export list" (`download` icon, `title` `quotes.exportListHelp`, shown while
-at least one row is listed): `quoteFlow.exportQuoteList(shown)` sends `export_file` `quotes-YYYY-MM-DD.csv` (local day)
+at least one row is listed): `quoteFlow.exportQuoteList(shown)` sends `export_file` `quotes-YYYY-MM-DD-HHMM.csv` (local minute)
 built by `quoteCsv.buildQuoteListCsv`: BOM, CRLF, header `quote_no,date,customer,title,currency,channel,quantity,unit_price,
 total,margin_pct,complete`, one row per listed quote from its frozen `summary` (never recomputed), money in the quote's own
 currency digits, text cells through the formula guard, `complete` = `yes` when `savedExportBlock` allows export. Same
@@ -1255,7 +1255,7 @@ via `Intl.PluralRules` with `_one` / `_other` suffixed keys. `i18n.ts` exports `
 | Count | `1,000 pieces` | `1.000 peças` | |
 | Date | `Nov 10, 2026` | `10 de nov. de 2026` | `Intl.DateTimeFormat(locale, {dateStyle: "medium"})` |
 | Quote number | `#0042` | `nº 0042` | zero-pad 4 |
-| CSV | `.` decimal, no grouping, no symbol, ISO date | same | locale-independent (§9.3) |
+| CSV | `.` or `,` decimal by separator, no grouping, no symbol, ISO date | same | separator by language or setting (§9.3) |
 
 ### 8.2 Keys — app, navigation, header
 
@@ -1799,8 +1799,11 @@ explicit whitelist object (`SheetModel`), never by hiding fields of the internal
 
 ### 9.3 CSV (internal, `quote-0042.csv`)
 
-UTF-8 with BOM (spreadsheets detect it), comma separator, CRLF, RFC 4180 quoting, `.` decimal, no grouping, no
-currency symbol, amounts in major units with `digits` decimals, ISO 8601 dates. One header row then one row per
+UTF-8 with BOM (spreadsheets detect it), CRLF, RFC 4180 quoting, no grouping, no currency symbol. Separator and decimal
+mark: `;` and `,` for pt-BR, es, de, pl and ru, `,` and `.` for en and zh-CN (Excel splits a double-clicked CSV on the
+system list separator); Settings › General › CSV separator (`settings.csvSeparator`: auto, comma, semicolon) overrides
+it. Column names, `kind` and yes/no stay English. Amounts in major units with `digits` decimals, ISO 8601 dates. One header
+row then one row per
 line:
 
 `quote_no,date,customer,title,currency,channel,quantity,kind,item,per_piece,per_order`

@@ -87,10 +87,10 @@ O plugin está no Orca Cloud: [cloud.orcaslicer.com/p/521c07cf6de2](https://clou
 | | Arredondamento e mínimo | Pedido mínimo e quatro modos de arredondamento: Exato, Arredondar para 3 dígitos significativos, Termina em 9, Termina em 0 ou 5. O arredondamento sempre sobe. |
 | | Preço por lote | Quantidade, faixas de desconto e uma tabela com custo unitário, preço unitário, total do pedido, lucro do pedido e margem por faixa. |
 | | Folha de orçamento | **Imprimir orçamento** abre a folha detalhada ou resumida e a janela de impressão, onde dá para salvar em PDF. A folha leva seu logo, dados da empresa, condições de pagamento e cor de destaque. |
-| | Exportação | Os arquivos CSV e HTML vão para a pasta de dados do plugin, e a aba mostra o caminho. **Exportar lista**, na aba Orçamentos, grava uma linha de CSV por orçamento listado. Nomes de coluna, tipos de linha e yes/no ficam em inglês e os valores usam "." como decimal, para que planilhas e scripts leiam todo arquivo do mesmo jeito; os nomes dos itens seguem o idioma da página. |
+| | Exportação | Os arquivos CSV e HTML vão para a pasta `exports`, dentro da pasta de dados do plugin. O caminho da última exportação fica sob os botões de exportar, com **Copiar caminho**, e **Ajustes › Geral** mostra a pasta. **Exportar lista**, na aba Orçamentos, grava uma linha de CSV por orçamento listado, com nome até o minuto (`quotes-AAAA-MM-DD-HHMM.csv`). Os CSV usam ";" e vírgula decimal em português, espanhol, alemão, polonês e russo, como o Excel espera, e "," com "." nos outros idiomas; **Ajustes › Geral › Separador do CSV** muda isso. Nomes de coluna, tipos de linha e yes/no ficam em inglês; os nomes dos itens seguem o idioma da página. |
 | | Valores iniciais | Em BRL, USD e EUR todo custo começa com um valor típico (preço do kWh, mão de obra, preço e vida útil da impressora, 5% de falha, 100% de markup). Outras moedas começam vazias. |
 | | Ajustes | Uma página com todos os grupos (conexões, custos, preço, canais de venda, impressoras, folha de orçamento, geral) e um índice que leva a cada um. As alterações são salvas sozinhas. |
-| | Moeda e tema | Qualquer moeda, vinda do Spoolman ou definida nos Ajustes. A página foi feita para seguir os temas escuro e claro do OrcaSlicer, em lima com uma barra verde-escura; isso ainda não foi verificado dentro do OrcaSlicer. |
+| | Moeda e tema | Qualquer moeda, vinda do Spoolman ou definida nos Ajustes. A página segue os temas escuro e claro do OrcaSlicer, em lima com uma barra verde-escura; os dois são conferidos no Chrome headless, ainda não numa execução registrada dentro do OrcaSlicer. |
 
 <a id="-como-usar"></a>
 
@@ -125,7 +125,7 @@ Sem telemetria. Nada sai da sua máquina, a não ser as requisições ao endere�
 
 O plugin não pede acesso total.
 
-A pasta de dados dele é `orca_plugins/plugin_data/<nome do plugin>/`, dentro da pasta de dados do OrcaSlicer. O `<nome do plugin>` ainda não foi confirmado (veja [docs/live-run.md](docs/live-run.md)).
+A pasta de dados dele fica em `orca_plugins/plugin_data/`, dentro da pasta de dados do OrcaSlicer (uma instalação pelo Orca Cloud acrescenta uma pasta por conta). A pasta de exportações aparece em **Ajustes › Geral**, com **Copiar caminho**.
 
 | Arquivo | O que guarda |
 |---|---|
@@ -220,9 +220,9 @@ O OrcaSlicer não diz qual mesa mudou, então a aba marca o projeto inteiro. Ela
 <details>
 <summary>O plugin já foi testado dentro do OrcaSlicer?</summary>
 
-Ainda não. A página e o motor de preços são testados fora do OrcaSlicer, com um host simulado, e o host em Python contra um módulo `orca` falso. Nada foi executado contra um OrcaSlicer, servidor Spoolman ou impressora reais. O roteiro para isso está em [docs/live-run.md](docs/live-run.md) (em inglês).
+Ele está publicado no Orca Cloud e roda dentro do OrcaSlicer 2.5 para quem assina. Os testes automáticos rodam fora do OrcaSlicer: a página e o motor de preços contra um host simulado, o host em Python contra um módulo `orca` falso, o Spoolman contra um servidor falso local. Como o host encontra fatiamentos, mesas e os arquivos do Spooler foi conferido no código-fonte do OrcaSlicer 2.5.3 no macOS. Uma execução completa e registrada do roteiro em [docs/live-run.md](docs/live-run.md) (em inglês) ainda falta.
 
-Limites conhecidos até lá:
+Limites conhecidos:
 
 - A leitura de G-code de impressoras Bambu Lab se baseia em arquivos sintéticos, e a saída real da Bambu pode ser diferente. Os únicos arquivos reais vêm de uma Snapmaker U1.
 - Os caminhos temporários no Linux e no Windows, a impressão e o seletor de arquivos não foram verificados.

@@ -10,8 +10,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - In Costs › Printer and energy, clear Printer price (or Lifetime): the field stays empty, "printer wear not counted" shows and no depreciation is charged.
 - In Settings › Quote sheet, type `#12` in the accent colour field: it is marked invalid with a message, and leaving the field puts the saved colour back.
 - With quotes saved and some deleted, Reset all settings, then save a new quote: it gets the next number, not one used before.
+- With the page in Portuguese (or Spanish, German, Polish, Russian), export a quote as CSV and double-click it: Excel shows columns and the amounts are numbers. Settings › General › CSV separator switches back to commas.
+- Export a quote: its path stays under the buttons with Copy path after the message closes. Settings › General shows the exports folder. Export the quote list twice in one day: both files are kept.
+- Enter a new Spoolman address and press Test connection: OrcaSlicer asks once for access, without a "not allowed" message first.
+
+### Added
+- CSV separator in Settings › General: Auto (by language), comma or semicolon. Auto uses ";" and a decimal comma in Portuguese, Spanish, German, Polish and Russian, where Excel expects them.
+- The path of the last export stays under the export buttons with Copy path, and Settings › General shows the exports folder.
 
 ### Changed
+- The quote list CSV is named to the minute (`quotes-YYYY-MM-DD-HHMM.csv`), so a second export the same day no longer replaces the first.
+- The first request to a new Spoolman address asks OrcaSlicer again at once when it is refused, so OrcaSlicer's prompt appears without a second click. The "not allowed" message now speaks to a user who answered No.
+- The README says what is known about running inside OrcaSlicer instead of "not tested yet".
 - Importing a sliced file sends only the slice data the calculator reads, not the whole file, so large files no longer freeze OrcaSlicer while they load.
 - Settings › Connections says "Files not readable" when Spooler runs but its files could not be read, instead of "Connected".
 - The README describes the current pricing (spare pieces, calculation versions 4 to 6), the slot labels, where the Spooler check is, the Spooler file read in the access table, and that CSV column names stay in English.
