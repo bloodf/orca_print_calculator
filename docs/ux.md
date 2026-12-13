@@ -233,7 +233,7 @@ github.com/bloodf/orca-ui-foundation. Documentation for PrimeVue is primevue.org
   (`components/base/dialogFocus.ts`). Header tabs use manual activation (arrows move focus, Enter/Space switches); Settings tabs select
   on focus. Settings groups wrap instead of scrolling at narrow widths or zoom.
 - **Language**: PrimeVue's own strings (dialog close, labels) follow the plugin language, switched at runtime from `App.vue`.
-- **Bundle**: 387,010 B before, 877 kB after (gzip 119.7 kB → 226.7 kB); CI limit 900,000 B. Breakdown and reasons are in the migration report.
+- **Bundle**: 387,010 B before, 877 kB after (gzip 119.7 kB → 226.7 kB); CI limit 900,000 B then (1,410,000 B now, see docs/release.md "Size limits"). Breakdown and reasons are in the migration report.
 - **Not changed**: engine, store, bridge protocol, Python host, profiles, accounting, Undo draft, completeness rules.
 
 
@@ -1914,7 +1914,7 @@ pt-BR, keyboard only for one full pass.
 - [ ] Unknown host values (`seconds`/`grams` null fixture, Bambu fixture) render "—" and a not-counted flag, never `0`.
 - [ ] Import: non-.3mf, > 100 MB, plain project .3mf (no slice data) each give their own message; progress bar moves while reading; cancel works; current plates survive a failed import.
 - [ ] Stale wording says "may be"; every plate card shows "sliced {time}"; first-run checklist shows the permission line.
-- [ ] Bundle (single file) ≤ 900,000 B (was 400,000 B before the Vue + PrimeVue migration; see §4.0).
+- [ ] Bundle (single file) ≤ 1,410,000 B (900,000 B at the Vue + PrimeVue migration, 400,000 B before it; see §4.0 and docs/release.md).
 - [ ] `impeccable detect --json ui/src` triaged.
 
 ---

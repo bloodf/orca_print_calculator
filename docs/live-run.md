@@ -47,8 +47,8 @@ It writes no `.install_state.json`. A local plugin with no sidecar is discovered
 until you enable it in the Plugins dialog (spike.md, "Installed copy"). Reinstall after a code change by quitting
 Orca, running the script again, and relaunching.
 
-Before moving on: `unzip -l dist/orca_print_calculator_any.whl` lists `orca_print_calculator/{__init__,_assets,core,host}.py`,
-`orca_print_calculator/app.html`, the icon and a `.dist-info/`. Check `ls -l` on `ui/dist/index.html`: expect about 880 kB (limit 900,000 B).
+Before moving on: `unzip -l dist/orca_print_calculator_any.whl` lists `orca_print_calculator/{__init__,_assets,core,host,mesh}.py`,
+`orca_print_calculator/app.html`, the icon and a `.dist-info/`. Check `ls -l` on `ui/dist/index.html`: expect about 1.39 MB (limit 1,410,000 B).
 
 ## Steps
 
@@ -80,13 +80,13 @@ Confirms: tab and icon registration (Q7 context).
 
 Do: with the tab never opened, open the 3-plate project. Then open the tab and start a stopwatch.
 
-See: the page (about 880 kB, one file with a module script) shows state within 10 s. A blank page or the host-error
+See: the page (about 1.39 MB, one file with a module script) shows state within 10 s. A blank page or the host-error
 screen means `SetPage` or the bridge failed: collect per "If something fails" and stop.
 Log: there is no dedicated line for events before the tab opened. Read the order: `loaded 0.2.0` is written when the
 tab loads. A capture line (`export stashed ...` or `plate K captured ...`) before the first `loaded` line means events
 arrive before the tab exists. If you sliced before opening the tab and there are no such lines, those plates are
 missing from the tab. Also check `debug_*.log` has no `[AUDIT] block`.
-Confirms: Q7 (`SetPage` accepts ~880 kB with a module script); checklist C9; C4 and C5 (project name, printer vendor
+Confirms: Q7 (`SetPage` accepts ~1.39 MB with a module script); checklist C9; C4 and C5 (project name, printer vendor
 in the header).
 
 ### 4. Single slice
@@ -270,13 +270,13 @@ runs this on those systems.
 
 ## Checklist: assumptions resting on unverified spike items
 
-From the host author, verbatim. Fill the Result column (pass, fail, not seen) during the run.
+From the host author, verbatim. Fill the Result column (pass, fail, not seen) during the run. A result marked "Source" was read from OrcaSlicer's source and still wants a live confirmation.
 
 | # | Assumption | Step | Result |
 |---|---|---|---|
 | C1 | The `fs_read` path `<gettempdir>/orcaslicer_<uid>/orcaslicer_model/*` stops the read prompt on macOS (spike run 2). The Linux and Windows paths are unverified and marked so in the code. | 1, 4, 5 | |
 | C2 | Each plate's export event comes before its slice-complete event, with exactly one export waiting each time. If several are waiting, I pair the last and log a warning. | 4, 5, 6 | |
-| C3 | `orca.host.model().current_plate_index()` exists and names the selected plate when the page loads and after a project opens; `PlateSelected` carries the new plate's index (Slice all selects each plate before slicing it). The spike's form was `orca.host.model()`, not the `plater().model()` named in the plan. | 4, 5 | |
+| C3 | `orca.host.model().current_plate_index()` exists and names the selected plate when the page loads and after a project opens; `PlateSelected` carries the new plate's index (Slice all selects each plate before slicing it). The spike's form was `orca.host.model()`, not the `plater().model()` named in the plan. | 4, 5 | Source, not a live run (OrcaSlicer v2.5.3): Slice all calls `select_plate()` before each plate (`Plater.cpp`, `m_cur_slice_plate`), and `PartPlateList::select_plate` fires `PlateSelected` with the index synchronously on the UI thread when the plate changes; lifecycle dispatch is synchronous (`fire_lifecycle_event`). Pass from source. |
 | C4 | `orca.host.plater().project_path()` exists. Project name is the file name without `.3mf`, or null. | 3 | |
 | C5 | Printer presets have a `printer_vendor` key. If not, vendor is always null. | 3, 8 | |
 | C6 | A filament preset's `config_value("filament_cost"/"filament_notes"/"filament_type")` and `full_config_value("filament_colour")` (assumed `;`-separated) return the shapes I assumed. | 8 | |
@@ -286,8 +286,8 @@ From the host author, verbatim. Fill the Result column (pass, fail, not seen) du
 | C10 | A network request denied on a background thread arrives as `PermissionError` (mapped to the `denied` code), and a prompt answered on the UI thread then covers the whole host. | 10, 11 | |
 | C11 | In a real `.gcode.3mf`, `project_settings.config` is JSON lists, and the `<filament id>` values in `slice_info` start at 1. | 16 | |
 | C12 | Thumbnails are skipped (`thumb: null`) because the spike never confirmed `plate_N.png` sits next to the G-code. | 17 | |
-| C13 | A plugin's storage folder sits under `<datadir>/orca_plugins/...`. Spooler detection relies on that to find the Orca data folder. | 17 | |
-| C14 | Orca keeps one temp G-code path per plate for the plate's lifetime (spike §2), so a path seen before is paired with its own plate even when another plate is selected when the job completes. Neither export event carries a plate index (spike §2: `index` is -1), so a path not seen before goes to the plate that was selected when the job's `SliceStarted` fired (tracked on the UI thread from `PlateSelected`), never to the plate selected at completion; with no plate known, the slice is not recorded (log: `the sliced plate is unknown`). Check: start the first slice of plate 1, select plate 2 before it ends; the numbers land on plate 1. The path map is cleared on `PlateCreated` (a plate inserted before others may renumber them without `PlateDeleted`). | 4, 5 | |
+| C13 | A plugin's storage folder sits under `<datadir>/orca_plugins/...`. Spooler detection relies on that to find the Orca data folder. | 17 | Source, not a live run (v2.5.3): the storage folder is under `data_dir()/orca_plugins`, and `data_dir()` is a globally allowed read/write root for plugins (`PluginAuditManager::install_hook`), so Spooler's files there need no grant. Pass from source. |
+| C14 | Orca keeps one temp G-code path per plate for the plate's lifetime (spike §2), so a path seen before is paired with its own plate even when another plate is selected when the job completes. Neither export event carries a plate index (spike §2: `index` is -1), so a path not seen before goes to the plate that was selected when the job's `SliceStarted` fired (tracked on the UI thread from `PlateSelected`), never to the plate selected at completion; with no plate known, the slice is not recorded (log: `the sliced plate is unknown`). Check: start the first slice of plate 1, select plate 2 before it ends; the numbers land on plate 1. The path map is cleared on `PlateCreated` (a plate inserted before others may renumber them without `PlateDeleted`). | 4, 5 | Source, not a live run (v2.5.3): `PartPlate::get_tmp_gcode_path` makes the path once per plate (`.<pid>.<counter>.gcode`) and keeps it in `m_tmp_gcode_path`; the name carries a global counter, not the plate index. Pass from source. |
 | C15 | A user "Export G-code" fires `GCodeExportFinished` with a path outside the temp tree. It is never read (log: `export outside Orca's temp tree (user export?); not read`), and exports older than 120 s or beyond the last 8 are dropped before pairing. | 8 | |
 | C16 | Orca has no plate move/reorder event. `PlateCreated` marks every plate stale; reordering plates by drag is not detected until the next slice. `PlateDeleted` pushes `plates` with `deleted: <index>`. | 7 | |
 

@@ -1,6 +1,6 @@
 # Development
 
-The UI is Vue 3 and PrimeVue 5 (shared Orca UI foundation 5.0.8, the `@orca-plugins/ui-foundation` dependency: theme, components, icons and the Manrope font) with TypeScript and Vite, built into one offline HTML file. The host is Python 3.12 with no dependencies.
+The UI is Vue 3 and PrimeVue 5 (the shared Orca UI foundation, the `@orca-plugins/ui-foundation` dependency at the tag pinned in `ui/package.json`: theme, components, icons and the Manrope font) with TypeScript and Vite, built into one offline HTML file. The host is Python 3.12 with no dependencies.
 
 ```bash
 pnpm -C ui install
@@ -9,7 +9,7 @@ pnpm -C ui test                      # engine and UI tests
 pnpm -C ui test:coverage             # same, with coverage thresholds
 pnpm -C ui typecheck
 pnpm -C ui lint
-python3 -m unittest discover tests   # host tests (run scripts/build.py once first)
+python3 -m unittest discover tests   # host tests; the wheel tests read dist/ (run scripts/build.py first; CI fails without it)
 python3 scripts/gen_contract.py --check
 python3 scripts/build.py             # build the wheel into dist/
 scripts/dev-install.sh               # build and copy into OrcaSlicer (macOS)
