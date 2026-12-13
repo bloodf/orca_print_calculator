@@ -22,7 +22,7 @@ SRC = ROOT / "src"
 
 # Field lists copied from ui/src/state/types.ts (HostState, HostInfo, HostPlate, HostSlot, SpoolerInfo)
 # and ui/src/engine/match.ts (SpoolmanFilament, SpoolmanSpool).
-STATE_KEYS = {"host", "plates", "settings", "quotes", "spooler", "spoolerState", "spoolerLooked", "unreadable", "unloaded", "restored", "reset", "busy", "noLock"}
+STATE_KEYS = {"host", "plates", "settings", "quotes", "spooler", "spoolerState", "spoolerLooked", "unreadable", "unloaded", "restored", "reset", "busy", "noLock", "exportsDir"}
 HOST_KEYS = {"projectName", "printerModel", "printerVendor", "printerPreset", "pluginVersion", "appLanguage"}
 PLATE_KEYS = {"index", "name", "seconds", "stale", "thumb", "slicedAt", "source", "fileName", "slots", "consumption"}
 SLOT_KEYS = {"n", "preset", "grams", "color", "costPerKg", "notes", "material"}
@@ -198,6 +198,7 @@ class OfflineStorage(unittest.TestCase):
         state = self.cmd("get_state")
         self.assertTrue(state["ok"])
         self.assertIsNone(state["data"]["settings"])   # built-in defaults
+        self.assertIsNone(state["data"]["exportsDir"])   # not known until storage is
         self.assertEqual(state["data"]["unreadable"], ["settings", "quotes"])   # the page writes neither
         self.assertEqual(self.cmd("save_settings", {"settings": {}})["error"], "unreadable")
         self.ready = True   # networking came up: the next get_state reads the files
@@ -259,6 +260,10 @@ class Rpc(HostCase):
         self.host_mod.COMMANDS["get_state"] = lambda host, args, rid: 1 / 0
         res = self.cmd("get_state", id=9)
         self.assertEqual(res, {"type": "res", "id": 9, "ok": False, "error": "host_error"})
+
+    def test_state_names_the_exports_folder(self):  # CALC-014: Settings › General shows where exports go
+        state = self.cmd("get_state")["data"]
+        self.assertEqual(state["exportsDir"], os.path.join(self.orca.storage_dir, "exports"))
 
     def test_state_shape_matches_types_ts(self):
         state = self.cmd("get_state")["data"]

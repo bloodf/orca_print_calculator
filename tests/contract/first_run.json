@@ -16,6 +16,7 @@
    {
     "data": {
      "busy": [],
+     "exportsDir": "/orca-data/orca_plugins/plugin_data/orca_print_calculator/exports",
      "host": {
       "appLanguage": null,
       "pluginVersion": "0.0.0-dev",

@@ -11,6 +11,7 @@ import { exportBlock, exportQuote, isDirty, savedOf } from "../../quoteFlow";
 import { saveBusy, saveQuote } from "../../state/quotes";
 import { setView, store } from "../../state/store";
 import { priced, m } from "../price/priceState";
+import LastExport from "./LastExport.vue";
 
 const saved = computed(() => savedOf());
 const dirty = computed(() => isDirty());
@@ -43,6 +44,7 @@ async function print(): Promise<void> {
       <span v-if="total" class="oui-meta num total">{{ total }}</span>
     </div>
     <p v-if="blockKey && !gapBlock" id="qa-block" class="oui-meta" role="status">{{ t(blockKey) }}</p>
+    <LastExport />
   </div>
 </template>
 

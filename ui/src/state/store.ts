@@ -45,6 +45,9 @@ export const store = reactive({
   busy: [] as string[],
   /** Files on a folder that cannot lock: never written, so other windows' work is safe. */
   noLock: [] as string[],
+  /** Where export_file writes (null until the host has a storage folder), and the path of this page's last export. CALC-014 */
+  exportsDir: null as string | null,
+  lastExport: null as string | null,
   quarantined: [] as unknown[],
   spooler: null as SpoolerInfo,
   spoolerLooked: [] as string[],
@@ -287,6 +290,7 @@ let busyTimer: ReturnType<typeof setTimeout> | undefined;
 function takeBusy(s: HostState): void {
   store.busy = namesOf(s.busy);
   store.noLock = namesOf(s.noLock);
+  store.exportsDir = typeof s.exportsDir === "string" ? s.exportsDir : null;
   armBusy();
 }
 /** One timer while anything is busy. A read that failed (or threw) leaves store.busy as it was: ask again. */

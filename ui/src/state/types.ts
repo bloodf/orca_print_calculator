@@ -29,7 +29,7 @@ export type SpoolmanData = { currency: string | null; filaments: SpoolmanFilamen
 /** `unreadable`: names of saved files ("settings", "quotes") that exist but could not be read; the host refuses to overwrite them. */
 /** `unloaded`: of those, the ones not read only because the host had no storage folder yet (read again before a save). */
 /** `spoolerLooked`: the folders the host searched for Spooler's files, shown when it isn't found; absent from an older host. */
-export type HostState = { host: HostInfo; plates: HostPlate[]; settings: Settings | null; quotes: SavedQuote[] | null; spooler: SpoolerInfo; spoolerLooked?: string[]; /** Spooler on the plugin mesh: running, stale, other_process, newer, incompatible, update or absent. */ spoolerState?: string; unreadable?: string[]; unloaded?: string[]; /** Damaged files the host restored from their .bak, or had to start empty; told once. */ restored?: string[]; reset?: string[]; /** Held by another window at this read (also in unloaded); asked again. */ busy?: string[]; /** On a folder that cannot lock: never written. */ noLock?: string[] };
+export type HostState = { host: HostInfo; plates: HostPlate[]; settings: Settings | null; quotes: SavedQuote[] | null; spooler: SpoolerInfo; spoolerLooked?: string[]; /** Spooler on the plugin mesh: running, stale, other_process, newer, incompatible, update or absent. */ spoolerState?: string; unreadable?: string[]; unloaded?: string[]; /** Damaged files the host restored from their .bak, or had to start empty; told once. */ restored?: string[]; reset?: string[]; /** Held by another window at this read (also in unloaded); asked again. */ busy?: string[]; /** On a folder that cannot lock: never written. */ noLock?: string[]; /** Where exports are written; null before storage. */ exportsDir?: string | null };
 
 export type PrinterProfile = { watts: number | null; acquisitionMinor: number | null; lifetimeHours: number | null };
 export type CatalogExtra = { key: string; label: string; unitMinor: number; qtyE3: number; per: "piece" | "plate" | "order"; /** Units on hand at qty scale (E3); absent or null = stock not tracked. */ stockE3?: number | null };
@@ -44,8 +44,11 @@ export type Defaults = {
   shipping: { mode: ShippingMode; minor: number }; discountTiers: DiscountTier[];
 };
 export type OverridableKey = keyof Defaults;
+export type CsvSeparator = "auto" | "comma" | "semicolon";
 export type Settings = {
   version: 1; onboarded: boolean; language: Lang; currency: string | null; defaultsCurrency: string | null;
+  /** CSV exports: "auto" follows the page language (";" and decimal comma where Excel expects them). Absent in older files. */
+  csvSeparator?: CsvSeparator;
   spoolman: { url: string; /** While url is empty: the server the slot picks were made on. */ picksUrl?: string; /** Seconds between Spoolman re-reads while the page shows; 0 = off. */ refreshS?: number }; defaults: Defaults;
   channels: ChannelDef[]; comparedChannelIds: string[]; defaultChannelId: string;
   printers: Record<string, PrinterProfile>; // key = printer_model

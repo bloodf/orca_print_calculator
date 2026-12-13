@@ -470,7 +470,9 @@ class Host:
         return {"host": self.host_info(), "plates": self.plate_list(), "settings": settings, "quotes": quotes,
                 **self.spooler_state(), "unreadable": unreadable, "unloaded": unloaded, **notes,
                 "busy": [STORE_KEYS[n] for n in (core.SETTINGS_FILE, core.QUOTES_FILE) if n in self.busy],
-                "noLock": [STORE_KEYS[n] for n in (core.SETTINGS_FILE, core.QUOTES_FILE) if n in self.no_lock]}
+                "noLock": [STORE_KEYS[n] for n in (core.SETTINGS_FILE, core.QUOTES_FILE) if n in self.no_lock],
+                # where export_file writes (core.write_export); None until OrcaSlicer gives a storage folder
+                "exportsDir": os.path.join(self.storage(), core.EXPORT_DIR) if self.storage() else None}
 
     def on_message(self, page, data):
         self.page = page

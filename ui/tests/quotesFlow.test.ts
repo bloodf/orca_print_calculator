@@ -3,7 +3,7 @@ import { nextTick } from "vue";
 import QuotesView from "../src/views/QuotesView.vue";
 import { mount, txt } from "./priceKit";
 import { BridgeError } from "../src/bridge";
-import { t } from "../src/i18n";
+import { setLocale, t } from "../src/i18n";
 import { HOST, plates, settings, spoolman } from "../src/mock/fixtures";
 import { exportQuote, exportQuoteList, exportText, sheetFor } from "../src/quoteFlow";
 import { deleteQuote, openQuote, saveQuote } from "../src/state/quotes";
@@ -139,10 +139,43 @@ describe("export the quote list", () => {
     calls.length = 0;
     await exportQuoteList(store.quotes.filter((q) => q.customer === "Bruno"), new Date(2026, 10, 14, 9));
     const sent = calls.find((c) => c.cmd === "export_file")!.args as { name: string; text: string };
-    expect(sent.name).toBe("quotes-2026-11-14.csv");
+    expect(sent.name).toBe("quotes-2026-11-14-0900.csv");
     expect(sent.text.split("\r\n").filter(Boolean)).toHaveLength(2); // header + Bruno's quote only
     expect(sent.text).toContain(",Bruno,");
-    expect(toasts.list[toasts.list.length - 1]?.title).toBe(t("export.saved", { path: "/out/quotes-2026-11-14.csv" }));
+    expect(toasts.list[toasts.list.length - 1]?.title).toBe(t("export.saved", { path: "/out/quotes-2026-11-14-0900.csv" }));
+  });
+  test("CSV exports use the separator setting; auto follows the page language (CALC-009)", async () => {
+    await saveQuote(true);
+    store.settings = { ...store.settings, csvSeparator: "semicolon" };
+    await exportQuoteList(store.quotes, new Date(2026, 10, 14, 9));
+    await exportQuote("csv", store.quotes[0]!);
+    const sent = calls.filter((c) => c.cmd === "export_file").map((c) => (c.args as { text: string }).text);
+    for (const text of sent) expect(text.split("\r\n")[0]).toContain("quote_no;date;customer");
+    calls.length = 0;
+    store.settings = { ...store.settings, csvSeparator: "auto" };
+    setLocale("de");
+    try {
+      await exportQuoteList(store.quotes, new Date(2026, 10, 14, 9));
+      expect((calls.find((c) => c.cmd === "export_file")!.args as { text: string }).text).toContain("quote_no;date");
+    } finally { setLocale("en"); }
+    calls.length = 0;
+    await exportQuoteList(store.quotes, new Date(2026, 10, 14, 9));
+    expect((calls.find((c) => c.cmd === "export_file")!.args as { text: string }).text).toContain("quote_no,date");
+  });
+  test("the quote list is named to the minute, so a second export the same day keeps the first (CALC-014)", async () => {
+    await saveQuote(true);
+    await exportQuoteList(store.quotes, new Date(2026, 10, 14, 9, 5));
+    await exportQuoteList(store.quotes, new Date(2026, 10, 14, 16, 42));
+    expect(calls.filter((c) => c.cmd === "export_file").map((c) => (c.args as { name: string }).name)).toEqual(["quotes-2026-11-14-0905.csv", "quotes-2026-11-14-1642.csv"]);
+  });
+  test("the last export's path stays in the store after the toast is gone (CALC-014)", async () => {
+    await saveQuote(true);
+    store.lastExport = null;
+    await exportQuote("csv", store.quotes[0]!);
+    expect(store.lastExport).toBe(`/out/quote-${String(store.quotes[0]!.no).padStart(4, "0")}.csv`);
+    failExport = "denied";
+    await exportQuoteList(store.quotes);
+    expect(store.lastExport).toMatch(/quote-\d{4}\.csv$/); // a failed export does not replace it
   });
   test("a host failure says so", async () => {
     await saveQuote(true);
