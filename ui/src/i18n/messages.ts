@@ -515,6 +515,7 @@ export const messages = {
   "sheet.taxIdHelp": ["CNPJ, VAT number or similar. Printed as typed.", "CNPJ, CPF ou outro registro. Sai como você digitar."],
   "sheet.accent": ["Accent color", "Cor de destaque"],
   "sheet.accentReset": ["Default color", "Cor padrão"],
+  "sheet.accentInvalid": ["Type a colour as #RRGGBB, for example #4A7A12.", "Digite a cor como #RRGGBB, por exemplo #4A7A12."],
   "sheet.phone": ["Phone", "Telefone"],
   "sheet.email": ["Email", "E-mail"],
   "sheet.website": ["Website", "Site"],

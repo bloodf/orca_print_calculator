@@ -38,10 +38,15 @@ async function onPick(e: Event): Promise<void> {
   if (r.ok) patchSheet({ logo: r.logo });
   else showToast({ title: t(`sheet.logoError.${r.error}`), tone: "error" });
 }
+// The typed text is kept here while it isn't a colour yet: the field says so, and blur or Escape goes back to the saved one.
+const hexText = ref<string | null>(null);
+const hexBad = computed(() => hexText.value !== null && !HEX.test(hexText.value.trim()));
 function onHex(e: Event): void {
-  const v = (e.target as HTMLInputElement).value.trim();
-  if (HEX.test(v)) patchSheet({ accent: v });
+  const v = (e.target as HTMLInputElement).value;
+  hexText.value = v;
+  if (HEX.test(v.trim())) { patchSheet({ accent: v.trim() }); hexText.value = null; }
 }
+function hexDone(): void { hexText.value = null; }
 function removeLogo(): void {
   const before = sheet.value.logo;
   patchSheet({ logo: "" });
@@ -72,9 +77,11 @@ function removeLogo(): void {
             <label for="sheet-accent" class="sm oui-muted">{{ t("sheet.accent") }}</label>
             <div class="row">
               <ColorPicker format="hex" :model-value="sheet.accent.replace('#', '')" :pt="{ preview: { 'aria-label': t('sheet.accent') } }" @update:model-value="(v) => patchSheet({ accent: `#${String(v).replace('#', '')}` })" />
-              <InputText id="sheet-accent" class="num se-hex" maxlength="7" spellcheck="false" autocomplete="off" :model-value="sheet.accent" :invalid="!HEX.test(sheet.accent)" @input="onHex" />
+              <InputText id="sheet-accent" class="num se-hex" maxlength="7" spellcheck="false" autocomplete="off" :model-value="hexText ?? sheet.accent" :invalid="hexBad"
+                         :aria-invalid="hexBad ? 'true' : undefined" :aria-describedby="hexBad ? 'sheet-accent-err' : undefined" @input="onHex" @blur="hexDone" @keydown.esc="hexDone" />
               <Button v-if="sheet.accent.toLowerCase() !== DEFAULT_ACCENT.toLowerCase()" text type="button" @click="patchSheet({ accent: DEFAULT_ACCENT })">{{ t("sheet.accentReset") }}</Button>
             </div>
+            <p v-if="hexBad" id="sheet-accent-err" class="sm se-hex-err" role="alert">{{ t("sheet.accentInvalid") }}</p>
           </div>
         </div>
       </fieldset>
@@ -131,4 +138,5 @@ function removeLogo(): void {
   .se { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-column-gap: 24px; align-items: start; }
   .se-preview { position: sticky; top: calc(52px + 12px); }
 }
+.se-hex-err { color: var(--oui-danger); margin-top: 4px; }
 </style>

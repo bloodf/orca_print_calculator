@@ -549,6 +549,7 @@ export const ru: Record<MessageKey | PluralExtraKey, string> = {
   "sheet.taxIdHelp": "ИНН, номер плательщика НДС или аналог. Печатается как введено.",
   "sheet.accent": "Акцентный цвет",
   "sheet.accentReset": "Цвет по умолчанию",
+  "sheet.accentInvalid": "Введите цвет в виде #RRGGBB, например #4A7A12.",
   "sheet.phone": "Телефон",
   "sheet.email": "Эл. почта",
   "sheet.website": "Сайт",

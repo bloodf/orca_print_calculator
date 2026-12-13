@@ -27,7 +27,8 @@ function reset(): void {
   clearTimeout(timer);
   armed.value = false;
   const before = store.settings;
-  patchSettings(() => defaultSettings(null, t("channel.directName"), liveCurrency.value));
+  // The quote counter is not a preference: a number given out before (even to a quote since deleted) is never reused.
+  patchSettings((s) => { const d = defaultSettings(null, t("channel.directName"), liveCurrency.value); return { ...d, sheet: { ...d.sheet, nextNo: Math.max(d.sheet.nextNo, s.sheet.nextNo) } }; });
   void fetchSpoolman(true);
   showToast({ title: t("about.resetDone"), action: { label: t("common.undo"), run: () => restore(before) } });
 }
@@ -41,7 +42,8 @@ function reset(): void {
       <p class="sm oui-muted lbl">{{ t("about.readme") }}</p>
       <CopyValue :value="README_URL" />
     </div>
-    <Button severity="danger" outlined type="button" :aria-live="armed ? 'polite' : undefined" @click="reset">{{ armed ? t("about.resetConfirm") : t("about.resetAll") }}</Button>
+    <Button severity="danger" outlined type="button" @click="reset">{{ armed ? t("about.resetConfirm") : t("about.resetAll") }}</Button>
+    <p role="status" class="oui-sr" data-reset-status>{{ armed ? t("about.resetConfirm") : "" }}</p>
   </div>
 </template>
 

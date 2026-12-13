@@ -516,6 +516,7 @@ export const de: Record<MessageKey, string> = {
   "sheet.taxIdHelp": "USt-IdNr., Steuernummer oder Ähnliches. Wird wie eingegeben gedruckt.",
   "sheet.accent": "Akzentfarbe",
   "sheet.accentReset": "Standardfarbe",
+  "sheet.accentInvalid": "Geben Sie eine Farbe als #RRGGBB ein, zum Beispiel #4A7A12.",
   "sheet.phone": "Telefon",
   "sheet.email": "E-Mail",
   "sheet.website": "Website",

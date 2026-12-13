@@ -516,6 +516,7 @@ export const es: Record<MessageKey, string> = {
   "sheet.taxIdHelp": "NIF, RFC, CUIT u otro registro. Se imprime tal como lo escriba.",
   "sheet.accent": "Color de acento",
   "sheet.accentReset": "Color predeterminado",
+  "sheet.accentInvalid": "Escriba un color como #RRGGBB, por ejemplo #4A7A12.",
   "sheet.phone": "Teléfono",
   "sheet.email": "Correo electrónico",
   "sheet.website": "Sitio web",

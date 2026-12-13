@@ -548,6 +548,7 @@ export const pl: Record<MessageKey | PluralExtraKey, string> = {
   "sheet.taxIdHelp": "NIP, numer VAT lub podobny. Drukowany tak, jak go wpiszesz.",
   "sheet.accent": "Kolor akcentu",
   "sheet.accentReset": "Kolor domyślny",
+  "sheet.accentInvalid": "Wpisz kolor jako #RRGGBB, na przykład #4A7A12.",
   "sheet.phone": "Telefon",
   "sheet.email": "E-mail",
   "sheet.website": "Strona WWW",

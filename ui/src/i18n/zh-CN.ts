@@ -516,6 +516,7 @@ export const zhCN: Record<MessageKey, string> = {
   "sheet.taxIdHelp": "统一社会信用代码、增值税号等。按输入内容打印。",
   "sheet.accent": "强调色",
   "sheet.accentReset": "默认颜色",
+  "sheet.accentInvalid": "请以 #RRGGBB 格式输入颜色，例如 #4A7A12。",
   "sheet.phone": "电话",
   "sheet.email": "电子邮箱",
   "sheet.website": "网站",
