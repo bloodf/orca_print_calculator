@@ -98,7 +98,7 @@ O plugin está no Orca Cloud: [cloud.orcaslicer.com/p/521c07cf6de2](https://clou
 
 1. Abra a aba **Print Calculator**. No primeiro uso, **Configure uma vez** pede três coisas: o preço do filamento (conecte o Spoolman, ou pule e use o preço dos perfis), o preço da energia e o valor da sua hora. Se o Spooler estiver instalado, ele oferece o endereço do Spoolman que o Spooler já usa. **Ajustes › Conexões** mostra se o Spooler está em execução neste OrcaSlicer ("O Spooler não está em execução neste OrcaSlicer." quando não está) e **Verificar de novo** procura outra vez.
 2. Para conectar o Spoolman depois, abra **Ajustes › Conexões**, digite o **Endereço do Spoolman** (por exemplo `http://localhost:7912`) e use **Testar conexão**. O OrcaSlicer pergunta uma vez se o plugin pode acessar esse endereço.
-3. Fatie uma mesa, ou use "Fatiar tudo". Cada mesa aparece em **Placas**. Use **Atualizar** se faltar alguma, ou **Importar arquivo fatiado** para um `.gcode.3mf`.
+3. Fatie uma mesa, ou use "Fatiar tudo". Cada mesa aparece em **Placas**. Use **Atualizar** se faltar alguma, ou **Importar arquivo fatiado** para um `.gcode.3mf`. Se você cancelar a importação, as mesas atuais serão mantidas.
 4. Clique nos filamentos de uma mesa para ver o preço por kg de cada slot e de onde ele veio. **Trocar** escolhe o carretel do Spoolman que está naquele slot (os mais parecidos primeiro), volta para **Automático** ou deixa você digitar um preço por kg.
 5. Abra as seções em **Custos** e preencha o que se aplica: **Impressora e energia**, **Mão de obra**, **Extras e acessórios**, **Frete**, **Taxas do canal e imposto**.
 6. Em **Preço**, escolha o **Canal de venda**, as **Peças pedidas** e o **Markup**. **Para onde vai o preço** divide o preço por linha de custo, taxas, imposto e lucro.
@@ -130,7 +130,8 @@ A pasta de dados dele fica em `orca_plugins/plugin_data/`, dentro da pasta de da
 | Arquivo | O que guarda |
 |---|---|
 | `settings.json`, `quotes.json` | Seus ajustes e orçamentos salvos. Cada arquivo tem limite de 16 MiB ao salvar; se os orçamentos passarem disso, apague os antigos. |
-| `exports/` | Os arquivos CSV e HTML que você exporta. |
+| `quote-number.json` e sua cópia `.bak` | O próximo número de orçamento disponível. Apagar um orçamento ou redefinir os ajustes mantém o contador. Uma gravação interrompida pode pular um número. |
+| `exports/` | Arquivos CSV e HTML exportados. Se o nome já existir, o próximo arquivo recebe `-2`, `-3` e assim por diante. **Copiar caminho** usa o novo nome. |
 | `plugin.log` | Um log rotativo de 512 kB com um backup. Registra capturas de mesas e erros, e nunca o endereço do seu Spoolman. |
 
 Os preços da calculadora são sugestões. Revise antes de passar um orçamento ao cliente e confira as taxas dos canais com a tabela atual de cada plataforma.
@@ -150,6 +151,8 @@ O Orca Cloud só lista uma versão depois que ela é publicada, então ele pode 
 
 Clique nos filamentos de uma mesa, depois em **Trocar** no slot. A lista mostra seus carretéis do Spoolman, primeiro os do mesmo material e da cor mais próxima. Escolha o carretel que está naquele slot, ou **Automático**. A escolha fica guardada para aquele perfil de impressora e número de slot, então quatro slots com o mesmo perfil de filamento podem ter cada um seu carretel, e ela continua lá depois de reiniciar. Você também pode digitar um preço por kg.
 
+Se o slot não tiver nome de perfil, o preço digitado ou o carretel escolhido vale apenas para aquele slot naquela mesa. Ao substituir a mesa, escolha novamente. O arquivo fatiado mantém o preço e as notas do perfil usado no fatiamento.
+
 Um carretel escolhido dá ao slot o próprio preço (preço do carretel dividido pelo peso inicial, senão o preço do filamento), e o aviso de estoque compara os gramas do slot com o que resta nesse carretel.
 
 Em **Automático**, cada slot é ligado nesta ordem, e a primeira correspondência vale:
@@ -167,12 +170,16 @@ Cada slot diz de onde veio o preço: "Carretel do Spoolman", "Filamento do Spool
 Um slot sem preço conta como 0 e o painel de preço avisa. Um slot ligado a um filamento do Spoolman sem preço (nenhum carretel com preço, nenhum preço no filamento) segue a mesma regra: preço digitado, depois preço do perfil.
 
 Sem carretel escolhido ou vinculado, o preço por kg vem do carretel do filamento usado mais recentemente que não esteja arquivado (preço do carretel dividido pelo peso inicial). Sem carretel, vem do preço do filamento dividido pelo peso dele.
+
+O preço por kg exibido é arredondado. O cálculo do material usa o preço e o peso originais. Um carretel de 2 kg comprado por R$ 16,99 aparece como R$ 8,50/kg e custa R$ 16,99 se você usar tudo.
 </details>
 
 <details>
 <summary>Como o preço sugerido é calculado?</summary>
 
 Markup sobre o custo. O preço sugerido é o menor preço cujo lucro, depois das taxas do canal e do imposto, é pelo menos o markup vezes o custo. Sem taxas, 100% vende pelo dobro do custo. Num canal com taxa de 20%, um custo de 10,00 vende a 25,00, e os 10,00 de lucro ficam depois da taxa. Os números de "Margem" são o lucro como parte do preço.
+
+Digite o markup com até duas casas decimais. O pedido mínimo pode elevar o preço até uma faixa com taxa maior. A calculadora aumenta o preço até manter pelo menos o lucro que você teria após o desconto e o arredondamento.
 </details>
 
 <details>
@@ -184,19 +191,27 @@ As taxas são calculadas sobre o preço de uma peça e multiplicadas pela quanti
 <details>
 <summary>O que acontece quando uma rodada rende mais peças do que o pedido pede?</summary>
 
-As peças a mais têm custo próprio: o custo por peça é o custo de uma peça (o custo da rodada dividido pelas peças que ela rende), e as peças a mais aparecem à parte, ainda contadas no custo e no lucro do pedido. Ao lado do preço, "Cobrando as peças a mais" mostra por quanto uma peça seria vendida se as peças a mais fossem cobradas das peças vendidas. Versões de cálculo: 2 arredonda cada linha de custo uma vez sobre o pedido inteiro, 3 mede o markup sobre o custo depois das taxas e do imposto, 4 precifica uma peça e mostra as peças a mais à parte, 5 faz da taxa de falha a chance de cada peça falhar ("Reimprimir só a peça que falhou" reimprime só ela, "Reimprimir a placa inteira" perde a mesa), 6 conta as peças de uma impressão de cada mesa na falha da mesa inteira. Orçamentos salvos antes mantêm os números com que foram salvos. "Reprecificar com o cálculo atual", nas notas do próprio orçamento, aplica o cálculo atual de propósito.
+Se uma rodada de R$ 2,00 rende 10 peças e o cliente pede 3 a R$ 0,40, o pedido rende R$ 1,20. A margem por peça é de 50%, mas as sete sobras custam R$ 1,40 e o pedido dá prejuízo de R$ 0,80. **Preço por lote** mostra a margem unitária e o lucro do pedido inteiro. "Cobrando as peças a mais" mostra quanto cobrar se o cliente também pagar pelas sobras.
+
+A versão 2 do cálculo arredonda cada linha de custo uma vez por pedido. A versão 3 usa o markup sobre o custo após taxas e impostos. A versão 4 separa o custo das sobras. A versão 5 considera a taxa de falha como a chance de perder uma peça. Escolha "Reimprimir só a peça que falhou" se der para aproveitar as outras peças. Escolha "Reimprimir a placa inteira" se a falha de uma peça comprometer a mesa inteira. A versão 6 conta as peças impressas juntas em cada mesa. A versão 7 usa a probabilidade integral de perder a mesa, mantém o markup e o custo exato do material nos preços novos e preserva o lucro ao aplicar um mínimo que mude a faixa de taxas. Confira o aviso se a chance de perder a mesa ultrapassar 95%. Os orçamentos antigos mantêm o cálculo original até você escolher **Reprecificar com o cálculo atual**. O preço por kg já arredondado permanece como foi salvo.
 </details>
 
 <details>
 <summary>Por que não consigo imprimir ou exportar um orçamento?</summary>
 
 O que o fatiamento não informou (tempo de impressão, peso ou uso de filamento, preço do filamento) é salvo como desconhecido, nunca como zero. Dá para salvar esse rascunho, mas ele não pode ser exportado, impresso nem enviado enquanto estiver incompleto. A lista abaixo do preço diz o que falta.
+
+Fatie novamente se faltar o peso de algum slot ou se a soma dos pesos divergir do total informado. Corrija os campos destacados ou pressione Esc para recuperar o último valor válido. Ao salvar um rascunho com erro de preenchimento, os últimos números válidos ficam guardados para revisão. Se reabrir o rascunho, confira os números antes de escolher **Usar os últimos valores válidos**. Defina uma quantidade inicial diferente para cada faixa de desconto. Enquanto houver quantidades repetidas, a estimativa fica sem descontos.
 </details>
 
 <details>
 <summary>Um orçamento salvo muda quando eu mudo os ajustes?</summary>
 
 Não. O orçamento guarda os próprios dados, mesas, preços e moeda. Ao abrir depois, os números aparecem como foram salvos, mesmo que você tenha mudado ajustes ou moeda.
+
+**Usar os ajustes atuais** copia a impressora, as taxas dos canais e os custos padrão para o orçamento quando as moedas coincidem. Aplique os ajustes outra vez para incluir mudanças posteriores. Não há conversão de moeda. A impressão usa a versão salva, inclusive o número e o título. Se deixar o título em branco, o número identifica o orçamento mesmo com outro projeto aberto.
+
+**Tentar novamente** repete a mesma gravação. Se o primeiro pedido já chegou ao disco, a nova tentativa mantém o número.
 </details>
 
 <details>
@@ -208,7 +223,7 @@ Meça uma impressão com uma tomada inteligente: kWh dividido pelas horas de imp
 <details>
 <summary>O que o aviso de estoque conta?</summary>
 
-Nos extras, todas as linhas do mesmo item somadas: por peça (inclusive as sobras), por cópia de mesa e rodada, e por pedido. No filamento, a aba avisa quando um orçamento imprime mais de um filamento do Spoolman do que os carretéis não arquivados ainda têm, contando cada cópia de mesa e rodada. Filamento sem peso restante no Spoolman não é verificado. Nada é descontado sozinho.
+A calculadora soma os usos de cada extra por peça (inclusive as sobras), cópia de mesa, rodada e pedido. Para um carretel escolhido ou vinculado, só vale o saldo dele. Nos outros casos, a calculadora soma os carretéis ativos do filamento após descontar a demanda já atribuída a carretéis específicos. O orçamento salva a origem do preço, a escolha do carretel e o endereço local do servidor Spoolman para conferir o estoque atual ao reabrir. Esses dados ficam fora dos documentos do cliente. Se o servidor mudar ou o estoque original não puder ser verificado, confira os carretéis. Nada é baixado do estoque automaticamente.
 </details>
 
 <details>
