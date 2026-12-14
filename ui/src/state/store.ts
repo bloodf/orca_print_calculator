@@ -25,6 +25,7 @@ export const store = reactive({
   error: null as string | null,
   view: "calc" as View,
   preview: false,
+  previewQuote: null as SavedQuote | null,
   host: EMPTY_HOST,
   plates: [] as HostPlate[],
   /** A live slice that arrived while imported or saved plates are on screen (shown as "New slice" with "Use it"). */
@@ -178,10 +179,15 @@ export function setView(view: View): void {
   if (saveTimer) void flushSettings(true); // quiet: leaving a view is not a user-visible save; nothing pending means nothing to save, and no "Saved" flash on entry
   store.view = view;
 }
-export const resetDraft = (): void => { store.draft = newDraft(store.settings); store.pendingPlates = null; };
+export function closePreview(): void {
+  store.preview = false;
+  store.previewQuote = null;
+}
+export const resetDraft = (): void => { closePreview(); store.draft = newDraft(store.settings, store.host.projectName); store.pendingPlates = null; };
 
 // ---- plates ----
 export function setPlates(plates: HostPlate[], deleted?: number): void {
+  if (store.preview && store.previewQuote && plates.length) { store.pendingPlates = plates; return; }
   store.plates = plates;
   store.pendingPlates = null;
   const shifted = deleted === undefined ? store.draft : { ...store.draft, plates: shiftPlateControls(store.draft.plates, deleted) };
@@ -204,7 +210,7 @@ function onPlates(data: unknown): void {
   store.readError = Array.isArray(d) ? null : d.readError ?? null;
   // imported or saved plates stay until the user opts in; an empty list (project closed) is nothing to offer, and neither is
   // a slice that couldn't be read (the list is the one already offered or shown)
-  if (plateOrigin.value !== "live") { if (!store.readError) store.pendingPlates = plates.length ? plates : null; }
+  if (plateOrigin.value !== "live" || store.pendingPlates) { if (!store.readError) store.pendingPlates = plates.length ? plates : null; }
   else setPlates(plates, Array.isArray(d) ? undefined : d.deleted);
 }
 function onHost(data: unknown): void {
@@ -403,7 +409,7 @@ function applyState(s: HostState): void {
   store.spoolerLooked = s.spoolerLooked ?? [];
   store.spoolerState = s.spoolerState ?? "";
   store.plates = s.plates ?? [];
-  store.draft = newDraft(store.settings);
+  store.draft = newDraft(store.settings, store.host.projectName);
   store.pendingPlates = null;
   store.spoolman = { state: "unset", data: NO_SPOOLMAN_DATA, error: null };
   dataUrl = null;

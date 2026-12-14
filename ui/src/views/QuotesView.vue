@@ -9,7 +9,7 @@ import { computed, ref } from "vue";
 import { OuiBanner, OuiEmpty, OuiIcon, OuiPanel, OuiToolbar, type OuiIconData } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
 import { lead } from "../components/base/lead";
-import { count, date, money, percent, quoteNo } from "../format";
+import { count, date, money, percent, quoteNo, quoteTitle } from "../format";
 import { intlLocale, t } from "../i18n";
 import { exportQuote, exportQuoteList, printQuote } from "../quoteFlow";
 import { deleteQuote, duplicateQuote, openQuote } from "../state/quotes";
@@ -71,7 +71,7 @@ const skipped = computed(() => lead(t("quotes.skipped", { n: store.skippedQuotes
           <tbody>
             <tr v-for="x in shown" :key="x.id">
               <td class="num no">{{ quoteNo(x.no, loc) }}</td>
-              <td><div class="what"><Button text severity="secondary" type="button" class="title" :title="x.title" data-quote-title @click="openQuote(x.id)"><span class="oui-strong oui-truncate">{{ x.title }}</span></Button><span class="oui-meta oui-truncate cust">{{ x.customer || "—" }}</span></div></td>
+              <td><div class="what"><Button text severity="secondary" type="button" class="title" :title="quoteTitle(x, loc)" data-quote-title @click="openQuote(x.id)"><span class="oui-strong oui-truncate">{{ quoteTitle(x, loc) }}</span></Button><span class="oui-meta oui-truncate cust">{{ x.customer || "—" }}</span></div></td>
               <td class="num opt2">{{ date(x.updatedAt, loc) }}</td>
               <td class="num oui-num opt2">{{ count(x.summary.quantity, loc) }}</td>
               <td class="opt"><span class="oui-chip chan">{{ x.summary.channelName }}</span></td>

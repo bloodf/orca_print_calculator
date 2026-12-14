@@ -6,8 +6,8 @@ import { mulDivRound } from "./engine/costs";
 import { LEGACY_CALC, PIECE_CALC, type ChannelOk, type QuoteOk, type QuoteInput } from "./engine/quote";
 import { safeDigits } from "./state/derive";
 import type { SavedQuote } from "./state/types";
-import { decimalString } from "./format";
-import { t, type Locale } from "./i18n";
+import { decimalString, quoteTitle } from "./format";
+import { intlLocale, t, type Locale } from "./i18n";
 import type { CsvSeparator } from "./state/types";
 
 export type CsvFormat = { sep: "," | ";"; dec: "." | "," };
@@ -44,7 +44,7 @@ export function buildCsv(s: CsvSource, f: CsvFormat = COMMA): string {
   const q = s.input.quantity;
   const m = (n: number) => csvMoney(n, dg, f);
   const x = (v: string) => csvText(v, f);
-  const head = [s.no === null ? "" : String(s.no).padStart(4, "0"), x(s.dateIso), x(s.customer), x(s.title), x(s.currency), x(sel.name), String(q)];
+  const head = [s.no === null ? "" : String(s.no).padStart(4, "0"), x(s.dateIso), x(s.customer), x(quoteTitle(s, intlLocale())), x(s.currency), x(sel.name), String(q)];
   const row = (kind: string, item: string, piece = "", order = "") => [...head, kind, x(item), piece, order].join(f.sep);
   const taxBp = s.input.channels.find((c) => c.id === sel.id)?.taxBp ?? 0;
   const tax = mulDivRound(sel.price, taxBp, 10000);
@@ -78,7 +78,7 @@ export function buildQuoteListCsv(quotes: readonly SavedQuote[], complete: (q: S
   const x = (v: string) => csvText(v, f);
   const rows = quotes.map((q) => {
     const m = (n: number) => csvMoney(n, safeDigits(q.currency), f);
-    return [String(q.no).padStart(4, "0"), x(q.updatedAt), x(q.customer), x(q.title), x(q.currency), x(q.summary.channelName),
+    return [String(q.no).padStart(4, "0"), x(q.updatedAt), x(q.customer), x(quoteTitle(q, intlLocale())), x(q.currency), x(q.summary.channelName),
       String(q.summary.quantity), m(q.summary.price), m(q.summary.grandTotal), csvPct(q.summary.marginBp, f), complete(q) ? "yes" : "no"].join(f.sep);
   });
   return CSV_BOM + [QUOTE_LIST_HEADER.join(f.sep), ...rows].join("\r\n") + "\r\n";

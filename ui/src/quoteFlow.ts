@@ -76,6 +76,8 @@ function refuse(q: SavedQuote): boolean {
 
 /** From a list row, export that record as is. From the calculator, an unsaved or changed quote is saved first (toast from saveQuote). */
 export async function exportQuote(kind: ExportKind, q: SavedQuote | null = null): Promise<void> {
+  const why = q ? "" : exportBlock();
+  if (why) { showToast({ title: t(why), tone: "error" }); return; }
   const rec = q ?? (isDirty() ? await saveQuote() : savedOf());
   if (rec && refuse(rec)) return;
   const file = rec ? exportText(rec, kind) : null;
@@ -102,10 +104,27 @@ async function sendFile(file: { name: string; text: string }): Promise<void> {
   }
 }
 
-/** Show the sheet of a saved quote and open the print dialog. */
+/** A numbered sheet always comes from the exact saved reply, never from a later draft or host event. */
+function showPreview(q: SavedQuote): SavedQuote {
+  store.previewQuote = JSON.parse(JSON.stringify(q)) as SavedQuote;
+  store.preview = true;
+  return store.previewQuote;
+}
+
+export async function previewDraft(): Promise<void> {
+  if (exportBlock()) return;
+  const gen = store.draft.gen;
+  const q = isDirty() ? await saveQuote() : savedOf();
+  if (q && store.draft.gen === gen && store.view === "calc" && !refuse(q)) showPreview(q);
+}
+
+/** Show the sheet of a saved quote and open the print dialog only while that same sheet is visible. */
 export function printQuote(q: SavedQuote): void {
   if (refuse(q)) return;
   openQuote(q.id);
-  store.preview = true;
-  setTimeout(() => window.print(), 50);
+  if (store.draft.quoteId !== q.id) return;
+  const sheet = showPreview(q);
+  setTimeout(() => {
+    if (store.view === "calc" && store.preview && store.previewQuote === sheet && !savedExportBlock(sheet)) window.print();
+  }, 50);
 }

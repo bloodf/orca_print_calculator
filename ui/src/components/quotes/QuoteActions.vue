@@ -7,7 +7,7 @@ import { OuiIcon } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
 import { intlLocale, t } from "../../i18n";
 import { quoteNo } from "../../format";
-import { exportBlock, exportQuote, isDirty, savedOf } from "../../quoteFlow";
+import { exportBlock, exportQuote, isDirty, previewDraft, savedOf } from "../../quoteFlow";
 import { saveBusy, saveQuote } from "../../state/quotes";
 import { setView, store } from "../../state/store";
 import { priced, m } from "../price/priceState";
@@ -21,10 +21,6 @@ const gapBlock = computed(() => blockKey.value === "quote.blockedUnknown" || blo
 const why = computed(() => (!blockKey.value ? undefined : gapBlock.value ? "quote-gaps" : "qa-block"));
 const no = computed(() => (saved.value ? quoteNo(saved.value.no, intlLocale()) : ""));
 const total = computed(() => (priced.value && store.draft.quantity > 1 ? t("bar.total", { total: m(priced.value.grandTotal), n: store.draft.quantity }) : ""));
-async function print(): Promise<void> {
-  if (isDirty() && !(await saveQuote())) return;
-  store.preview = true;
-}
 </script>
 
 <template>
@@ -39,8 +35,8 @@ async function print(): Promise<void> {
         <Button text severity="secondary" type="button" :disabled="saveBusy" @click="saveQuote(true)">{{ t("quote.saveAsNew") }}</Button>
         <Button text severity="secondary" type="button" @click="setView('quotes')">{{ t("quote.openList") }}</Button>
       </template>
-      <Button severity="secondary" type="button" :disabled="!!blockKey" :aria-describedby="why" data-testid="print" @click="print">{{ t("quote.print") }}</Button>
-      <Button severity="secondary" text type="button" :disabled="!!blockKey" :aria-describedby="why" data-testid="csv" @click="exportQuote('csv')"><OuiIcon :icon="I.download" :size="14" /><span>{{ t("quote.csv") }}</span></Button>
+      <Button severity="secondary" type="button" :disabled="saveBusy || !!blockKey" :aria-describedby="why" data-testid="print" @click="previewDraft">{{ t("quote.print") }}</Button>
+      <Button severity="secondary" text type="button" :disabled="saveBusy || !!blockKey" :aria-describedby="why" data-testid="csv" @click="exportQuote('csv')"><OuiIcon :icon="I.download" :size="14" /><span>{{ t("quote.csv") }}</span></Button>
       <span v-if="total" class="oui-meta num total">{{ total }}</span>
     </div>
     <p v-if="blockKey && !gapBlock" id="qa-block" class="oui-meta" role="status">{{ t(blockKey) }}</p>

@@ -92,6 +92,7 @@ export type SavedQuote = {
 export type Draft = {
   /** Which working quote this is: a new one (blank, opened, closed) gets the next number; edits keep it. Never saved. */
   gen: number;
+  initialTitle?: string;
   quoteId: string | null; title: string; customer: string; note: string;
   channelId: string; quantity: number; unitsPerSet: number;
   plates: Record<number, { include: boolean; copies: number }>;

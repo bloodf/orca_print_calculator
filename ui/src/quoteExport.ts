@@ -1,7 +1,7 @@
 // Customer quote sheet (docs/ux.md §9). SheetModel is an explicit whitelist of display strings: nothing from the
 // internal breakdown (costs, fees, margin, grams, channel, spools) can reach the sheet because it is never copied in.
 // Every field is already formatted text; the Vue sheet and the HTML export both render this same object.
-import { count, date, money, percent, quoteNo } from "./format";
+import { count, date, money, percent, quoteNo, quoteTitle } from "./format";
 import { currentLocale, intlLocale, t } from "./i18n";
 import type { ChannelOk, QuoteOk, QuotePlate } from "./engine/quote";
 import { DEFAULT_ACCENT, validAccent, validLogo } from "./state/sheet";
@@ -85,18 +85,19 @@ export function buildSheetModel(s: SheetSource): SheetModel {
   const m = (minor: number) => money(minor, s.currency, loc);
   const sel = s.selected;
   const quantity = s.quantity;
+  const title = quoteTitle(s, loc);
   const included = s.plates.filter((p) => p.include);
   const rows: SheetRow[] = s.itemized
     ? splitLargestRemainder(sel.orderTotal, included.map((p) => s.result.plates.find((r) => r.index === p.index)?.totalMinor ?? 0))
       .map((amount, i) => ({ label: plateLabel(included[i]!), qty: "", unit: "", amount: m(amount) }))
-    : [{ label: s.title, qty: count(quantity, loc), unit: m(sel.price), amount: m(sel.orderTotal) }];
+    : [{ label: title, qty: count(quantity, loc), unit: m(sel.price), amount: m(sel.orderTotal) }];
   const end = validUntil(new Date(s.dateIso).getTime(), s.sheet.validityDays);
   return {
     lang: currentLocale(), shop: str(s.sheet.shopName),
     heading: s.no === null ? t("sheet.draft") : t("sheet.quote", { no: quoteNo(s.no, loc) }),
     dateLabel: t("sheet.date"), dateValue: date(s.dateIso, loc),
     validLabel: t("sheet.validUntil"), validValue: days(s.sheet.validityDays) > 0 ? date(end, loc) : "",
-    forLabel: t("sheet.for"), customer: s.customer, title: s.title,
+    forLabel: t("sheet.for"), customer: s.customer, title,
     quantityLine: s.itemized ? `${t("sheet.qty")} ${count(quantity, loc)}` : "", itemized: s.itemized,
     head: { item: t("sheet.item"), qty: t("sheet.qty"), unit: t("sheet.unitPrice"), amount: t("sheet.amount") },
     rows, subtotal: { label: t("sheet.subtotal"), value: m(sel.orderTotal) },

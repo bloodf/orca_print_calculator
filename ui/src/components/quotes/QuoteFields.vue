@@ -22,7 +22,7 @@ const onInput = (key: "title" | "customer" | "note", e: Event): void => patchDra
   <div class="qf">
     <div class="oui-field">
       <label for="qa-title">{{ t("quote.title") }}</label>
-      <InputText id="qa-title" type="text" :model-value="draft.title" :placeholder="store.host.projectName ?? ''" fluid @input="onInput('title', $event)" />
+      <InputText id="qa-title" type="text" :model-value="draft.title" fluid @input="onInput('title', $event)" />
     </div>
     <div class="oui-field">
       <label for="qa-customer">{{ t("quote.customer") }}</label>

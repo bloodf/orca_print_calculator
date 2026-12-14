@@ -14,9 +14,9 @@ export const stable = (v: unknown): string =>
 export function isDirty(): boolean {
   const q = savedOf();
   const d = store.draft;
-  return !q || q.title !== (d.title || store.host.projectName || "") || q.customer !== d.customer || q.note !== d.note || stable(q.input) !== stable(derived.value.quoteInput)
+  return !q || q.title !== d.title || q.customer !== d.customer || q.note !== d.note || stable(q.input) !== stable(derived.value.quoteInput)
     || q.channelId !== derived.value.selectedChannelId || q.currency !== currency.value // the input holds every compared channel, not which one is sold
-    || (!!d.frozenPlates && stable(q.plates) !== stable(d.frozenPlates)); // a gap confirmed on the open quote is an edit
+    || stable(q.plates) !== stable(derived.value.snapshots); // a gap confirmed on the open quote is an edit
 }
 
 /** What the user typed or chose in a draft, minus plate controls still at their defaults (the list creates those on its own). */
@@ -32,5 +32,5 @@ const workOf = (d: Draft) => ({
  */
 export function hasUnsavedWork(): boolean {
   if (savedOf()) return isDirty();
-  return stable(workOf(store.draft)) !== stable(workOf(newDraft(store.settings)));
+  return stable(workOf(store.draft)) !== stable(workOf(newDraft(store.settings, store.draft.initialTitle)));
 }

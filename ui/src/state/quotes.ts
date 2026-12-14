@@ -12,7 +12,7 @@ import { filesText } from "../files";
 import { newKey } from "../ids";
 import { CALC_VERSION, LEGACY_CALC, PIECE_CALC } from "../engine/quote";
 import { defaultsDiff, defaultsFromInput, safeDigits } from "./derive";
-import { RECOVER_CODES, currency, liveCurrency, seen, derived, flushSettings, patchSettings, recoverState, setPlates, store } from "./store";
+import { RECOVER_CODES, closePreview, currency, liveCurrency, seen, derived, flushSettings, patchSettings, recoverState, setPlates, store } from "./store";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
 import type { Draft, SavedQuote, SheetDetails } from "./types";
 
@@ -81,10 +81,10 @@ export function openQuote(id: string): void {
   // opening replaces the working quote: unsaved edits in it are kept for Undo
   changeDraft(() => { store.draft = next; }, "draft.undoOpen");
   store.view = "calc";
-  store.preview = false;
+  closePreview();
 }
 export function closeQuote(): void {
-  changeDraft(() => { store.draft = newDraft(store.settings); }, "draft.undoClose");
+  changeDraft(() => { closePreview(); store.draft = newDraft(store.settings, store.host.projectName); }, "draft.undoClose");
 }
 /** Replace the open quote's own printer, channels and cost defaults with today's settings, on purpose (the quote becomes edited). */
 export function useCurrentSettings(): void {
@@ -164,7 +164,7 @@ async function doSave(asNew: boolean): Promise<SavedQuote | null> {
   const origin = prev ?? (!asNew ? creating : null);
   const id = origin?.id ?? newKey("q");
   const body = JSON.parse(JSON.stringify({
-    title: store.draft.title || store.host.projectName || "", customer: store.draft.customer, note: store.draft.note,
+    title: store.draft.title, customer: store.draft.customer, note: store.draft.note,
     currency: currency.value, channelId: d.selectedChannelId, plates: d.snapshots, input: d.quoteInput,
     summary: { channelName: sel.name, price: sel.price, grandTotal: sel.grandTotal, marginBp: sel.marginBp, quantity: store.draft.quantity },
     sheet: sheetNow(), id, createdAt: origin?.createdAt ?? now, updatedAt: now,
