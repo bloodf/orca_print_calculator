@@ -487,5 +487,97 @@
     "type": "res"
    }
   ]
+ },
+ {
+  "in": {
+   "gcode": "; estimated printing time (normal mode) = 1h\n; filament used [g] = 100\n; filament_settings_id = House PETG\n; filament_cost = 100\n; filament_notes = \n",
+   "lifecycle": "GCodeExportFinished",
+   "plate": 0
+  },
+  "out": []
+ },
+ {
+  "in": {
+   "code": "Ok",
+   "lifecycle": "SlicingJobComplete"
+  },
+  "out": [
+   {
+    "data": {
+     "plates": [
+      {
+       "consumption": "known",
+       "fileName": null,
+       "index": 0,
+       "name": null,
+       "seconds": 3600,
+       "slicedAt": "2026-11-10T12:00:00Z",
+       "slots": [
+        {
+         "color": "#E8E8E8",
+         "costPerKg": 100.0,
+         "grams": 100.0,
+         "material": null,
+         "n": 1,
+         "notes": "",
+         "preset": "House PETG"
+        }
+       ],
+       "source": "slice",
+       "stale": false,
+       "thumb": null
+      }
+     ]
+    },
+    "name": "plates",
+    "type": "event"
+   }
+  ]
+ },
+ {
+  "in": {
+   "gcode": "; estimated printing time (normal mode) = 1h\n; filament used [g] = 100\n; filament_settings_id = House PETG\n",
+   "lifecycle": "GCodeExportFinished",
+   "plate": 0
+  },
+  "out": []
+ },
+ {
+  "in": {
+   "code": "Ok",
+   "lifecycle": "SlicingJobComplete"
+  },
+  "out": [
+   {
+    "data": {
+     "plates": [
+      {
+       "consumption": "known",
+       "fileName": null,
+       "index": 0,
+       "name": null,
+       "seconds": 3600,
+       "slicedAt": "2026-11-10T12:00:00Z",
+       "slots": [
+        {
+         "color": "#E8E8E8",
+         "costPerKg": 24.0,
+         "grams": 100.0,
+         "material": null,
+         "n": 1,
+         "notes": "Spoolman filament 3",
+         "preset": "House PETG"
+        }
+       ],
+       "source": "slice",
+       "stale": false,
+       "thumb": null
+      }
+     ]
+    },
+    "name": "plates",
+    "type": "event"
+   }
+  ]
  }
 ]

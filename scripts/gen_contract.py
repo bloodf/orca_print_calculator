@@ -290,6 +290,9 @@ def slice_integrity(r):
         data = sliced_3mf(f'<config><plate><metadata key="prediction" value="3600"/>{rows}</plate></config>')
         r.page.on_message({"type": "cmd", "id": i, "cmd": "import_sliced", "args": {"name": "sample.3mf", "b64": b64(data)}})
         r.record({"type": "cmd", "id": i, "cmd": "import_sliced", "args": {"name": "sample.3mf", "rows": rows}})
+    r.orca.state["filaments"] = [Preset("House PETG", {"filament_cost": "24", "filament_notes": "Spoolman filament 3"})]
+    for fields in ("; filament_cost = 100\n; filament_notes = \n", ""):
+        r.slice(0, None, None, text=time_line + "; filament used [g] = 100\n; filament_settings_id = House PETG\n" + fields)
 
 
 def spoolman(r):

@@ -59,6 +59,24 @@ test.each([undefined, null, 10])("a different live preset cannot price PETG with
   expect(exportBlock()).toBe("quote.blockedIncomplete");
 });
 
+test.each([undefined, null, 10])("matching preset backfill respects explicit slice notes with stock price %s", async (price) => {
+  if (price !== undefined) stock(price);
+  // The name is identical in both captures. Only a missing notes field may inherit the matching preset link.
+  setPlates([plates[10]]);
+  expect(views()[0]).toMatchObject({ source: "preset", pricePerKg: 100, filamentId: null });
+  expect(derived.value.selected).toMatchObject({ price: 2000 });
+  setPlates([plates[11]]);
+  expect(views()[0]).toMatchObject({
+    source: price === undefined ? "preset" : "notes", priceSource: price ? "spool" : "preset",
+    pricePerKg: price ?? 24, filamentId: price === undefined ? null : 3,
+  });
+  const q = (await saveQuote())!;
+  expect(q.summary.price).toBe(price ? 200 : 480);
+  openQuote(q.id);
+  expect(derived.value.selected).toMatchObject({ price: q.summary.price });
+  expect(exportBlock()).toBe("");
+});
+
 test("unnamed manual prices belong to one imported row even with a legacy blank key", async () => {
   const p = plates[9];
   store.settings.manualPrices[""] = 50;
