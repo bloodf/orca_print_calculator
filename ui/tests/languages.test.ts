@@ -6,7 +6,7 @@ import AppRoot from "../src/App.vue";
 import { lead } from "../src/components/base/lead";
 import { filesText } from "../src/files";
 import { date, quoteNo } from "../src/format";
-import { currentLocale, setLocale, t, type Locale } from "../src/i18n";
+import { currentLocale, LOCALES, setLocale, t, type Locale } from "../src/i18n";
 import { de } from "../src/i18n/de";
 import { es } from "../src/i18n/es";
 import { column } from "../src/i18n/messages";
@@ -139,6 +139,18 @@ describe.each(LANGS)("the page in %s", (lang) => {
     expect(html.replace(/[\u00a0\u202f]/g, " ")).toContain({ es: "90,00 €", de: "90,00 €", "zh-CN": "€90.00", pl: "90,00 €", ru: "90,00 €" }[lang]);
     expect(html).not.toMatch(/Quote|Valid until|Unit price|Amount|Made with/);
   });
+});
+
+describe("PrimeVue's own strings", () => {
+  // They come from ui-foundation (the plugin dropped its own tables in 0.15.0): every shipped language but English needs a set.
+  test.each(LOCALES.filter((l) => l !== "en"))("%s has a translated set", (lang) => {
+    const p = primeLocale(lang);
+    expect(p, lang).toBeDefined();
+    for (const k of ["accept", "reject", "cancel", "emptyMessage", "emptyFilterMessage", "emptySearchMessage"] as const) expect(p![k], `${lang} ${k}`).toBeTruthy();
+    for (const v of Object.values(p!.aria)) expect(v, lang).toBeTruthy();
+    expect(p!.aria.close, lang).not.toBe("Close");
+  });
+  test("English keeps PrimeVue's built-in texts", () => expect(primeLocale("en")).toBeUndefined());
 });
 
 describe("OrcaSlicer's language is followed while the setting is Auto", () => {
