@@ -86,7 +86,8 @@ export function pruneSlotSpools(
 }
 
 export function manualOf(slot: HostSlot, settings: Settings, currency: string): number | undefined {
-  return slot.preset.trim() ? settings.manualPrices[slot.preset] : slot.manual?.currency === currency ? slot.manual.minor : undefined;
+  if (!slot.preset.trim()) return slot.manual?.currency === currency ? slot.manual.minor : undefined;
+  return Object.prototype.hasOwnProperty.call(settings.manualPrices, slot.preset) ? settings.manualPrices[slot.preset] : undefined;
 }
 
 export function pickOf(slot: HostSlot, settings: Settings, host: HostInfo): SlotSpool | undefined {

@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import steps from "../../tests/contract/slice_integrity.json";
-import { clearSlot, setManualPrice, setSlotSpool } from "../src/components/plates/slots";
+import { clearSlot, hasSlotChoice, setManualPrice, setSlotSpool } from "../src/components/plates/slots";
 import { exportBlock, exportText, savedExportBlock } from "../src/quoteFlow";
 import { openQuote, saveQuote } from "../src/state/quotes";
 import { derived, setPlates, store } from "../src/state/store";
@@ -12,6 +12,17 @@ vi.mock("../src/bridge", async (orig) => ({ ...await orig(), call: vi.fn(async (
 const plates = steps.flatMap((step) => step.out.flatMap((m) => m.data.plates as HostPlate[]));
 const views = () => derived.value.slotMatches[0];
 beforeEach(() => { sale(); });
+
+test.each(["constructor", "toString", "__proto__"])("a real preset named %s uses only its own saved price", (preset) => {
+  store.plates[0]!.slots[0]!.preset = preset;
+  expect(hasSlotChoice(views()[0]!)).toBe(false);
+  setManualPrice(views()[0]!, 3150);
+  expect(hasSlotChoice(views()[0]!)).toBe(true);
+  expect(views()[0]).toMatchObject({ priceSource: "manual", pricePerKg: 31.5 });
+  clearSlot(views()[0]!);
+  expect(hasSlotChoice(views()[0]!)).toBe(false);
+  expect(views()[0]).toMatchObject({ priceSource: "preset", pricePerKg: 20 });
+});
 
 test.each([
   ["bad second weight", 0, true], ["complete split", 1, false], ["missing split", 2, true],
