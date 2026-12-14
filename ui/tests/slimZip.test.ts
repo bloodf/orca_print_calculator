@@ -1,10 +1,18 @@
 // CALC-006: an import sends the few kB the host reads, not the whole .gcode.3mf.
 import { crc32, deflateRawSync, inflateRawSync } from "node:zlib";
-import { describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { nextTick } from "vue";
+import { call } from "../src/bridge";
+import ImportButton from "../src/components/plates/ImportButton.vue";
+import { cancelImport, importFile, importState } from "../src/components/plates/importFlow";
+import { store } from "../src/state/store";
+import { mount, txt } from "./priceKit";
+import { plate, sale } from "./saleKit";
 import { KEEP, base64, slimZip } from "../src/components/plates/slimZip";
 
 type Entry = { name: string; text: string; deflate?: boolean; descriptor?: boolean };
 const enc = new TextEncoder();
+vi.mock("../src/bridge", async (orig) => ({ ...(await orig<typeof import("../src/bridge")>()), call: vi.fn() }));
 
 /** A zip as OrcaSlicer's writer makes one: deflated members, optional data descriptors, an archive comment. */
 function zipOf(entries: Entry[]): Uint8Array {
@@ -90,5 +98,91 @@ describe("slimZip", () => {
     const data = new Uint8Array(200_000).map((_, i) => i % 251);
     expect(base64(data.subarray(0, 5))).toBe(btoa(String.fromCharCode(0, 1, 2, 3, 4)));
     expect(atob(base64(data)).length).toBe(200_000);
+  });
+});
+
+describe("cancelled imports", () => {
+  const valid = (name: string) => new File([zipOf([{ name: KEEP[0]!, text: "<config/>" }]) as BlobPart], name);
+  const sends = () => vi.mocked(call).mock.calls.filter(([cmd]) => cmd === "import_sliced");
+  function heldRead(file: File, at: number) {
+    let release!: () => void;
+    const wait = new Promise<void>((resolve) => { release = resolve; });
+    const slice = file.slice.bind(file);
+    let reads = 0;
+    vi.spyOn(file, "slice").mockImplementation((...args) => {
+      const blob = slice(...args);
+      const read = blob.arrayBuffer.bind(blob);
+      if (++reads === at) vi.spyOn(blob, "arrayBuffer").mockImplementation(async () => { await wait; return read(); });
+      return blob;
+    });
+    return { release, count: () => reads };
+  }
+  beforeEach(() => {
+    sale();
+    vi.mocked(call).mockReset().mockResolvedValue({ plates: [plate(10)] } as never);
+  });
+  afterEach(() => { cancelImport(); vi.restoreAllMocks(); });
+
+  test.each([1, 2, 3, 4])("Cancel or Escape during metadata read %i stops further reads, fallback and sends", async (at) => {
+    const m = mount(ImportButton);
+    const file = valid("first.3mf");
+    const held = heldRead(file, at);
+    const work = importFile(file);
+    try {
+      await vi.waitFor(() => expect(held.count()).toBe(at));
+      await nextTick();
+      if (at % 2) [...m.root.querySelectorAll("button")].find((b) => txt(b) === "Cancel")!.click();
+      else document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      expect(importState.phase).toBe("idle");
+    } finally { held.release(); await work; m.app.unmount(); m.root.remove(); }
+    expect(held.count()).toBe(at);
+    expect(sends()).toHaveLength(0);
+    expect(store.plates[0]!.slots[0]!.grams).toBe(100);
+  });
+
+  test("a cancelled malformed read cannot start the fallback or finish a later import", async () => {
+    const read = vi.spyOn(FileReader.prototype, "readAsDataURL");
+    const old = new File(["PK"], "bad.3mf");
+    const first = heldRead(old, 1);
+    const a = importFile(old);
+    cancelImport();
+    const file = valid("second.3mf");
+    const second = heldRead(file, 1);
+    const b = importFile(file);
+    first.release();
+    await a;
+    try {
+      expect(read).not.toHaveBeenCalled();
+      expect(importState).toMatchObject({ phase: "reading", name: "second.3mf" });
+    } finally { second.release(); await b; }
+    expect(sends()).toHaveLength(1);
+    expect(sends()[0]![1]).toMatchObject({ name: "second.3mf" });
+    expect(store.plates[0]!.slots[0]!.grams).toBe(10);
+  });
+
+  test("a late parser reply cannot replace a newer plate", async () => {
+    let finish!: (reply: unknown) => void;
+    vi.mocked(call).mockImplementationOnce((() => new Promise((resolve) => { finish = resolve; })) as never);
+    const old = importFile(valid("old.3mf"));
+    await vi.waitFor(() => expect(importState.phase).toBe("parsing"));
+    cancelImport();
+    await importFile(valid("new.3mf"));
+    finish({ plates: [plate(999)] });
+    await old;
+    expect(sends()).toHaveLength(2);
+    expect(store.plates[0]!.slots[0]!.grams).toBe(10);
+    expect(importState.phase).toBe("idle");
+  });
+
+  test("cancelling an active fallback aborts FileReader and sends nothing", async () => {
+    const abort = vi.spyOn(FileReader.prototype, "abort");
+    vi.spyOn(FileReader.prototype, "readAsDataURL").mockImplementation(() => undefined);
+    const work = importFile(new File(["PK"], "fallback.3mf"));
+    await vi.waitFor(() => expect(FileReader.prototype.readAsDataURL).toHaveBeenCalledOnce());
+    cancelImport();
+    expect(abort).toHaveBeenCalledOnce();
+    expect(importState.phase).toBe("idle");
+    await work;
+    expect(sends()).toHaveLength(0);
   });
 });

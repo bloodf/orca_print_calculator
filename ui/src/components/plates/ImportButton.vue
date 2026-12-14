@@ -22,8 +22,8 @@ function onPick(e: Event): void {
 const onKey = (e: KeyboardEvent): void => { if (e.key === "Escape") cancelImport(); };
 watch(() => importState.phase, (p) => {
   document.removeEventListener("keydown", onKey);
-  if (p === "reading") document.addEventListener("keydown", onKey);
-});
+  if (p !== "idle") document.addEventListener("keydown", onKey);
+}, { immediate: true, flush: "sync" });
 onBeforeUnmount(() => document.removeEventListener("keydown", onKey));
 </script>
 
@@ -35,7 +35,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKey));
       <span v-else-if="importState.phase === 'parsing'">{{ t("plates.importParsing", { name: importState.name }) }}</span>
       <span v-else :class="{ 'ah-label': bar }">{{ t("plates.import") }}</span>
     </Button>
-    <Button v-if="importState.phase === 'reading'" text severity="secondary" :size="bar ? 'small' : undefined" type="button" @click="cancelImport">{{ t("plates.importCancel") }}</Button>
+    <Button v-if="busy()" text severity="secondary" :size="bar ? 'small' : undefined" type="button" @click="cancelImport">{{ t("plates.importCancel") }}</Button>
     <input ref="input" type="file" accept=".3mf" class="hidden" tabindex="-1" aria-hidden="true" @change="onPick" />
   </span>
 </template>
