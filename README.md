@@ -131,6 +131,7 @@ Its data folder is under `orca_plugins/plugin_data/` inside OrcaSlicer's data fo
 |---|---|
 | `settings.json`, `quotes.json` | Your settings and saved quotes. Each file is capped at 16 MiB when saved; if quotes grow past that, delete old ones. |
 | `quote-number.json` and its `.bak` copy | The next available quote number. Deleting a quote or resetting settings keeps this counter. An interrupted save may skip a number. |
+| `quote-deletions.json` | A hash of each deleted quote ID and a random marker. This keeps another window from bringing back a deleted quote. Only the window that deleted that revision can undo it. Keep this file with your saved quotes when moving or restoring them. |
 | `exports/` | CSV and HTML exports. If a name is taken, the next file gets `-2`, `-3` and so on. **Copy path** uses the new name. |
 | `plugin.log` | A rotating log of 512 kB with one backup. It records plate captures and errors, and never your Spoolman address. |
 

@@ -131,6 +131,7 @@ A pasta de dados dele fica em `orca_plugins/plugin_data/`, dentro da pasta de da
 |---|---|
 | `settings.json`, `quotes.json` | Seus ajustes e orçamentos salvos. Cada arquivo tem limite de 16 MiB ao salvar; se os orçamentos passarem disso, apague os antigos. |
 | `quote-number.json` e sua cópia `.bak` | O próximo número de orçamento disponível. Apagar um orçamento ou redefinir os ajustes mantém o contador. Uma gravação interrompida pode pular um número. |
+| `quote-deletions.json` | O hash do identificador de cada orçamento apagado e um marcador aleatório. Isso impede que outra janela restaure um orçamento apagado. Só a janela que apagou aquela versão pode desfazer a exclusão. Mantenha esse arquivo junto dos orçamentos ao movê-los ou restaurá-los. |
 | `exports/` | Arquivos CSV e HTML exportados. Se o nome já existir, o próximo arquivo recebe `-2`, `-3` e assim por diante. **Copiar caminho** usa o novo nome. |
 | `plugin.log` | Um log rotativo de 512 kB com um backup. Registra capturas de mesas e erros, e nunca o endereço do seu Spoolman. |
 

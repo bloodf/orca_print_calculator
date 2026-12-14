@@ -6,6 +6,7 @@ Layout facts come from docs/spike.md.
 import contextlib
 import copy
 import errno
+import hashlib
 import io
 import json
 import math
@@ -52,6 +53,7 @@ EXPORT_NAME_MAX = 80
 SETTINGS_FILE = "settings.json"
 QUOTES_FILE = "quotes.json"
 QUOTE_NUMBER_FILE = "quote-number.json"
+QUOTE_DELETIONS_FILE = "quote-deletions.json"
 STORE_LOCK_SUFFIX = ".lock"
 LOCK_WAIT = 10.0   # seconds a save waits for another window's lock before it fails with "timeout"
 LOCK_POLL = 0.05
@@ -756,22 +758,26 @@ def _atomic_write(path, data):
                 pass
 
 
-def _set_aside(path):
+def _move_damaged(source, target):
+    try:
+        os.replace(source, target)
+    except OSError as exc:
+        raise CoreError("io", "cannot set aside corrupt file: %s" % exc) from exc
+
+
+def _set_aside(path, source=None):
     stamp = time.strftime("%Y%m%d-%H%M%S")
     target = path.with_name("%s.corrupt-%s" % (path.name, stamp))
     n = 1
     while target.exists():
         target = path.with_name("%s.corrupt-%s-%d" % (path.name, stamp, n))
         n += 1
-    try:
-        os.replace(path, target)
-    except OSError as exc:
-        raise CoreError("io", "cannot set aside corrupt file: %s" % exc) from exc
+    _move_damaged(source or path, target)
 
 
-def load_json(path, default):
+def load_json(path, default, *, quarantine=True):
     """Parsed JSON, or a copy of `default` when absent. An unreadable or oversized file is renamed
-    to `<name>.corrupt-<timestamp>` and `default` returned; it is never overwritten silently."""
+    to `<name>.corrupt-<timestamp>` and `default` returned. With quarantine=False the caller moves it."""
     path = Path(path)
     try:
         size = path.stat().st_size
@@ -787,7 +793,8 @@ def load_json(path, default):
             raise ValueError("too large")
         return json.loads(raw.decode("utf-8-sig"))  # -sig: Windows Notepad saves UTF-8 with a BOM
     except (ValueError, RecursionError):  # JSONDecodeError, UnicodeDecodeError, nesting bomb
-        _set_aside(path)
+        if quarantine:
+            _set_aside(path)
         return copy.deepcopy(default)
 
 
@@ -852,13 +859,21 @@ def load_store(path, kind):
     is put back (note "restored"), else note "reset". CoreError when it can be neither read nor set aside.
     Call it under store_lock."""
     path = Path(path)
-    if not path.exists():
+    # The damaged quote file itself marks an interrupted restore until the backup is back in place.
+    # Older .corrupt-<stamp> files are never evidence that a missing file needs recovery.
+    pending = path.with_name(path.name + ".corrupt-pending") if path.name == QUOTES_FILE else None
+    if path.exists():
+        if pending and pending.exists():  # interrupted after the backup was published
+            _set_aside(path, pending)
+        data = load_json(path, None, quarantine=False)
+        if isinstance(data, kind):
+            return data, None
+        if pending:
+            _move_damaged(path, pending)
+        else:
+            _set_aside(path)
+    elif not pending or not pending.exists():
         return None, None
-    data = load_json(path, None)
-    if isinstance(data, kind):
-        return data, None
-    if path.exists():  # a valid JSON value of the wrong type: load_json kept it (damaged ones it set aside)
-        _set_aside(path)
     bak = path.with_name(path.name + BAK_SUFFIX)
     try:
         raw = bak.read_bytes() if bak.stat().st_size <= STORE_LOAD_CAP else b""
@@ -867,8 +882,9 @@ def load_store(path, kind):
         good = None
     if isinstance(good, kind):
         _atomic_write(path, raw)
-        return good, "restored"
-    return None, "reset"
+    if pending:
+        _set_aside(path, pending)
+    return (good, "restored") if isinstance(good, kind) else (None, "reset")
 
 
 def _key(item):
@@ -1007,7 +1023,9 @@ def merge_quotes(base, mine, disk, next_no=1, restorable=None):
             no = issued.get(k)
             if no is None:
                 no = (restorable or {}).get(k)
-                if no is None or no in used:
+                if no in used:  # never silently change a deleted quote's number on Undo
+                    raise CoreError("conflict", QUOTES_FILE)
+                if no is None:
                     no = max(next_no, q["no"])
                     next_no = no + 1
                 issued[k] = no
@@ -1016,6 +1034,97 @@ def merge_quotes(base, mine, disk, next_no=1, restorable=None):
                 q = {**q, "no": no}
         fixed.append(q)
     return fixed
+
+
+def _numbered_rows(rows):
+    by_id = {}
+    seen = set()
+    for row in rows or []:
+        if isinstance(row, dict) and isinstance(row.get("id"), str):
+            key = _key(row)
+            if key in seen:  # even a quarantined namesake would silently replace its numbered peer
+                raise CoreError("conflict", QUOTES_FILE)
+            seen.add(key)
+            if type(row.get("no")) is int and row["no"] > 0:
+                by_id[key] = row
+    return by_id
+
+
+def _quote_digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def quote_versions(rows):
+    """For older pages that don't send a base, remember what they could have seen, without retaining the quotes."""
+    return {_key(row): _quote_digest(row) for row in rows or []
+            if isinstance(row, dict) and isinstance(row.get("id"), str) and type(row.get("no")) is int and row["no"] > 0}
+
+
+def _deletions(path):
+    """Never silently reset a damaged record: an old create would look new again."""
+    try:
+        with path.open("rb") as stream:
+            raw = stream.read(STORE_SAVE_CAP + 1)
+        if len(raw) <= STORE_SAVE_CAP:
+            data = json.loads(raw)
+            if isinstance(data, dict) and all(re.fullmatch("[0-9a-f]{64}", k) and isinstance(v, str)
+                                              and re.fullmatch("[0-9a-f]{32}", v) for k, v in data.items()):
+                return data
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError, RecursionError):
+        pass
+    raise CoreError("unreadable", QUOTE_DELETIONS_FILE)
+
+
+def prepare_quotes(path, base, mine, disk, settings, undo, legacy_versions=None):
+    """Under the quote lock, reject a conflicting snapshot before changing either counter.
+    Only the page that published a delete can restore that exact revision. The record on disk
+    contains hashed ids and deletion tokens only. The page keeps the revision digest in memory."""
+    old, sent, live = map(_numbered_rows, (base, mine, disk))
+    for key, row in sent.items():
+        before, current = old.get(key), live.get(key)
+        if row == before or current == before:
+            continue  # untouched here, or no intervening change
+        if legacy_versions and current is not None and legacy_versions.get(key) == _quote_digest(current):
+            continue  # a page without base may edit a revision it saw, never infer a delete
+        if current is None or {**row, "no": current["no"]} != current:
+            raise CoreError("conflict", QUOTES_FILE)  # a retry may differ only by the assigned number
+
+    removed = old.keys() - sent.keys()
+    # With no file, merge_quotes publishes the whole list, including any unchanged rows from a stale page.
+    added = sent.keys() - live.keys()
+    if disk is not None:
+        added -= old.keys()
+    file = Path(path).with_name(QUOTE_DELETIONS_FILE)
+    records = _deletions(file) if removed or added else {}
+    pending = undo.copy()
+    restorable = {}
+    for key in removed:
+        marker = _quote_digest(key)
+        if key not in live:  # retry after losing the delete reply
+            if undo.get(key) != (records.get(marker), _quote_digest(old[key])):
+                raise CoreError("conflict", QUOTES_FILE)
+        elif live[key] != old[key]:
+            raise CoreError("conflict", QUOTES_FILE)
+        else:
+            records[marker] = os.urandom(16).hex()
+            pending[key] = (records[marker], _quote_digest(old[key]))
+    for key in added:
+        marker = _quote_digest(key)
+        if marker in records:
+            if base is None or key in old or undo.get(key) != (records[marker], _quote_digest(sent[key])):
+                raise CoreError("conflict", QUOTES_FILE)
+            restorable[key] = sent[key]["no"]
+
+    merged = reserve_quotes(path, base, mine, disk, settings, restorable)
+    for key in quote_numbers(merged):
+        pending.pop(key, None)
+    if removed & live.keys():
+        # Write first so even a restart cannot replay a deleted id after the backup rotates.
+        # A failed publication leaves a live row, for which the marker has no effect.
+        save_json(file, records)
+    return merged, pending
 
 
 def reserve_quotes(path, base, mine, disk, settings, restorable):

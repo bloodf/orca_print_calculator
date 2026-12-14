@@ -256,7 +256,8 @@ class Host:
         self.page_gen = 0        # bumped when a page loads, unloads or (re)starts: an answer for an older one is dropped
         self.plates = {}         # plate index -> HostPlate; UI thread only
         self.path_index = {}     # temp G-code path -> plate index (Orca keeps one path per plate); UI thread only
-        self.deleted_numbers = {}  # only this window's successful deletes are eligible for Undo
+        self.quote_undo = {}  # id -> (deletion token, revision digest) for this page's successful deletes
+        self.quote_versions = {}  # last observed revisions for older pages without a base
         self.unreadable = set()  # store files that could neither be read nor set aside: never overwritten
         self.unloaded = set()    # store files not read because storage was unavailable: never overwritten until read
         self.storage_warned = False
@@ -295,6 +296,8 @@ class Host:
         """A page loaded, unloaded or started over: its request ids start again, so answers still running are not its."""
         with self.lock:
             self.page_gen += 1
+            self.quote_undo.clear()
+            self.quote_versions.clear()
 
     def post(self, msg):
         page = self.page
@@ -448,9 +451,11 @@ class Host:
         if note:
             log.warning("%s was damaged: set aside, %s", name, "restored from .bak" if note == "restored" else "no .bak to restore")
             self.notes[note].append(STORE_KEYS[name])
+        if name == core.QUOTES_FILE:
+            self.quote_versions = core.quote_versions(data)
         return data
 
-    def save(self, name, obj, base=None):
+    def save(self, name, obj, base=None, *, legacy=False):
         """Re-read under the store lock and merge with what other windows saved since this page last read the file
         (`base`, sent by the page: only it knows which reply it took in), keep the file being replaced as `.bak`,
         write. Returns the document as saved."""
@@ -470,16 +475,17 @@ class Host:
                     settings, note = core.load_store(settings_path, dict)
                     if note:
                         self.notes[note].append(STORE_KEYS[core.SETTINGS_FILE])
-                    merged = core.reserve_quotes(path, base, obj, disk, settings, self.deleted_numbers)
+                    merged, pending = core.prepare_quotes(path, base, obj, disk, settings, self.quote_undo,
+                                                          self.quote_versions if legacy else None)
             else:
                 merged = core.merge_settings(base, obj, disk)
             if disk is not None:
                 core.save_json(path + core.BAK_SUFFIX, disk)
             core.save_json(path, merged)
             if kind is list:
-                self.deleted_numbers.update((k, n) for k, n in core.quote_numbers(disk or []).items() if k.startswith("id:"))
-                for key in core.quote_numbers(merged):
-                    self.deleted_numbers.pop(key, None)
+                self.quote_undo = pending  # only grant or consume Undo after successful publication
+                if legacy:
+                    self.quote_versions = core.quote_versions(merged)
         return merged
 
     def state(self):
@@ -706,7 +712,7 @@ def cmd_save_settings(host, args, rid):
 
 def cmd_save_quotes(host, args, rid):
     """Answers the list as saved: with other windows' quotes and, for a quote whose number was taken, its new one."""
-    return {"quotes": host.save(core.QUOTES_FILE, _arg(args, "quotes", list), _base(args, list))}
+    return {"quotes": host.save(core.QUOTES_FILE, _arg(args, "quotes", list), _base(args, list), legacy="base" not in args)}
 
 
 def cmd_spoolman_fetch(host, args, rid):
