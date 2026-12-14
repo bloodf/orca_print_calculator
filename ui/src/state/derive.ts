@@ -80,10 +80,19 @@ export function pruneSlotSpools(
   return Object.fromEntries(picks.filter(([, p]) => ok(p)));
 }
 
-function viewOf(plateIndex: number, slot: HostSlot, i: DeriveInput): SlotMatchView {
+export function manualOf(slot: HostSlot, settings: Settings, currency: string): number | undefined {
+  return slot.preset.trim() ? settings.manualPrices[slot.preset] : slot.manual?.currency === currency ? slot.manual.minor : undefined;
+}
+
+export function pickOf(slot: HostSlot, settings: Settings, host: HostInfo): SlotSpool | undefined {
+  return slot.preset.trim() ? slotSpoolFor(settings.slotSpools, slotSpoolKey(host.printerPreset, slot.n), slot.preset)
+    : sameServer(slot.pick?.server, settings.spoolman.url) ? slot.pick : undefined;
+}
+
+function viewOf(plateIndex: number, slot: HostSlot, i: DeriveInput, row: number): SlotMatchView {
   // Spooler's preset links name ids on its own Spoolman: on another server they would point at unrelated filaments.
   const spooler = sameServer(i.spooler?.url, i.settings.spoolman.url) ? i.spooler : null;
-  const assigned = slotSpoolFor(i.settings.slotSpools, slotSpoolKey(i.host.printerPreset, slot.n), slot.preset);
+  const assigned = pickOf(slot, i.settings, i.host);
   const m = matchSlot(
     { n: slot.n, preset: slot.preset, costPerKg: slot.costPerKg, notes: slot.notes, material: slot.material, color: slot.color },
     {
@@ -92,12 +101,13 @@ function viewOf(plateIndex: number, slot: HostSlot, i: DeriveInput): SlotMatchVi
       assigned,
     },
   );
-  const manual = i.settings.manualPrices[slot.preset];
+  const manual = manualOf(slot, i.settings, i.currency);
   // Spoolman's own price wins; a match that found no Spoolman price is priced like an unmatched slot (typed, then preset).
   const fromSpoolman = m.priceSource === "spool" || m.priceSource === "filament";
   if (!fromSpoolman && typeof manual === "number" && manual > 0) {
     const pricePerKg = manual / 10 ** safeDigits(i.currency);
-    return { plateIndex, slot, key: slotKey("manual", null, null, slot.preset), source: "manual", filamentId: m.filamentId, spoolId: m.spoolId, pricePerKg, priceSource: "manual", spoolPinned: m.spoolPinned };
+    const key = slot.preset.trim() ? slotKey("manual", null, null, slot.preset) : `local:${plateIndex}:${row}`;
+    return { plateIndex, slot, key, source: "manual", filamentId: m.filamentId, spoolId: m.spoolId, pricePerKg, priceSource: "manual", spoolPinned: m.spoolPinned };
   }
   // The engine merges slots by key and needs one price per key: a preset-priced match is keyed by its preset, not the filament.
   const keySource = fromSpoolman ? m.source : m.priceSource === "preset" ? "preset" : "none";
@@ -208,7 +218,7 @@ export function deriveQuote(i: DeriveInput): Derived {
     }
   } else {
     for (const p of i.plates) {
-      const views = p.slots.map((s) => viewOf(p.index, s, i));
+      const views = p.slots.map((s, row) => viewOf(p.index, s, i, row));
       slotMatches[p.index] = views;
       const slots = views.map((v) => toQuoteSlot(v, digits));
       const seconds = p.seconds ?? 0;

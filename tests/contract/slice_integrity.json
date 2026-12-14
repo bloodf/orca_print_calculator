@@ -1,0 +1,491 @@
+[
+ {
+  "in": {
+   "gcode": "; estimated printing time (normal mode) = 1h\n; filament used [g] = 10, unreadable\n; total filament used [g] = 100\n; filament_settings_id = A;B\n; filament_cost = 20,20\n",
+   "lifecycle": "GCodeExportFinished",
+   "plate": 0
+  },
+  "out": []
+ },
+ {
+  "in": {
+   "code": "Ok",
+   "lifecycle": "SlicingJobComplete"
+  },
+  "out": [
+   {
+    "data": {
+     "plates": [
+      {
+       "consumption": "missing",
+       "fileName": null,
+       "index": 0,
+       "name": null,
+       "seconds": 3600,
+       "slicedAt": "2026-11-10T12:00:00Z",
+       "slots": [
+        {
+         "color": null,
+         "costPerKg": 20.0,
+         "grams": 10.0,
+         "material": null,
+         "n": 1,
+         "notes": "",
+         "preset": "A"
+        },
+        {
+         "color": null,
+         "costPerKg": 20.0,
+         "grams": null,
+         "material": null,
+         "n": 2,
+         "notes": "",
+         "preset": "B"
+        }
+       ],
+       "source": "slice",
+       "stale": false,
+       "thumb": null
+      }
+     ]
+    },
+    "name": "plates",
+    "type": "event"
+   }
+  ]
+ },
+ {
+  "in": {
+   "gcode": "; estimated printing time (normal mode) = 1h\n; filament used [g] = 10, 90\n; total filament used [g] = 100\n; filament_settings_id = A;B\n; filament_cost = 20,20\n",
+   "lifecycle": "GCodeExportFinished",
+   "plate": 0
+  },
+  "out": []
+ },
+ {
+  "in": {
+   "code": "Ok",
+   "lifecycle": "SlicingJobComplete"
+  },
+  "out": [
+   {
+    "data": {
+     "plates": [
+      {
+       "consumption": "known",
+       "fileName": null,
+       "index": 0,
+       "name": null,
+       "seconds": 3600,
+       "slicedAt": "2026-11-10T12:00:00Z",
+       "slots": [
+        {
+         "color": null,
+         "costPerKg": 20.0,
+         "grams": 10.0,
+         "material": null,
+         "n": 1,
+         "notes": "",
+         "preset": "A"
+        },
+        {
+         "color": null,
+         "costPerKg": 20.0,
+         "grams": 90.0,
+         "material": null,
+         "n": 2,
+         "notes": "",
+         "preset": "B"
+        }
+       ],
+       "source": "slice",
+       "stale": false,
+       "thumb": null
+      }
+     ]
+    },
+    "name": "plates",
+    "type": "event"
+   }
+  ]
+ },
+ {
+  "in": {
+   "gcode": "; estimated printing time (normal mode) = 1h\n; filament used [g] = 10\n; total filament used [g] = 100\n; filament_settings_id = A;B\n; filament_cost = 20,20\n",
+   "lifecycle": "GCodeExportFinished",
+   "plate": 0
+  },
+  "out": []
+ },
+ {
+  "in": {
+   "code": "Ok",
+   "lifecycle": "SlicingJobComplete"
+  },
+  "out": [
+   {
+    "data": {
+     "plates": [
+      {
+       "consumption": "missing",
+       "fileName": null,
+       "index": 0,
+       "name": null,
+       "seconds": 3600,
+       "slicedAt": "2026-11-10T12:00:00Z",
+       "slots": [
+        {
+         "color": null,
+         "costPerKg": 20.0,
+         "grams": 10.0,
+         "material": null,
+         "n": 1,
+         "notes": "",
+         "preset": "A"
+        }
+       ],
+       "source": "slice",
+       "stale": false,
+       "thumb": null
+      }
+     ]
+    },
+    "name": "plates",
+    "type": "event"
+   }
+  ]
+ },
+ {
+  "in": {
+   "gcode": "; estimated printing time (normal mode) = 1h\n; filament used [g] = 10, 89.99\n; total filament used [g] = 100\n; filament_settings_id = A;B\n; filament_cost = 20,20\n",
+   "lifecycle": "GCodeExportFinished",
+   "plate": 0
+  },
+  "out": []
+ },
+ {
+  "in": {
+   "code": "Ok",
+   "lifecycle": "SlicingJobComplete"
+  },
+  "out": [
+   {
+    "data": {
+     "plates": [
+      {
+       "consumption": "known",
+       "fileName": null,
+       "index": 0,
+       "name": null,
+       "seconds": 3600,
+       "slicedAt": "2026-11-10T12:00:00Z",
+       "slots": [
+        {
+         "color": null,
+         "costPerKg": 20.0,
+         "grams": 10.0,
+         "material": null,
+         "n": 1,
+         "notes": "",
+         "preset": "A"
+        },
+        {
+         "color": null,
+         "costPerKg": 20.0,
+         "grams": 89.99,
+         "material": null,
+         "n": 2,
+         "notes": "",
+         "preset": "B"
+        }
+       ],
+       "source": "slice",
+       "stale": false,
+       "thumb": null
+      }
+     ]
+    },
+    "name": "plates",
+    "type": "event"
+   }
+  ]
+ },
+ {
+  "in": {
+   "gcode": "; estimated printing time (normal mode) = 1h\n; filament used [g] = 10, 89.98\n; total filament used [g] = 100\n; filament_settings_id = A;B\n; filament_cost = 20,20\n",
+   "lifecycle": "GCodeExportFinished",
+   "plate": 0
+  },
+  "out": []
+ },
+ {
+  "in": {
+   "code": "Ok",
+   "lifecycle": "SlicingJobComplete"
+  },
+  "out": [
+   {
+    "data": {
+     "plates": [
+      {
+       "consumption": "missing",
+       "fileName": null,
+       "index": 0,
+       "name": null,
+       "seconds": 3600,
+       "slicedAt": "2026-11-10T12:00:00Z",
+       "slots": [
+        {
+         "color": null,
+         "costPerKg": 20.0,
+         "grams": 10.0,
+         "material": null,
+         "n": 1,
+         "notes": "",
+         "preset": "A"
+        },
+        {
+         "color": null,
+         "costPerKg": 20.0,
+         "grams": 89.98,
+         "material": null,
+         "n": 2,
+         "notes": "",
+         "preset": "B"
+        }
+       ],
+       "source": "slice",
+       "stale": false,
+       "thumb": null
+      }
+     ]
+    },
+    "name": "plates",
+    "type": "event"
+   }
+  ]
+ },
+ {
+  "in": {
+   "gcode": "; estimated printing time (normal mode) = 1h\n; filament used [g] = 100\n; filament_settings_id = Premium PETG\n; filament_type = PETG\n; filament_notes = \n; filament_cost = 100\n",
+   "lifecycle": "GCodeExportFinished",
+   "plate": 0
+  },
+  "out": []
+ },
+ {
+  "in": {
+   "code": "Ok",
+   "lifecycle": "SlicingJobComplete"
+  },
+  "out": [
+   {
+    "data": {
+     "plates": [
+      {
+       "consumption": "known",
+       "fileName": null,
+       "index": 0,
+       "name": null,
+       "seconds": 3600,
+       "slicedAt": "2026-11-10T12:00:00Z",
+       "slots": [
+        {
+         "color": null,
+         "costPerKg": 100.0,
+         "grams": 100.0,
+         "material": "PETG",
+         "n": 1,
+         "notes": "",
+         "preset": "Premium PETG"
+        }
+       ],
+       "source": "slice",
+       "stale": false,
+       "thumb": null
+      }
+     ]
+    },
+    "name": "plates",
+    "type": "event"
+   }
+  ]
+ },
+ {
+  "in": {
+   "gcode": "; estimated printing time (normal mode) = 1h\n; filament used [g] = 100\n; filament_settings_id = Premium PETG\n; filament_type = PETG\n; filament_notes = \n; filament_cost = 0\n",
+   "lifecycle": "GCodeExportFinished",
+   "plate": 0
+  },
+  "out": []
+ },
+ {
+  "in": {
+   "code": "Ok",
+   "lifecycle": "SlicingJobComplete"
+  },
+  "out": [
+   {
+    "data": {
+     "plates": [
+      {
+       "consumption": "known",
+       "fileName": null,
+       "index": 0,
+       "name": null,
+       "seconds": 3600,
+       "slicedAt": "2026-11-10T12:00:00Z",
+       "slots": [
+        {
+         "color": null,
+         "costPerKg": null,
+         "grams": 100.0,
+         "material": "PETG",
+         "n": 1,
+         "notes": "",
+         "preset": "Premium PETG"
+        }
+       ],
+       "source": "slice",
+       "stale": false,
+       "thumb": null
+      }
+     ]
+    },
+    "name": "plates",
+    "type": "event"
+   }
+  ]
+ },
+ {
+  "in": {
+   "args": {
+    "name": "sample.3mf",
+    "rows": "<filament id=\"1\" used_g=\"0\" used_m=\"0\"/><filament id=\"2\" used_g=\"bad\"/>"
+   },
+   "cmd": "import_sliced",
+   "id": 0,
+   "type": "cmd"
+  },
+  "out": [
+   {
+    "data": {
+     "plates": [
+      {
+       "consumption": "missing",
+       "fileName": "sample.3mf",
+       "index": 0,
+       "name": null,
+       "seconds": 3600,
+       "slicedAt": null,
+       "slots": [
+        {
+         "color": null,
+         "costPerKg": null,
+         "grams": null,
+         "material": null,
+         "n": 2,
+         "notes": "",
+         "preset": ""
+        }
+       ],
+       "source": "file",
+       "stale": false,
+       "thumb": null
+      }
+     ]
+    },
+    "id": 0,
+    "ok": true,
+    "type": "res"
+   }
+  ]
+ },
+ {
+  "in": {
+   "args": {
+    "name": "sample.3mf",
+    "rows": "<filament id=\"1\" used_g=\"0\" used_m=\"0\"/><filament id=\"2\" used_g=\"0\"/>"
+   },
+   "cmd": "import_sliced",
+   "id": 1,
+   "type": "cmd"
+  },
+  "out": [
+   {
+    "data": {
+     "plates": [
+      {
+       "consumption": "zero",
+       "fileName": "sample.3mf",
+       "index": 0,
+       "name": null,
+       "seconds": 3600,
+       "slicedAt": null,
+       "slots": [],
+       "source": "file",
+       "stale": false,
+       "thumb": null
+      }
+     ]
+    },
+    "id": 1,
+    "ok": true,
+    "type": "res"
+   }
+  ]
+ },
+ {
+  "in": {
+   "args": {
+    "name": "sample.3mf",
+    "rows": "<filament id=\"1\" used_g=\"100\" type=\"PLA\"/><filament id=\"2\" used_g=\"100\" type=\"PETG\"/>"
+   },
+   "cmd": "import_sliced",
+   "id": 2,
+   "type": "cmd"
+  },
+  "out": [
+   {
+    "data": {
+     "plates": [
+      {
+       "consumption": "known",
+       "fileName": "sample.3mf",
+       "index": 0,
+       "name": null,
+       "seconds": 3600,
+       "slicedAt": null,
+       "slots": [
+        {
+         "color": null,
+         "costPerKg": null,
+         "grams": 100.0,
+         "material": "PLA",
+         "n": 1,
+         "notes": "",
+         "preset": ""
+        },
+        {
+         "color": null,
+         "costPerKg": null,
+         "grams": 100.0,
+         "material": "PETG",
+         "n": 2,
+         "notes": "",
+         "preset": ""
+        }
+       ],
+       "source": "file",
+       "stale": false,
+       "thumb": null
+      }
+     ]
+    },
+    "id": 2,
+    "ok": true,
+    "type": "res"
+   }
+  ]
+ }
+]

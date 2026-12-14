@@ -591,6 +591,44 @@ class Capture(HostCase):
     def test_reported_weight_is_known(self):
         self.assertEqual(self.captured(0, "; filament used [g] = 2.5, 1.0\n")["consumption"], "known")
 
+    def test_partial_split_and_stated_total(self):
+        for mass in ("bad", "-4", "nan", ""):
+            with self.subTest(mass=mass):
+                p = self.captured(0, f"; filament used [g] = 10,{mass}\n")
+                self.assertEqual([s["grams"] for s in p["slots"]], [10, None])
+                self.assertEqual(p["consumption"], "missing")
+        for total, state in (("100", "known"), ("100.01", "known"), ("100.02", "missing"),
+                             ("99.98", "missing"), ("?", "missing"), ("-3", "missing")):
+            with self.subTest(total=total):
+                p = self.captured(0, f"; filament used [g] = 10,90\n; total filament used [g] = {total}\n")
+                self.assertEqual(p["consumption"], state)
+
+    def test_only_matching_presets_supply_missing_fields_and_explicit_notes_win(self):
+        self.orca.state["filaments"] = [Preset("Budget PLA", {"filament_cost": "10", "filament_notes": "Spoolman filament 3",
+                                                              "filament_type": "PLA"})]
+        for name, notes, cost, want in (
+            ("Premium PETG", "", "0", (None, "", None, None)),
+            ("Premium PETG", "; filament_notes = \n", "100", (100, "", None, None)),
+            ("Budget PLA", "", "0", (10, "Spoolman filament 3", "PLA", "#E8E8E8")),
+            ("Budget PLA", "; filament_notes = \n", "100", (100, "", "PLA", "#E8E8E8")),
+        ):
+            with self.subTest(name=name, notes=notes):
+                p = self.captured(0, f"; filament used [g] = 100\n; filament_settings_id = {name}\n{notes}; filament_cost = {cost}\n")
+                first = p["slots"][0]
+                self.assertEqual((first["costPerKg"], first["notes"], first["material"], first["color"]), want)
+
+    def test_configless_capture_cannot_take_a_preset_selected_after_slice_start(self):
+        path = Path(self.tmp) / ".1.0.gcode"
+        path.write_text("; filament used [g] = 10\n")
+        self.on_worker(LE.SliceStarted, ctx())
+        self.orca.state["filaments"] = [Preset("Unrelated", {"filament_cost": "1"})]
+        self.page.on_lifecycle_event(LE.PresetSelected, ctx())
+        self.on_worker(LE.GCodeExportFinished, ctx(msg=str(path)))
+        self.page.on_lifecycle_event(LE.SlicingJobComplete, ctx())
+        first = self.events("plates")[-1]["plates"][0]["slots"][0]
+        self.assertNotEqual(first["preset"], "Unrelated")
+        self.assertEqual(self.orca.violations, [])
+
     def test_unknown_values_are_null_not_zero(self):
         folder = Path(self.tmp)
         path = folder / ".3.0.gcode"
@@ -662,6 +700,16 @@ class Lifecycle(HostCase):
 
 
 class ImportSliced(HostCase):
+    def test_unreadable_mass_beside_zero_or_used_is_retained(self):
+        for first in ("0", "100"):
+            for attr in ("", 'used_g="bad"', 'used_g="-1"'):
+                with self.subTest(first=first, attr=attr):
+                    xml = f'<config><plate><filament id="1" used_g="{first}"/><filament id="2" {attr}/></plate></config>'
+                    res = self.cmd("import_sliced", {"name": "a.3mf", "b64": base64.b64encode(sliced_3mf(xml)).decode()})
+                    p = res["data"]["plates"][0]
+                    self.assertEqual(p["consumption"], "missing")
+                    self.assertEqual([(s["n"], s["grams"]) for s in p["slots"]][-1], (2, None))
+
     def test_plate_without_filaments_is_missing_consumption(self):  # F02
         info = '<config><plate><metadata key="index" value="1"/><metadata key="prediction" value="600"/></plate></config>'
         buf = io.BytesIO()

@@ -27,7 +27,7 @@ const file = (rel: string): unknown => {
   return JSON.parse(JSON.stringify(v));
 };
 const load = (name: string): Step[] => file(`${name}.json`) as Step[];
-const SCENARIOS = ["first_run", "saved_spooler", "slice_single", "slice_all", "slice_bambu", "slice_no_consumption", "spoolman", "import_sliced", "export_misc", "unreadable_quotes"] as const;
+const SCENARIOS = ["first_run", "saved_spooler", "slice_single", "slice_all", "slice_bambu", "slice_no_consumption", "slice_integrity", "spoolman", "import_sliced", "export_misc", "unreadable_quotes"] as const;
 const inputSettings = (): Settings => file("inputs/settings.json") as Settings;
 const inputQuotes = (): SavedQuote[] => file("inputs/quotes.json") as SavedQuote[];
 

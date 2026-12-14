@@ -12,7 +12,11 @@ export type ShippingMode = "none" | "customer" | "absorbed"; // "none" maps to e
 
 /** `printerPreset`: the selected printer preset's name (absent from an older host): spool picks are kept per printer preset and slot. */
 export type HostInfo = { projectName: string | null; printerModel: string | null; printerVendor: string | null; printerPreset?: string | null; pluginVersion: string; appLanguage?: string | null };
-export type HostSlot = { n: number; preset: string; grams: number | null; color: string | null; costPerKg: number | null; notes: string; material: string | null };
+export type HostSlot = {
+  n: number; preset: string; grams: number | null; color: string | null; costPerKg: number | null; notes: string; material: string | null;
+  /** Page-only choices for a row with no preset identity. Replacing the plates discards them. */
+  manual?: { minor: number; currency: string }; pick?: SlotSpool & { server: string };
+};
 /** Filament use of a plate: `known` (a slot reported a weight), `zero` (the file states 0 g), `missing` (no usable data: never free). */
 export type Consumption = "known" | "zero" | "missing";
 export type HostPlate = {

@@ -171,7 +171,7 @@ export function matchSlot(slot: Slot, ctx: MatchContext): SlotMatch {
     if (picked) return { source: "assigned", filamentId: picked.filamentId, spoolId: picked.id };
     if (as && as.spoolId === undefined && exists(as.filamentId)) return { source: "assigned", filamentId: as.filamentId };
     // 1. override
-    const ov = own(ctx.overrides, slot.preset);
+    const ov = slot.preset.trim() && own(ctx.overrides, slot.preset);
     if (ov) {
       if (exists(ov.filamentId)) return { source: "override", filamentId: ov.filamentId, spoolId: ov.spoolId };
       if (ov.filamentId === undefined && ov.spoolId !== undefined) {
@@ -181,6 +181,7 @@ export function matchSlot(slot: Slot, ctx: MatchContext): SlotMatch {
     }
     // 2. spooler mapping: full key or last path segment; a preset made for one spool wins over the filament's
     const linked = (map: Readonly<Record<string, number>>): number | undefined => {
+      if (!slot.preset.trim()) return undefined;
       const key = Object.keys(map).find((k) => k === slot.preset || k.split("/").pop() === slot.preset);
       return key === undefined ? undefined : own(map, key);
     };

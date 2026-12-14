@@ -197,7 +197,9 @@ def _slots(tail, head):
     slots = []
     for i in range(count):
         row = {u: (series[u][i] if series[u] and i < len(series[u]) else None) for u in series}
-        if any(v and v > 0 for v in row.values()):
+        # A bad mass is a missing measurement, even if the slicer gave no other vector for this slot.
+        has_mass = series["g"] is not None and i < len(series["g"])
+        if (has_mass and row["g"] != 0) or any(v and v > 0 for v in row.values()):
             # negative is unreadable, never a credit; 0 g beside a positive length or volume (density-0 preset) is unknown, never free
             grams = row["g"] if row["g"] is None or row["g"] > 0 else None
             slots.append({"n": i + 1, "grams": grams, "mm": row["mm"], "cm3": row["cm3"]})
@@ -220,9 +222,15 @@ def _times(head, tail):
 
 
 def consumption_state(slots, total_grams, grams):
-    """"known": at least one slot reported a positive use. "zero": the file states a weight and every reading is 0.
-    "missing": nothing usable (no weight fields, unparsable values, or a total with no per-slot split): never read as free."""
+    """Only a complete split is known. An explicitly unused plate is zero. Anything else is missing."""
+    if any(s["grams"] is None for s in slots):
+        return "missing"
     if slots:
+        # Orca rounds each positive slot and the total independently to 0.01 g. Allow half a step
+        # per reading (plus float noise), never a whole extra slot or an invalid stated total.
+        mass = sum(s["grams"] for s in slots)
+        if total_grams is not None and (total_grams < 0 or abs(total_grams - mass) > .005 * (len(slots) + 1) + 1e-9):
+            return "missing"
         return "known"
     readings = list(grams) if grams else []
     stated = bool(readings) or total_grams is not None
@@ -237,15 +245,15 @@ def parse_gcode(head, tail):
     seconds, model_seconds, flavour = _times(head, tail)
     slots, grams = _slots(tail, head)
     total = _first(r"^; total filament used \[g\] = (.*)$", tail, head)
-    total_grams = _floats(total.group(1))[0] if total else (
-        round(sum(v for v in grams if v), 2) if grams else None)
+    total_grams = _num(total.group(1)) if total else (
+        round(sum(grams), 2) if grams and all(g is not None and g >= 0 for g in grams) else None)
     cfg = _config(head, tail)
     model = cfg.get("printer_model", "").strip()
     return {
         "seconds": seconds,
         "model_seconds": model_seconds,
         "slots": slots,
-        "consumption": consumption_state(slots, total_grams, grams),
+        "consumption": "missing" if total and total_grams is None else consumption_state(slots, total_grams, grams),
         "total_grams": total_grams,
         "printer_model": model or None,
         "filament_presets": _split_strings(cfg.get("filament_settings_id")),

@@ -9,6 +9,7 @@ import { spoolFraction } from "../../spoolFill";
 import { fitScore, pinnedPrice, pricePerKg } from "../../engine/match";
 import { t } from "../../i18n";
 import { currency, digits, locale, store } from "../../state/store";
+import { manualOf } from "../../state/derive";
 import type { SlotMatchView } from "../../state/types";
 import { OuiIcon, OuiSpool, OuiSwatch } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
@@ -63,7 +64,7 @@ const optId = (p: { filamentId?: number; spoolId?: number }): string => (p.spool
 // The slot's pick, else the older pick for its preset (still in force under Auto), else Auto.
 const selectedId = computed(() => {
   if (chosen.value) return optId(chosen.value);
-  const old = Object.prototype.hasOwnProperty.call(store.settings.slotOverrides, preset.value) ? store.settings.slotOverrides[preset.value] : undefined;
+  const old = preset.value.trim() && Object.prototype.hasOwnProperty.call(store.settings.slotOverrides, preset.value) ? store.settings.slotOverrides[preset.value] : undefined;
   const id = old ? optId(old) : AUTO;
   return flat.value.some((o) => o.id === id) ? id : AUTO;
 });
@@ -79,7 +80,7 @@ function onSearchKey(e: KeyboardEvent): void {
   else if (e.key === "ArrowDown") { e.preventDefault(); list.value?.$el?.querySelector<HTMLElement>(".p-listbox-list")?.focus(); }
 }
 const lid = `sp-${useId()}`;
-const typed = computed(() => store.settings.manualPrices[preset.value] ?? null);
+const typed = computed(() => manualOf(props.match.slot, store.settings, currency.value) ?? null);
 </script>
 
 <template>
@@ -110,7 +111,7 @@ const typed = computed(() => store.settings.manualPrices[preset.value] ?? null);
       </template>
       <p v-else class="sm oui-muted">{{ store.spoolman.state === "ok" ? t("picker.noPrinter") : t("picker.connect") }}</p>
       <div class="hairline typed">
-        <MoneyField :model-value="typed" :label="t('picker.typePrice')" :digits="digits" :currency="currency" :step="10 ** Math.max(0, digits - 1)" unit="/kg" nullable @update:model-value="(v) => setManualPrice(preset, v)" />
+        <MoneyField :model-value="typed" :label="t('picker.typePrice')" :digits="digits" :currency="currency" :step="10 ** Math.max(0, digits - 1)" unit="/kg" nullable @update:model-value="(v) => setManualPrice(match, v)" />
         <p v-if="match.source === 'none' || match.source === 'preset'" class="sm oui-muted">{{ t("picker.noPresetCost") }}</p>
       </div>
     </div>

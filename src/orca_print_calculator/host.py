@@ -159,19 +159,27 @@ def event_name(event):
     return None
 
 
-def slots_from(fields, slots, presets=()):
-    """HostSlot rows: per-slot fields from G-code/3mf config, gaps filled from the live presets."""
+def slots_from(fields, slots, presets=(), at_start=()):
+    """Only a matching preset may fill a gap. Configless G-code needs an unchanged slice-start snapshot."""
     rows = []
     for n, grams, color in slots:
         i = n - 1
         p = _at(presets, i) or {}
+        name = _at(fields.get("filament_presets"), i)
+        notes = _at(fields.get("filament_notes"), i)
+        if not name and all(fields.get(k) is None for k in ("filament_presets", "filament_type", "filament_cost",
+                                                             "filament_notes", "filament_colour")):
+            start = _at(at_start, i)
+            p = start if start and start == p else {}
+        elif not name or name != p.get("preset"):
+            p = {}
         rows.append({
             "n": n,
-            "preset": _at(fields.get("filament_presets"), i) or p.get("preset") or "",
+            "preset": name or p.get("preset") or "",
             "grams": grams,
             "color": color or _hex(_at(fields.get("filament_colour"), i)) or p.get("color"),
             "costPerKg": _price(_at(fields.get("filament_cost"), i)) or p.get("costPerKg"),
-            "notes": _at(fields.get("filament_notes"), i) or p.get("notes") or "",
+            "notes": notes if notes is not None else p.get("notes") or "",
             "material": _at(fields.get("filament_type"), i) or p.get("material"),
         })
     return rows
@@ -239,7 +247,8 @@ class Host:
         self.page = None
         self.storage_dir = None
         self.lock = threading.Lock()
-        self.stash = []          # [(path, failed, time, plate)] from GCodeExportFinished, last STASH_CAP; guarded by lock
+        self.stash = []          # [(path, failed, time, plate, presets)] from GCodeExportFinished, guarded by lock
+        self.presets = self.job_presets = ()  # UI snapshots, replaced whole so the worker never calls Orca
         self.selected = None     # the plate selected in Orca as last seen on the UI thread; guarded by lock
         self.job_plate = None    # self.selected when the running slice started (SliceStarted); guarded by lock
         self.denied = set()      # Spoolman bases a worker was denied: next fetch probes on the UI thread first
@@ -518,6 +527,7 @@ class Host:
         if name == "SliceStarted":
             with self.lock:  # slicing worker: the job slices the plate selected now
                 self.job_plate = self.selected
+                self.job_presets = self.presets
             return
         if name is None:
             return
@@ -544,18 +554,21 @@ class Host:
         with self.lock:
             plate = self.job_plate if self.job_plate is not None else self.selected
             self.job_plate = None
-            self.stash = (self.stash + [(path, failed, clock(), plate)])[-STASH_CAP:]
+            self.stash = (self.stash + [(path, failed, clock(), plate, self.job_presets)])[-STASH_CAP:]
+            self.job_presets = ()
 
     # -- UI thread: capture and plate bookkeeping
     def track_plate(self, index=None):
         """Remember the selected plate for the slicing worker, which may not ask Orca: PlateSelected's index, else Orca's."""
         if not _plate_index(index):
             index = _try(lambda: orca.host.model().current_plate_index())
+        presets = _try(self.preset_slots) or ()
         with self.lock:
             self.selected = index if _plate_index(index) else None
+            self.presets = presets
 
     def pick_export(self, ctx):
-        """(temp G-code path this job wrote, the plate it was sliced for), or None (logged)."""
+        """(temp G-code path, plate, slice-start presets), or None (logged)."""
         with self.lock:
             stash, self.stash = self.stash, []
         code, now = _code(ctx), clock()
@@ -570,7 +583,7 @@ class Host:
             return None
         if len(fresh) > 1:
             log.warning("slicing job complete with %d exports stashed; pairing the last", len(fresh))
-        path, failed, _, job_plate = fresh[-1]
+        path, failed, _, job_plate, presets = fresh[-1]
         if failed:
             log.warning("G-code export failed; plate not updated")
             return None
@@ -582,7 +595,7 @@ class Host:
             else:
                 log.info("export outside Orca's temp tree (user export?); not read")
             return None
-        return path, job_plate
+        return path, job_plate, presets
 
     def plate_for(self, path, job_plate):
         """Known path -> its plate (Orca keeps one path per plate); else the plate selected when the job started.
@@ -597,7 +610,7 @@ class Host:
         picked = self.pick_export(ctx)
         if picked is None:
             return
-        path, job_plate = picked
+        path, job_plate, presets = picked
         index = self.plate_for(path, job_plate)
         if index is None:
             log.warning("the sliced plate is unknown; plate not updated")
@@ -610,7 +623,7 @@ class Host:
             self.read_failed(index, exc.code)
             return
         parsed = core.parse_gcode(head, tail)
-        slots = slots_from(parsed, [(s["n"], s["grams"], None) for s in parsed["slots"]], self.preset_slots())
+        slots = slots_from(parsed, [(s["n"], s["grams"], None) for s in parsed["slots"]], self.presets, presets)
         self.plates = {**self.plates, index: plate(index, parsed["seconds"], slots, "slice", consumption=parsed["consumption"])}
         log.info("plate %d captured: seconds=%s slots=%d", index, parsed["seconds"], len(slots))
         self.push_plates()
@@ -641,6 +654,7 @@ class Host:
         with self.lock:
             self.stash = []
             self.job_plate = None
+            self.job_presets = ()
         had = bool(self.plates)
         self.plates = {}
         self.path_index = {}
@@ -752,15 +766,14 @@ def cmd_import_sliced(host, args, rid):
         raise core.CoreError("no_slice_info")
     plates = []
     for info in infos:
-        # As for a live slice (core._slots): a row with no use is dropped; 0 g beside a positive length (a density-0
-        # preset) is unknown, never free.
-        rows = [f for f in info["filaments"] if (f["used_g"] or 0) > 0 or (f["used_m"] or 0) > 0]
+        # Drop only a stated zero without positive length. A missing/bad mass remains unknown.
         used = [((f["id"] if f["id"] is not None else pos), f["used_g"] if (f["used_g"] or 0) > 0 else None, f["color"],
-                 f["type"]) for pos, f in enumerate(info["filaments"], start=1) if f in rows]
+                 f["type"]) for pos, f in enumerate(info["filaments"], start=1)
+                if f["used_g"] != 0 or (f["used_m"] or 0) > 0]
         slots = slots_from(fields, [(n, g, c) for n, g, c, _ in used])
         for row, (_, _, _, kind) in zip(slots, used):
             row["material"] = kind or row["material"]
-        stated = [f["used_g"] for f in info["filaments"] if f["used_g"] is not None]
+        stated = [f["used_g"] for f in info["filaments"]]
         plates.append(plate(info["index"], info["prediction"], slots, "file", name,
                             core.consumption_state(slots, None, stated)))
     log.info("imported %d plate(s)", len(plates))

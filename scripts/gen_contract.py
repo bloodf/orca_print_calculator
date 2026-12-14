@@ -26,7 +26,7 @@ OUT = ROOT / "tests" / "contract"
 FIX = ROOT / "tests" / "fixtures"
 sys.path.insert(0, str(ROOT / "tests"))
 
-from fakes import LifecycleEvent as LE, LifecycleEvtCode as Code, ctx, install_orca, run_spooler, load_plugin  # noqa: E402
+from fakes import LifecycleEvent as LE, LifecycleEvtCode as Code, Preset, ctx, install_orca, run_spooler, load_plugin  # noqa: E402
 
 NOW = "2026-11-10T12:00:00Z"
 STORAGE = "/orca-data/orca_plugins/plugin_data/orca_print_calculator"  # stands in for the temp storage dir
@@ -273,6 +273,25 @@ def slice_no_consumption(r):
     r.slice(3, None, None, text="; filament used [g] = 4.20, 0.00\n" + time_line)
 
 
+def slice_integrity(r):
+    time_line = "; estimated printing time (normal mode) = 1h\n"
+    for grams in ("10, unreadable", "10, 90", "10", "10, 89.99", "10, 89.98"):
+        r.slice(0, None, None, text=time_line + f"; filament used [g] = {grams}\n; total filament used [g] = 100\n"
+                                   "; filament_settings_id = A;B\n; filament_cost = 20,20\n")
+    r.orca.state["filaments"] = [Preset("Budget PLA (#3)", {"filament_cost": "10", "filament_notes": "Spoolman filament 3"})]
+    for cost in (100, 0):
+        r.slice(0, None, None, text=time_line + "; filament used [g] = 100\n; filament_settings_id = Premium PETG\n"
+                                   f"; filament_type = PETG\n; filament_notes = \n; filament_cost = {cost}\n")
+    for i, rows in enumerate((
+        '<filament id="1" used_g="0" used_m="0"/><filament id="2" used_g="bad"/>',
+        '<filament id="1" used_g="0" used_m="0"/><filament id="2" used_g="0"/>',
+        '<filament id="1" used_g="100" type="PLA"/><filament id="2" used_g="100" type="PETG"/>',
+    )):
+        data = sliced_3mf(f'<config><plate><metadata key="prediction" value="3600"/>{rows}</plate></config>')
+        r.page.on_message({"type": "cmd", "id": i, "cmd": "import_sliced", "args": {"name": "sample.3mf", "b64": b64(data)}})
+        r.record({"type": "cmd", "id": i, "cmd": "import_sliced", "args": {"name": "sample.3mf", "rows": rows}})
+
+
 def spoolman(r):
     r.host.opener = opener()
     r.cmd("spoolman_fetch", {"url": "http://192.168.1.10:7912"}, id=1, wait=True)
@@ -337,6 +356,7 @@ SCENARIOS = {
     "slice_all": (slice_all, {}),
     "slice_bambu": (slice_bambu, {}),
     "slice_no_consumption": (slice_no_consumption, {}),
+    "slice_integrity": (slice_integrity, {}),
     "spoolman": (spoolman, {}),
     "unreadable_quotes": (unreadable_quotes, {}),
     "import_sliced": (import_sliced, {}),
