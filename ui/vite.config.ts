@@ -1,6 +1,16 @@
 import vue from "@vitejs/plugin-vue";
 import { defineConfig, type Plugin } from "vitest/config";
 import { viteSingleFile } from "vite-plugin-singlefile";
+import catalog from "./src/i18n/catalog";
+
+// Evaluate the typed translations at build time. Ship only the compact data, never seven copies of the keys.
+const compactCatalog: Plugin = {
+  name: "opc-catalog",
+  apply: "build",
+  load(id) {
+    if (id.endsWith("/src/i18n/catalog.ts")) return `export default ${JSON.stringify(catalog)}`;
+  },
+};
 
 // The shipped single file may run only its own inline script and style, show data: images, load its embedded data: font and talk to nothing.
 // Build only: the dev server needs /@vite/client and a websocket, which this policy forbids.
@@ -19,7 +29,7 @@ const csp = (): Plugin => ({
 });
 
 export default defineConfig({
-  plugins: [vue(), viteSingleFile(), csp()],
+  plugins: [compactCatalog, vue(), viteSingleFile(), csp()],
   // PrimeVue's components are Options API objects: the Options API path of Vue must stay compiled in. No devtools in the single file.
   define: { __VUE_OPTIONS_API__: true, __VUE_PROD_DEVTOOLS__: false, __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: false },
   // The shared components are imported through their index, which also names the ones this page never uses: their styles are
