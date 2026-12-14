@@ -83,8 +83,7 @@ export async function exportQuote(kind: ExportKind, q: SavedQuote | null = null)
   await sendFile(file);
 }
 
-/** The saved quotes (as listed, filter applied) as one CSV for bookkeeping, named to the local minute so a second export the
- *  same day keeps the first: `quotes-YYYY-MM-DD-HHMM.csv` (CALC-014). */
+/** Filtered records for bookkeeping. The host adds a suffix on collision, including exports within one minute. */
 export async function exportQuoteList(quotes: readonly SavedQuote[], now: Date = new Date()): Promise<void> {
   const p2 = (n: number) => String(n).padStart(2, "0");
   const stamp = `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}-${p2(now.getHours())}${p2(now.getMinutes())}`;

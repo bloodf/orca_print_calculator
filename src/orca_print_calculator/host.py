@@ -256,6 +256,7 @@ class Host:
         self.page_gen = 0        # bumped when a page loads, unloads or (re)starts: an answer for an older one is dropped
         self.plates = {}         # plate index -> HostPlate; UI thread only
         self.path_index = {}     # temp G-code path -> plate index (Orca keeps one path per plate); UI thread only
+        self.deleted_numbers = {}  # only this window's successful deletes are eligible for Undo
         self.unreadable = set()  # store files that could neither be read nor set aside: never overwritten
         self.unloaded = set()    # store files not read because storage was unavailable: never overwritten until read
         self.storage_warned = False
@@ -462,11 +463,23 @@ class Host:
             if note:
                 log.warning("%s was damaged when saving: set aside, %s", name, note)
                 self.notes[note].append(STORE_KEYS[name])
-            merge = core.merge_quotes if kind is list else core.merge_settings
-            merged = merge(base, obj, disk) if disk is not None else obj
+            if kind is list:
+                # Always take locks in this order. Settings saves never acquire the quote lock.
+                settings_path = os.path.join(os.path.dirname(path), core.SETTINGS_FILE)
+                with core.store_lock(settings_path):
+                    settings, note = core.load_store(settings_path, dict)
+                    if note:
+                        self.notes[note].append(STORE_KEYS[core.SETTINGS_FILE])
+                    merged = core.reserve_quotes(path, base, obj, disk, settings, self.deleted_numbers)
+            else:
+                merged = core.merge_settings(base, obj, disk)
             if disk is not None:
                 core.save_json(path + core.BAK_SUFFIX, disk)
             core.save_json(path, merged)
+            if kind is list:
+                self.deleted_numbers.update((k, n) for k, n in core.quote_numbers(disk or []).items() if k.startswith("id:"))
+                for key in core.quote_numbers(merged):
+                    self.deleted_numbers.pop(key, None)
         return merged
 
     def state(self):

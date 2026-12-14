@@ -51,6 +51,7 @@ EXPORT_NAME_MAX = 80
 
 SETTINGS_FILE = "settings.json"
 QUOTES_FILE = "quotes.json"
+QUOTE_NUMBER_FILE = "quote-number.json"
 STORE_LOCK_SUFFIX = ".lock"
 LOCK_WAIT = 10.0   # seconds a save waits for another window's lock before it fails with "timeout"
 LOCK_POLL = 0.05
@@ -986,30 +987,71 @@ def _next_no(doc):
     return no if type(no) is int else None
 
 
-def merge_quotes(base, mine, disk):
-    """Three-way merge of saved quotes by id (see _merge_rows). A quote new here, or renumbered by an earlier save this
-    page has not seen yet, whose number another quote holds gets the next free number."""
-    if not isinstance(disk, list):
-        return list(mine)
-    base_keys = {_key(q) for q in (base if isinstance(base, list) else [])}
-    disk_by = {_key(q): q for q in disk}
-    out = _merge_rows(base, mine, disk)
-    used = {}
-    for q in out:
-        if isinstance(q, dict) and type(q.get("no")) is int:
-            used.setdefault(q["no"], []).append(q)
-    top = max(used, default=0)
+def quote_numbers(rows):
+    """Reserve even a quarantined row's integer number. Never alter unidentified rows."""
+    return {_key(q): q["no"] for q in rows if isinstance(q, dict) and type(q.get("no")) is int and q["no"] > 0}
+
+
+def merge_quotes(base, mine, disk, next_no=1, restorable=None):
+    """Keep disk numbers for edits and lost replies. Only the deleting window can Undo a deleted id.
+    Allocate new ids above every issued number, including rows deleted by this write."""
+    out = _merge_rows(base, mine, disk) if isinstance(disk, list) else list(mine)
+    issued = quote_numbers(disk or [])
+    used = set(issued.values())
+    used.update(no for k, no in quote_numbers(out).items() if not k.startswith("id:"))
+    next_no = max(next_no, max(used, default=0) + 1)
     fixed = []
     for q in out:
-        k = _key(q)
-        clash = isinstance(q, dict) and type(q.get("no")) is int and len(used[q["no"]]) > 1
-        theirs = disk_by.get(k)
-        if clash and k not in base_keys and (theirs is None or theirs.get("no") != q["no"]):
-            used[q["no"]].remove(q)
-            top += 1
-            q = {**q, "no": top}
+        if isinstance(q, dict) and isinstance(q.get("id"), str) and type(q.get("no")) is int and q["no"] > 0:
+            k = _key(q)
+            no = issued.get(k)
+            if no is None:
+                no = (restorable or {}).get(k)
+                if no is None or no in used:
+                    no = max(next_no, q["no"])
+                    next_no = no + 1
+                issued[k] = no
+                used.add(no)
+            if no != q["no"]:
+                q = {**q, "no": no}
         fixed.append(q)
     return fixed
+
+
+def reserve_quotes(path, base, mine, disk, settings, restorable):
+    """Called under the quote lock. Both counter copies precede publication, so an interrupted save
+    can leave a gap, never recycle an issued number. No quote or customer data goes in the counter."""
+    counter = Path(path).with_name(QUOTE_NUMBER_FILE)
+    copies = (counter, counter.with_name(counter.name + BAK_SUFFIX))
+    values = []
+    damaged = False
+    for file in copies:
+        try:
+            with file.open("rb") as stream:
+                raw = stream.read(128)
+            if len(raw) >= 128:
+                raise ValueError()
+            n = json.loads(raw)
+            if type(n) is not int or n < 1:
+                raise ValueError()
+            values.append(n)
+        except FileNotFoundError:
+            pass
+        except ValueError:
+            damaged = True
+        except OSError as exc:
+            raise CoreError("unreadable", QUOTE_NUMBER_FILE) from exc
+    if damaged and not values:
+        raise CoreError("unreadable", QUOTE_NUMBER_FILE)
+    floor = max(1, _next_no(settings) or 1, max(values, default=1), max(quote_numbers(disk or []).values(), default=0) + 1)
+    merged = merge_quotes(base, mine, disk, floor, restorable)
+    after = max(floor, max(quote_numbers(merged).values(), default=0) + 1)
+    if after > 9007199254740991:  # the next issued integer must remain exact in the page
+        raise CoreError("too_large", QUOTE_NUMBER_FILE)
+    if values != [after, after]:
+        for file in copies:
+            save_json(file, after)
+    return merged
 
 
 def save_json(path, obj):
@@ -1057,5 +1099,13 @@ def write_export(storage_dir, name, text):
     target = folder / safe_export_name(name)
     if target.parent != folder:
         raise CoreError("bad_name", name)
-    _atomic_write(target, data)
+    # Serialize selection and atomic publication across windows. Even a dangling symlink owns its name.
+    with store_lock(folder / ".export"):
+        stem, ext = target.stem, target.suffix
+        n = 1
+        while os.path.lexists(target):
+            n += 1
+            end = "-%d%s" % (n, ext)
+            target = folder / safe_export_name(stem[:EXPORT_NAME_MAX - len(end)] + end)
+        _atomic_write(target, data)
     return str(target)

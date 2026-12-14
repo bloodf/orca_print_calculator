@@ -3,6 +3,7 @@ import { nextTick } from "vue";
 import QuotesView from "../src/views/QuotesView.vue";
 import { mount, txt } from "./priceKit";
 import { BridgeError } from "../src/bridge";
+import { copyText } from "../src/clipboard";
 import { setLocale, t } from "../src/i18n";
 import { HOST, plates, settings, spoolman } from "../src/mock/fixtures";
 import { exportQuote, exportQuoteList, exportText, sheetFor } from "../src/quoteFlow";
@@ -12,6 +13,7 @@ import { derived, patchDefaults, store } from "../src/state/store";
 import { clearToasts, toastList as toasts } from "@orca-plugins/ui-foundation/src/components/toast";
 
 const calls: { cmd: string; args: unknown }[] = [];
+vi.mock("../src/clipboard", () => ({ copyText: vi.fn(async () => true) }));
 let failExport: string | null = null;
 let failSave: string | null = null;
 vi.mock("../src/bridge", async (orig) => ({
@@ -20,7 +22,10 @@ vi.mock("../src/bridge", async (orig) => ({
     calls.push({ cmd, args });
     if (cmd === "save_quotes" && failSave) throw new (await orig<typeof import("../src/bridge")>()).BridgeError(failSave);
     if (cmd === "export_file" && failExport) throw new (await orig<typeof import("../src/bridge")>()).BridgeError(failExport);
-    return cmd === "export_file" ? { path: `/out/${(args as { name: string }).name}` } : {};
+    if (cmd !== "export_file") return {};
+    const { name } = args as { name: string };
+    const count = calls.filter((c) => c.cmd === cmd && (c.args as { name: string }).name === name).length;
+    return { path: `/out/${count === 1 ? name : name.replace(/\.(csv|html)$/, `-${count}.$1`)}` };
   }),
 }));
 
@@ -168,6 +173,21 @@ describe("export the quote list", () => {
     await exportQuoteList(store.quotes, new Date(2026, 10, 14, 16, 42));
     expect(calls.filter((c) => c.cmd === "export_file").map((c) => (c.args as { name: string }).name)).toEqual(["quotes-2026-11-14-0905.csv", "quotes-2026-11-14-1642.csv"]);
   });
+  test("two filters in the same minute offer the distinct path returned by the host", async () => {
+    const a = (await saveQuote(true))!;
+    store.draft = { ...store.draft, customer: "B" };
+    const b = (await saveQuote(true))!;
+    await exportQuoteList([a], new Date(2026, 11, 14, 9, 15, 0));
+    expect(store.lastExport).toBe("/out/quotes-2026-12-14-0915.csv");
+    await exportQuoteList([b], new Date(2026, 11, 14, 9, 15, 59));
+    const sent = calls.filter((c) => c.cmd === "export_file").map((c) => (c.args as { text: string }).text);
+    expect(sent[0]).toContain(",Ana Souza,");
+    expect(sent[1]).toContain(",B,");
+    expect(store.lastExport).toBe("/out/quotes-2026-12-14-0915-2.csv");
+    toasts.list[toasts.list.length - 1]!.action!.run();
+    expect(copyText).toHaveBeenCalledWith(store.lastExport);
+  });
+
   test("an export made before the host knew its storage folder fills in the exports folder (CALC-014)", async () => {
     await saveQuote(true);
     store.exportsDir = null;
