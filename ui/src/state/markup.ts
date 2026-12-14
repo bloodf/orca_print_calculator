@@ -1,9 +1,10 @@
-// Markup over cost <-> margin on price, both in basis points. The engine prices by margin; people think in markup
-// (100% markup = sells for 2x the cost = 50% margin). Cost here already includes channel fees and tax.
+// Before direct markup entry, the field stored margin on price. Read these values as originally shown.
 export const MAX_MARKUP_BP = 100_000; // 1000%
 export const MAX_MARGIN_BP = 9091; // marginOf(MAX_MARKUP_BP)
 
 export const marginOf = (markupBp: number): number => Math.round((markupBp * 10000) / (10000 + markupBp));
+export const markupTarget = (d: { targetMarkupBp?: number; targetMarginBp: number }): number =>
+  d.targetMarkupBp ?? markupOf(d.targetMarginBp);
 
 /** The roundest markup that maps back to exactly this margin (5000 -> 10000, never 10001). */
 export function markupOf(marginBp: number): number {

@@ -262,6 +262,8 @@ export const messages = {
   "flag.notCounted": ["Not counted yet: {items}.", "Ainda não contabilizado: {items}."],
   "flag.set": ["Set", "Definir"],
   "flag.channelSkipped": ["{channel} was skipped: its fees are invalid.", "{channel} ficou de fora: as taxas estão inválidas."],
+  "flag.plateRisk": ["Plate failure risk reaches {rate}. Check the per-part rate and pieces per run.", "O risco de falha da placa chega a {rate}. Confira a taxa por peça e as peças por rodada."],
+  "flag.plateCapped": ["Plate failure risk reaches {rate}. This older quote used a 95% cap. Recalculate before sending.", "O risco de falha da placa chega a {rate}. Este orçamento antigo usou o limite de 95%. Recalcule antes de enviar."],
   "flag.fieldInvalid": ["A field has an error; using its last valid value.", "Um campo tem erro; usando o último valor válido."],
   "flag.srBad": ["Warning:", "Atenção:"],
   "flag.srInfo": ["Note:", "Observação:"],

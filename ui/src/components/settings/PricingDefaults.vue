@@ -3,6 +3,7 @@
 import { computed } from "vue";
 import { PRETTY_MODES } from "../../engine/quotePricing";
 import { t } from "../../i18n";
+import { markupTarget, marginOf } from "../../state/markup";
 import { liveCurrency as currency, liveDigits as digits, patchDefaults, store } from "../../state/store";
 import type { DiscountTier, PrettyMode, ShippingMode } from "../../state/types";
 import MoneyField from "../base/MoneyField.vue";
@@ -21,7 +22,7 @@ const setShipping = (mode: ShippingMode): void => patchDefaults({ shipping: { mo
 <template>
   <div class="stack">
     <div class="form-grid">
-      <MarkupField :model-value="d.targetMarginBp" :label="t('field.margin')" :helper="t('field.marginHelp')" @update:model-value="(v) => patchDefaults({ targetMarginBp: v })" />
+      <MarkupField :model-value="markupTarget(d)" :label="t('field.margin')" :helper="t('field.marginHelp')" @update:model-value="(v) => patchDefaults({ targetMarkupBp: v, targetMarginBp: marginOf(v) })" />
       <SelectField :model-value="d.pretty" :label="t('field.pretty')" :options="prettyOptions()" :helper="t('pretty.help')" @update:model-value="(v) => patchDefaults({ pretty: v as PrettyMode })" />
       <MoneyField
         :model-value="d.minOrderMinor" :label="t('field.minOrder')" :digits="digits" :currency="currency" :step="major" :helper="t('field.minOrderHelp')"

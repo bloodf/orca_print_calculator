@@ -4,7 +4,7 @@ import type { ChannelDef } from "../engine/channels";
 import { PRETTY_MODES } from "../engine/quotePricing";
 import { isLocale } from "../i18n";
 import type { CatalogExtra, Defaults, Draft, HostPlate, PrinterProfile, Settings } from "./types";
-import { MAX_MARGIN_BP, presetFor } from "./markup";
+import { MAX_MARGIN_BP, MAX_MARKUP_BP, presetFor } from "./markup";
 import { BRAND_SHAPES, EMPTY_BRAND } from "./sheet";
 import { isRec } from "./validate";
 
@@ -88,11 +88,11 @@ export const MAX_MONEY_MINOR = 1_000_000_000;
 const BIG = MAX_MONEY_MINOR;
 const int = (min: number, max: number) => (v: unknown): boolean => typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
 const bool = (v: unknown): boolean => typeof v === "boolean";
-const SHAPES: { [K in keyof Defaults]: (v: unknown) => boolean } = {
+const SHAPES: { [K in keyof Defaults]-?: (v: unknown) => boolean } = {
   energyPerKwh: (v) => v === null || (typeof v === "string" && /^\d{1,9}(\.\d{1,9})?$/.test(v)),
   failureBp: int(0, 9500), failureMode: (v) => v === "markup" || v === "expected_waste" || v === "plate_waste", failureIncludesMachine: bool, depreciationEnabled: bool,
   maintenancePerHourMinor: int(0, BIG), fixedPerPrintHourMinor: int(0, BIG), laborPerHourMinor: (v) => v === null || int(0, BIG)(v),
-  laborMinutes: int(0, 6000), setupMinutes: int(0, 6000), targetMarginBp: int(0, MAX_MARGIN_BP),
+  laborMinutes: int(0, 6000), setupMinutes: int(0, 6000), targetMarginBp: int(0, MAX_MARGIN_BP), targetMarkupBp: int(0, MAX_MARKUP_BP),
   pretty: (v) => (PRETTY_MODES as readonly unknown[]).includes(v), minOrderMinor: int(0, BIG),
   shipping: (v) => isRec(v) && (v.mode === "none" || v.mode === "customer" || v.mode === "absorbed") && int(0, BIG)(v.minor),
   discountTiers: (v) => Array.isArray(v) && v.length <= 20 && v.every((t) => isRec(t) && int(1, 1_000_000)(t.minQty) && int(0, 9999)(t.discountBp)),

@@ -32,6 +32,8 @@ export type PricingContext = {
   targetMarginBp: number;
   /** Calc 3: the target is this markup on cost, profit after fees and tax (targetMarginBp is then unused). Absent: margin on price (calc 1-2). */
   targetMarkupBp?: number;
+  /** Preserve the exact old tier and minimum behavior on records saved through calc 6. */
+  legacyMinimum?: boolean;
   discountTiers: DiscountTier[]; pretty: PrettyMode;
   minOrderMinor: number; customerShippingMinor: number;
 };
@@ -63,19 +65,19 @@ export function prettyUp(p: number, mode: PrettyMode): number {
 }
 
 // ponytail: step-count bounds; the engine scans
-// prices linearly. Zone scans cost one feeFor per minor unit of zone width (~3 scans per channel per
-// quantity, since suggestPrice/breakEven recompute zones), repeated for every channel × batch row.
+// prices linearly. Zone scans cost one feeFor per minor unit of zone width per channel × batch row.
 // 50k keeps the worst case well under a second on the UI thread (500k measured 5+ s).
 // Upgrade path: bound channels × rows × zone width as a product, or memoize deadZones per channel and
 // move to a bisection search in the engine, then drop these guards.
 const ZONE_LIMIT = 50_000;
 const SEARCH_LIMIT = 20_000;
 const SETTLE_LIMIT = 20_000;
-function boundedSearch(c: ChannelInput, cost: number, target: number): boolean {
+function boundedSearch(c: ChannelInput, cost: number, target: number, carry: boolean): boolean {
   let zoneSteps = 0;
+  let ref = -Infinity;
   for (let k = 1; k < c.tiers.length; k++) {
     const t = c.tiers[k]!, lo = t.minPriceCents;
-    const ref = lo - 1 - feeFor(c, lo - 1).totalCents;
+    ref = Math.max(carry ? ref : -Infinity, lo - 1 - feeFor(c, lo - 1).totalCents);
     if (lo - feeFor(c, lo).totalCents >= ref) continue;
     const fixed = t.fixedCents + t.shippingCents + c.surchargeCents;
     const recoveredBy = Math.ceil(((ref + fixed + 1) * 10000) / (10000 - t.pctBp - c.taxBp));
@@ -104,10 +106,10 @@ const targetOf = (x: PricingContext): Target => (x.targetMarkupBp === undefined
  * Round `raw` up to a pretty price, stepping to the next pretty price while the candidate sits in a dead
  * zone, earns less than `raw`, or (when raw met the target) misses the target. null = step limit hit.
  */
-function settle(c: ChannelInput, zones: Zones, cost: number, raw: number, onTarget: Target, mode: PrettyMode) {
+function settle(c: ChannelInput, zones: Zones, cost: number, raw: number, onTarget: Target, mode: PrettyMode, start = raw) {
   const profit = (p: number) => p - feeFor(c, p).totalCents - cost;
   const rawProfit = profit(raw), needTarget = onTarget(rawProfit, raw);
-  let p = prettyUp(raw, mode), jumped = false;
+  let p = prettyUp(start, mode), jumped = false;
   for (let n = 0; n < SETTLE_LIMIT; n++) {
     const zone = zoneAt(zones, p);
     if (zone) { jumped = true; p = prettyUp(zone.untilCents + 1, mode); continue; }
@@ -144,9 +146,13 @@ function choosePrice(ch: QuoteChannel, zones: Zones, x: PricingContext, suggeste
   // dead zones re-checked (tier may change).
   const minPrice = x.minOrderMinor > 0 ? ceilDiv(x.minOrderMinor, x.quantity) : 0;
   const minimumApplied = settled.price < minPrice;
-  const price = minimumApplied ? prettyOutside(zones, minPrice, x.pretty) : settled.price;
+  // Search from the minimum but keep the settled (possibly discounted) profit as the floor.
+  const raised = !minimumApplied ? settled : x.legacyMinimum
+    ? { price: prettyOutside(zones, minPrice, x.pretty), jumped: !!zoneAt(zones, prettyUp(minPrice, x.pretty)) }
+    : settle(ch, zones, cost, settled.price, onTarget, x.pretty, minPrice);
+  if (!raised) return null;
+  const { price, jumped } = raised;
   const effectiveDiscountBp = Math.max(0, signedMulDiv(list.price - price, 10000, list.price));
-  const jumped = minimumApplied ? price !== prettyUp(minPrice, x.pretty) : settled.jumped;
   return { price, discountBp, effectiveDiscountBp, jumped, minimumApplied };
 }
 
@@ -159,11 +165,11 @@ export function priceChannel(ch: QuoteChannel, x: PricingContext): ChannelQuote 
     const raised = x.targetMarkupBp === undefined ? null : cost * (10000 + x.targetMarkupBp);
     if (raised !== null && !Number.isSafeInteger(raised)) return fail("overflow");
     const markupCost = raised === null ? null : ceilDiv(raised, 10000);
-    if (!(markupCost === null ? boundedSearch(ch, cost, x.targetMarginBp) : boundedSearch(ch, markupCost, 0))) return fail("search_bound_exceeded");
-    const suggested = markupCost === null ? suggestPrice(ch, cost, x.targetMarginBp) : breakEven(ch, markupCost);
-    const floor = breakEven(ch, cost);
+    if (!boundedSearch(ch, markupCost ?? cost, markupCost === null ? x.targetMarginBp : 0, !x.legacyMinimum)) return fail("search_bound_exceeded");
+    const zones = deadZones(ch, !x.legacyMinimum);
+    const suggested = markupCost === null ? suggestPrice(ch, cost, x.targetMarginBp, zones) : breakEven(ch, markupCost, zones);
+    const floor = breakEven(ch, cost, zones);
     if (suggested === null || floor === null) return fail("margin_impossible");
-    const zones = deadZones(ch);
     const pick = choosePrice(ch, zones, x, suggested);
     if (!pick) return fail("search_bound_exceeded");
     const { price } = pick, fees = feeFor(ch, price).totalCents, net = price - fees, profit = net - cost;

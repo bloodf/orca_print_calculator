@@ -287,6 +287,8 @@ export const pl: Record<MessageKey | PluralExtraKey, string> = {
   "flag.notCounted": "Jeszcze nieuwzględnione: {items}.",
   "flag.set": "Ustaw",
   "flag.channelSkipped": "Pominięto kanał {channel}: jego prowizje są nieprawidłowe.",
+  "flag.plateRisk": "Ryzyko nieudanego wydruku całej płyty sięga {rate}. Sprawdź odsetek błędów dla jednej sztuki i liczbę sztuk na cykl.",
+  "flag.plateCapped": "Ryzyko nieudanego wydruku płyty sięga {rate}. Starsza wycena stosowała limit 95%. Przelicz ją przed wysłaniem.",
   "flag.fieldInvalid": "Pole zawiera błąd; używana jest jego ostatnia poprawna wartość.",
   "flag.srBad": "Ostrzeżenie:",
   "flag.srInfo": "Uwaga:",

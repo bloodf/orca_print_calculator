@@ -263,6 +263,8 @@ export const zhCN: Record<MessageKey, string> = {
   "flag.notCounted": "尚未计入：{items}。",
   "flag.set": "设置",
   "flag.channelSkipped": "已跳过 {channel}：其手续费无效。",
+  "flag.plateRisk": "整板失败概率高达 {rate}。请核对单件失败率和每轮件数。",
+  "flag.plateCapped": "整板失败概率高达 {rate}。此旧报价按 95% 封顶。发送前请重新计算。",
   "flag.fieldInvalid": "某个字段有误；正在使用其上一个有效值。",
   "flag.srBad": "警告：",
   "flag.srInfo": "提示：",

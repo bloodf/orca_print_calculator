@@ -44,7 +44,7 @@ export type Defaults = {
   failureBp: number; failureMode: FailureMode; failureIncludesMachine: boolean;
   depreciationEnabled: boolean; maintenancePerHourMinor: number; fixedPerPrintHourMinor: number;
   laborPerHourMinor: number | null; laborMinutes: number; setupMinutes: number;
-  targetMarginBp: number; pretty: PrettyMode; minOrderMinor: number;
+  targetMarginBp: number; targetMarkupBp?: number; pretty: PrettyMode; minOrderMinor: number;
   shipping: { mode: ShippingMode; minor: number }; discountTiers: DiscountTier[];
 };
 export type OverridableKey = keyof Defaults;

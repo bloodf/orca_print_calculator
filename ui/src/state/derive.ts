@@ -6,7 +6,7 @@ import { matchSlot, type SpoolmanFilament, type SpoolmanSpool } from "../engine/
 import { resolveWatts, type ResolvedWatts } from "../engine/printerMatch";
 import { CALC_VERSION, computeQuote, type ChannelQuote, type QuoteChannel, type QuoteInput, type QuotePlate, type QuoteResult, type QuoteSlot } from "../engine/quote";
 import { snapshotGaps } from "./completeness";
-import { presetFor } from "./markup";
+import { marginOf, markupTarget, presetFor } from "./markup";
 import { sameServer } from "./server";
 import type { Defaults, Draft, HostInfo, HostPlate, HostSlot, NotCounted, PlateSnapshot, Settings, SlotMatchView, SlotSpool, SpoolerInfo } from "./types";
 
@@ -38,6 +38,7 @@ export function defaultsFromInput(input: QuoteInput, digits: number): Defaults {
     depreciationEnabled: c.depreciationEnabled, maintenancePerHourMinor: c.maintenancePerHourCents, fixedPerPrintHourMinor: c.fixedCostPerPrintHourCents,
     laborPerHourMinor: c.labor.perHourCents === 0 ? null : c.labor.perHourCents, laborMinutes: c.labor.minutes, setupMinutes: input.setup.minutes,
     targetMarginBp: input.targetMarginBp, pretty: input.pretty, minOrderMinor: input.minOrderMinor,
+    ...(input.targetMarkupBp === undefined ? {} : { targetMarkupBp: input.targetMarkupBp }),
     shipping: ship, discountTiers: input.discountTiers.map((t) => ({ ...t })),
   };
 }
@@ -45,6 +46,7 @@ export function defaultsFromInput(input: QuoteInput, digits: number): Defaults {
 export function defaultsDiff(value: Defaults, base: Defaults): Draft["overrides"] {
   const o: Record<string, unknown> = {};
   for (const k of Object.keys(value) as (keyof Defaults)[]) if (JSON.stringify(value[k]) !== JSON.stringify(base[k])) o[k] = value[k];
+  if (base.targetMarkupBp !== undefined && value.targetMarkupBp === undefined) o.targetMarkupBp = markupTarget(value);
   return o as Draft["overrides"];
 }
 /** Draft overrides win over the defaults (§7.2). */
@@ -245,7 +247,9 @@ export function deriveQuote(i: DeriveInput): Derived {
     costs: fi ? { ...costsOf(i, defaults, digits, printer.watts), machine: fi.costs.machine } : costsOf(i, defaults, digits, printer.watts),
     setup: { ratePerHourMinor: labor, minutes: defaults.setupMinutes },
     extras: i.draft.extras, shipping: shippingOf(defaults.shipping),
-    channels: list, targetMarginBp: defaults.targetMarginBp, discountTiers: i.draft.discountTiers,
+    channels: list, targetMarginBp: defaults.targetMarkupBp === undefined ? defaults.targetMarginBp : marginOf(defaults.targetMarkupBp),
+    ...(defaults.targetMarkupBp === undefined ? {} : { targetMarkupBp: defaults.targetMarkupBp }),
+    discountTiers: i.draft.discountTiers,
     pretty: defaults.pretty, minOrderMinor: defaults.minOrderMinor,
   };
   const result = run(quoteInput);

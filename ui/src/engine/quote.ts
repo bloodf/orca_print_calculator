@@ -21,7 +21,7 @@
 // channel fee, outside the margin base (grandTotal = orderTotal + shipping). A minimum order raises the
 // per-piece price to ceil(minOrder / quantity) and re-prices it through the channel's fees.
 import { computeCost, computeRunsCost, mulDivRound, type CostBreakdown, type EngineInput } from "./costs";
-import { markupOf } from "../state/markup";
+import { MAX_MARKUP_BP, markupTarget } from "../state/markup";
 import { PRETTY_MODES, priceChannel, type ChannelOk, type ChannelQuote, type DiscountTier, type PrettyMode, type QuoteChannel } from "./quotePricing";
 
 export type { ChannelOk, ChannelQuote, DiscountTier, PrettyMode, QuoteChannel } from "./quotePricing";
@@ -33,7 +33,9 @@ export type QuoteExtra = { key: string; label: string; unitMinor: number; qtyE3:
  * 1 = per-piece rounded lines × pieces (quotes saved before versions existed), 2 = exact order cost,
  * 3 = exact order cost and markup measured on cost after channel fees and tax (1 and 2 aim for a margin on the gross price).
  */
-export const CALC_VERSION = 6;
+/** Exact whole-plate waste, direct markup input and profit-preserving minimums. */
+export const PRECISE_CALC = 7;
+export const CALC_VERSION = PRECISE_CALC;
 export const LEGACY_CALC = 1;
 /** First version that rounds each cost line once on the whole order. */
 export const EXACT_COST_CALC = 2;
@@ -63,6 +65,7 @@ export type QuoteInput = {
   shipping: { mode: "absorbed" | "customer"; minor: number };
   channels: QuoteChannel[];
   targetMarginBp: number;
+  targetMarkupBp?: number;
   discountTiers: DiscountTier[];
   pretty: PrettyMode;
   minOrderMinor: number;
@@ -134,7 +137,8 @@ function ruleProblems(i: QuoteInput): Problem[] {
     at(t.minQty < 1, "quantity_min", `discountTiers.${k}.minQty`);
     at(t.discountBp >= 10000, "discount_range", `discountTiers.${k}.discountBp`);
   });
-  at(i.calc !== undefined && ![LEGACY_CALC, EXACT_COST_CALC, MARKUP_CALC, PIECE_CALC, PART_RATE_CALC, PLATE_PARTS_CALC].includes(i.calc), "invalid_option", "calc");
+  at(i.calc !== undefined && ![LEGACY_CALC, EXACT_COST_CALC, MARKUP_CALC, PIECE_CALC, PART_RATE_CALC, PLATE_PARTS_CALC, PRECISE_CALC].includes(i.calc), "invalid_option", "calc");
+  at(i.targetMarkupBp !== undefined && (!Number.isSafeInteger(i.targetMarkupBp) || i.targetMarkupBp > MAX_MARKUP_BP), "invalid_option", "targetMarkupBp");
   at(!PRETTY_MODES.includes(i.pretty), "invalid_option", "pretty");
   at(i.shipping.mode !== "absorbed" && i.shipping.mode !== "customer", "invalid_option", "shipping.mode");
   i.extras.forEach((e, k) => at(!["piece", "plate", "order"].includes(e.per), "invalid_option", `extras.${k}.per`));
@@ -163,6 +167,7 @@ const engineExtras = (extras: QuoteExtra[], plateCopies: number): EngineInput["e
 const isPiece = (i: QuoteInput) => (i.calc ?? LEGACY_CALC) >= PIECE_CALC;
 /** Chance (bp, rounded) that a plate of `n` parts loses at least one when each fails at `bp`: 1 − (1 − p)^n. */
 export function plateFailBp(bp: number, n: number): number {
+  if (n > 100_000) return bp > 0 ? 10000 : 0; // even 1 bp rounds to 100% by then
   const den = 10000n ** BigInt(n);
   const ok = (BigInt(10000 - bp) ** BigInt(n)) * 10000n;
   return 10000 - Number((2n * ok + den) / (2n * den));
@@ -175,19 +180,30 @@ export function plateFailBp(bp: number, n: number): number {
 // Calc 6: a whole-plate failure loses one print of a plate, which holds pieces per run ÷ its copies parts (rounded, at least 1).
 // ponytail: copies that do not divide the pieces per run round the part count; a per-plate count field would make it exact
 const partsOn = (i: QuoteInput, pl: QuotePlate) => Math.max(1, Math.round((i.unitsPerSet ?? 1) / pl.copies));
+/** Highest failure probability on an included plate. The old estimator stopped at 95%. */
+export function plateRisk(i: QuoteInput): number {
+  const calc = i.calc ?? LEGACY_CALC, f = i.costs?.failure;
+  if (f?.mode !== "plate_waste" || calc < PART_RATE_CALC || !Number.isSafeInteger(f.bp) || f.bp <= 0) return 0;
+  const parts = i.plates.reduce((n, p) => p.include ? Math.max(n, calc < PLATE_PARTS_CALC ? i.unitsPerSet ?? 1 : partsOn(i, p)) : n, 0);
+  return Number.isSafeInteger(parts) && parts > 0 ? plateFailBp(Math.min(f.bp, 10000), parts) : 0;
+}
 /** `plate`: costs for one print of that plate (plate rows); none: the whole run. */
 const engineCosts = (i: QuoteInput, labor = true, plate?: QuotePlate): QuoteCosts => {
   const f = i.costs.failure, n = i.unitsPerSet ?? 1, calc = i.calc ?? LEGACY_CALC;
   const parts = f.mode === "expected_waste" && calc === PIECE_CALC ? n : 1;
   const perPlate = f.mode === "plate_waste" && calc >= PLATE_PARTS_CALC;
-  const bp = f.mode !== "plate_waste" || calc < PART_RATE_CALC ? f.bp : plateFailBp(Math.min(f.bp, 10000), perPlate && plate ? partsOn(i, plate) : n);
+  const rate = (p?: QuotePlate) => {
+    if (f.mode !== "plate_waste" || calc < PART_RATE_CALC) return { bp: f.bp };
+    const count = perPlate && p ? partsOn(i, p) : n;
+    return calc >= PRECISE_CALC ? { bp: f.bp, plateParts: count } : { bp: plateFailBp(Math.min(f.bp, 10000), count) };
+  };
   const groups = perPlate && !plate ? i.plates.filter((p) => p.include).map((p) => ({
-    bp: plateFailBp(Math.min(f.bp, 10000), partsOn(i, p)), printSeconds: p.seconds * p.copies,
+    ...rate(p), printSeconds: p.seconds * p.copies,
     materials: p.slots.map((s) => ({ pricePerKgCents: s.pricePerKgMinor, gramsMg: s.gramsMg * p.copies })),
   })) : null;
   return {
     ...i.costs, ...(labor ? {} : { labor: { ...i.costs.labor, minutes: 0 } }),
-    failure: { bp, mode: f.mode, includesMachine: f.includesMachine, ...(parts > 1 ? { partsPerPrint: parts } : {}), ...(groups ? { groups } : {}) },
+    failure: { ...rate(plate), mode: f.mode, includesMachine: f.includesMachine, ...(parts > 1 ? { partsPerPrint: parts } : {}), ...(groups ? { groups } : {}) },
   };
 };
 
@@ -248,8 +264,8 @@ function atQuantity(i: QuoteInput, { project: p, engine }: Built, q: number) {
   const withSparesCost = unitCostAtQuantity + ceilDiv(spareCost, q);
   const ctx = {
     quantity: q, unitCostAtQuantity, orderCost, orderPrintSeconds: p.printSeconds * runs, targetMarginBp: i.targetMarginBp,
-    // The stored margin is the markup field's value converted; markupOf gives back the markup the field shows.
-    ...((i.calc ?? LEGACY_CALC) >= MARKUP_CALC ? { targetMarkupBp: markupOf(i.targetMarginBp) } : {}),
+    ...((i.calc ?? LEGACY_CALC) >= MARKUP_CALC ? { targetMarkupBp: markupTarget(i) } : {}),
+    legacyMinimum: (i.calc ?? LEGACY_CALC) < PRECISE_CALC,
     discountTiers: i.discountTiers, pretty: i.pretty, minOrderMinor: i.minOrderMinor,
     customerShippingMinor: i.shipping.mode === "customer" ? i.shipping.minor : 0,
   };

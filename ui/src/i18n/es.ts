@@ -263,6 +263,8 @@ export const es: Record<MessageKey, string> = {
   "flag.notCounted": "Todavía sin contabilizar: {items}.",
   "flag.set": "Definir",
   "flag.channelSkipped": "{channel} se omitió: sus comisiones no son válidas.",
+  "flag.plateRisk": "El riesgo de fallo de la placa alcanza el {rate}. Revise la tasa por pieza y las piezas por tanda.",
+  "flag.plateCapped": "El riesgo de fallo de la placa alcanza el {rate}. Este presupuesto anterior aplicó un límite del 95 %. Vuelva a calcularlo antes de enviarlo.",
   "flag.fieldInvalid": "Un campo tiene un error; se usa su último valor válido.",
   "flag.srBad": "Advertencia:",
   "flag.srInfo": "Nota:",
