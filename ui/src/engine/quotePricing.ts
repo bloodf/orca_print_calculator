@@ -34,6 +34,8 @@ export type PricingContext = {
   targetMarkupBp?: number;
   /** Preserve the exact old tier and minimum behavior on records saved through calc 6. */
   legacyMinimum?: boolean;
+  /** Through calc 7, compare tier endpoints and stop at the first recovery. */
+  legacyRecovery?: boolean;
   discountTiers: DiscountTier[]; pretty: PrettyMode;
   minOrderMinor: number; customerShippingMinor: number;
 };
@@ -90,6 +92,41 @@ function boundedSearch(c: ChannelInput, cost: number, target: number, carry: boo
     steps += denom > 0 ? Math.ceil(20000 / denom) + 3 : fixed <= 1 ? 10001 : 0;
   }
   return zoneSteps <= ZONE_LIMIT && steps <= SEARCH_LIMIT;
+}
+
+/** Calc 8: after a fee step, keep every price that recovers the best earlier
+ * tier net. Separate fee and tax rounding can cause a dip even after a tie. */
+function recoveryZones(c: ChannelInput): Zones | null {
+  const zones: Zones = [];
+  const net = (p: number) => p - feeFor(c, p).totalCents;
+  const slope = (k: number) => 10000 - c.tiers[k]!.pctBp - c.taxBp;
+  let best = -Infinity;
+  for (let k = 1; k < c.tiers.length; k++) {
+    const t = c.tiers[k]!, lo = t.minPriceCents;
+    // Rounded net differs from the straight line by [-1, 1). Any price a
+    // full unit of unrounded net behind the endpoint cannot beat its integer net.
+    const tail = Math.max(c.tiers[k - 1]!.minPriceCents, lo - Math.ceil(10000 / slope(k - 1)));
+    for (let p = tail; p < lo; p++) best = Math.max(best, net(p));
+
+    // Once unrounded net exceeds best, even rounding down a full unit is safe.
+    // Until it exceeds best - 1, recovery is impossible. Check only the gap.
+    const fixed = t.fixedCents + t.shippingCents + c.surchargeCents;
+    const crossing = (BigInt(best) + BigInt(fixed)) * 10000n / BigInt(slope(k));
+    const end = Math.min(c.tiers[k + 1]?.minPriceCents ?? Infinity, Number(crossing + 1n));
+    if (end <= lo) continue;
+    if (!Number.isSafeInteger(end)) return null;
+    const start = Math.max(lo, end - Math.ceil(10000 / slope(k)));
+    if (start > lo) zones.push({ fromCents: lo, untilCents: start - 1 });
+    for (let p = start; p < end; p++) {
+      if (net(p) >= best) continue;
+      const last = zones[zones.length - 1];
+      if (p > lo && last && last.untilCents === p - 1) last.untilCents = p;
+      else zones.push({ fromCents: p, untilCents: p });
+    }
+  }
+  // The preflight compares endpoints. Count any extra dips found here too.
+  const width = zones.reduce((sum, z) => sum + (z.untilCents - z.fromCents + 1), 0);
+  return width <= ZONE_LIMIT ? zones : null;
 }
 
 export function duplicateThresholds(tiers: readonly DiscountTier[]): Set<number> {
@@ -173,7 +210,9 @@ export function priceChannel(ch: QuoteChannel, x: PricingContext): ChannelQuote 
     if (raised !== null && !Number.isSafeInteger(raised)) return fail("overflow");
     const markupCost = raised === null ? null : ceilDiv(raised, 10000);
     if (!boundedSearch(ch, markupCost ?? cost, markupCost === null ? x.targetMarginBp : 0, !x.legacyMinimum)) return fail("search_bound_exceeded");
-    const zones = deadZones(ch, !x.legacyMinimum);
+    const checkDips = !x.legacyMinimum && !x.legacyRecovery && ch.taxBp > 0 && ch.tiers.some((t) => t.pctBp > 0);
+    const zones = checkDips ? recoveryZones(ch) : deadZones(ch, !x.legacyMinimum);
+    if (!zones) return fail("search_bound_exceeded");
     const suggested = markupCost === null ? suggestPrice(ch, cost, x.targetMarginBp, zones) : breakEven(ch, markupCost, zones);
     const floor = breakEven(ch, cost, zones);
     if (suggested === null || floor === null) return fail("margin_impossible");

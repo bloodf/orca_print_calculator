@@ -377,6 +377,7 @@ export const pl: Record<MessageKey | PluralExtraKey, string> = {
   "quote.note": "Notatka dla klienta",
   "quote.olderCalc": "Wyceniono wcześniejszą metodą, która zaokrąglała koszt na sztukę; ceny pozostają takie, jak je zapisano.",
   "quote.olderCalcMarkup": "Wyceniono wcześniejszą metodą, która liczyła narzut od ceny sprzedaży, więc prowizje kanału i podatek zmniejszały zakładany zysk; ceny pozostają takie, jak je zapisano.",
+  "quote.olderCalcFees": "W tej wycenie zastosowano wcześniejszy sposób zaokrąglania opłat. Zapisane ceny pozostają bez zmian.",
   "quote.olderCalcPiece": "Wyceniono wcześniejszą metodą liczenia kosztu sztuki i nieudanych wydruków; ceny pozostają takie, jak je zapisano.",
   "quote.repriceCalc": "Przelicz według bieżącej metody",
   "quote.blockedNoPrice": "Nie ma jeszcze ceny do eksportu.",

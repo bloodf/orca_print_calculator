@@ -351,6 +351,7 @@ export const zhCN: Record<MessageKey, string> = {
   "quote.note": "给客户的备注",
   "quote.olderCalc": "按早期算法定价，该算法会对每件成本取整；其价格保持保存时的数值。",
   "quote.olderCalcMarkup": "按早期算法定价，该算法从售价中计算加价率，因此渠道手续费和税会减少预期利润；其价格保持保存时的数值。",
+  "quote.olderCalcFees": "此报价使用旧版费用舍入方式。已保存的价格保持不变。",
   "quote.olderCalcPiece": "按早期的单件成本和打印失败算法定价；其价格保持保存时的数值。",
   "quote.repriceCalc": "按当前算法重新定价",
   "quote.blockedNoPrice": "还没有可导出的价格。",

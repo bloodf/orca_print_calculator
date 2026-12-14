@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Incomplete filament weights and mismatched totals keep a draft out of customer files. A sliced preset keeps its own price and notes. Unnamed slots keep their own manual price or reel until the plate is replaced.
 - Quotes keep the title, currency, number and prices used for each saved sheet. A new slice can wait while the sheet is open. Retrying a save keeps the original draft identity.
 - Quote numbers stay reserved after deletion, even across windows. The host adds a suffix to repeated CSV and HTML file names and returns the path it actually used.
+- New quotes check every fee tier after rounding fees and tax separately. Earlier quotes keep their saved prices until you reprice them.
 - New calculations keep the markup you type, preserve profit when a minimum crosses a fee tier, and account for the full risk of losing a plate. Material cost uses the purchase price and mass before rounding. Older calculations remain available on saved quotes.
 - Duplicate discount quantities and unresolved number edits block printing and export. The calculator rejects negative currency amounts, stray text and excess percentage precision. Cancelling a sliced-file import leaves the current plates in place.
 - Saved quotes remember which reel to check for stock and where its price came from. If the inventory cannot be verified, the calculator says so.

@@ -350,6 +350,7 @@ export const messages = {
   "quote.note": ["Note for the customer", "Observação para o cliente"],
   "quote.olderCalc": ["Priced with an earlier calculation that rounded cost per piece; its prices stay as saved.", "Precificado com um cálculo anterior, que arredondava o custo por peça; os preços continuam como foram salvos."],
   "quote.olderCalcMarkup": ["Priced with an earlier calculation that took the markup from the sale price, so channel fees and tax reduced the profit it aimed for; its prices stay as saved.", "Precificado com um cálculo anterior, que tirava o markup do preço de venda, de modo que as taxas do canal e o imposto reduziam o lucro buscado; os preços continuam como foram salvos."],
+  "quote.olderCalcFees": ["This quote uses earlier fee rounding. Its saved prices are unchanged.", "Este orçamento usa o arredondamento anterior de taxas. Os preços salvos continuam iguais."],
   "quote.olderCalcPiece": ["Priced with an earlier calculation of the cost per piece and of failed prints; its prices stay as saved.", "Precificado com um cálculo anterior do custo por peça e das impressões com falha; os preços continuam como foram salvos."],
   "quote.repriceCalc": ["Reprice with the current calculation", "Reprecificar com o cálculo atual"],
   "quote.blockedNoPrice": ["No price to export yet.", "Ainda não há preço para exportar."],

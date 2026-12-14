@@ -731,12 +731,13 @@ PriceSummary, top to bottom:
 
 **Pricing target.** The calculator stores typed markup as `targetMarkupBp` in hundredths of a percentage
 point. Older fields use `markupOf(targetMarginBp)`. From calculation 3, the minimum net on a unit is
-`ceil(cost × (1 + markup))`. Earlier versions use a target margin on gross price. New prices use calculation 7.
+`ceil(cost × (1 + markup))`. Earlier versions use a target margin on gross price. New prices use calculation 8.
 When a minimum raises the price into a higher fee band, the final profit must at least match the discounted,
 rounded offer immediately before the minimum. The price search checks the actual rounded fees and tax.
+It compares each tier against the highest net from earlier tiers, including a drop after an apparent recovery.
 
 For whole-plate reprints with per-part failure probability p and n parts per print, success probability is
-`(1 − p)^n`. Expected waste is the affected cost times `(1 / success − 1)`. Calculation 7 uses the exact
+`(1 − p)^n`. Expected waste is the affected cost times `(1 / success − 1)`. From calculation 7 onward the engine uses the exact
 fraction. The UI warns when plate failure exceeds 95% and identifies older calculations that used the cap.
 An amount outside the safe integer range cannot be quoted. Reopening an older quote keeps its calculation
 until the user chooses "Reprice with current calculation".

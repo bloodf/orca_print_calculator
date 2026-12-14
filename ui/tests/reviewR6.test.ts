@@ -21,6 +21,12 @@ describe("older-calculation note on a saved quote", () => {
     await nextTick();
     return r.textContent ?? "";
   };
+  test("a saved calculation 7 explains fee rounding and a current quote needs no migration", async () => {
+    const text = await note(7);
+    expect(text).toContain(t("quote.olderCalcFees"));
+    expect(text).not.toContain(t("quote.olderCalcPiece"));
+    expect(await note(8)).not.toContain(t("quote.olderCalcFees"));
+  });
   test("calc 3-5 explain the piece and failure pricing, not the old markup", async () => {
     for (const calc of [3, 4, 5]) {
       const text = await note(calc);

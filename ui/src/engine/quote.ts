@@ -35,7 +35,9 @@ export type QuoteExtra = { key: string; label: string; unitMinor: number; qtyE3:
  */
 /** Exact whole-plate waste, direct markup input and profit-preserving minimums. */
 export const PRECISE_CALC = 7;
-export const CALC_VERSION = PRECISE_CALC;
+/** First version to check tier recovery through separate fee and tax rounding dips. */
+export const TIER_RECOVERY_CALC = 8;
+export const CALC_VERSION = TIER_RECOVERY_CALC;
 export const LEGACY_CALC = 1;
 /** First version that rounds each cost line once on the whole order. */
 export const EXACT_COST_CALC = 2;
@@ -142,7 +144,7 @@ function ruleProblems(i: QuoteInput): Problem[] {
     at(t.minQty < 1, "quantity_min", `discountTiers.${k}.minQty`);
     at(t.discountBp >= 10000, "discount_range", `discountTiers.${k}.discountBp`);
   });
-  at(i.calc !== undefined && ![LEGACY_CALC, EXACT_COST_CALC, MARKUP_CALC, PIECE_CALC, PART_RATE_CALC, PLATE_PARTS_CALC, PRECISE_CALC].includes(i.calc), "invalid_option", "calc");
+  at(i.calc !== undefined && ![LEGACY_CALC, EXACT_COST_CALC, MARKUP_CALC, PIECE_CALC, PART_RATE_CALC, PLATE_PARTS_CALC, PRECISE_CALC, TIER_RECOVERY_CALC].includes(i.calc), "invalid_option", "calc");
   at(i.targetMarkupBp !== undefined && (!Number.isSafeInteger(i.targetMarkupBp) || i.targetMarkupBp > MAX_MARKUP_BP), "invalid_option", "targetMarkupBp");
   at(!PRETTY_MODES.includes(i.pretty), "invalid_option", "pretty");
   at(i.shipping.mode !== "absorbed" && i.shipping.mode !== "customer", "invalid_option", "shipping.mode");
@@ -273,6 +275,7 @@ function atQuantity(i: QuoteInput, { project: p, engine }: Built, q: number) {
     quantity: q, unitCostAtQuantity, orderCost, orderPrintSeconds: p.printSeconds * runs, targetMarginBp: i.targetMarginBp,
     ...((i.calc ?? LEGACY_CALC) >= MARKUP_CALC ? { targetMarkupBp: markupTarget(i) } : {}),
     legacyMinimum: (i.calc ?? LEGACY_CALC) < PRECISE_CALC,
+    legacyRecovery: (i.calc ?? LEGACY_CALC) < TIER_RECOVERY_CALC,
     discountTiers: i.discountTiers, pretty: i.pretty, minOrderMinor: i.minOrderMinor,
     customerShippingMinor: i.shipping.mode === "customer" ? i.shipping.minor : 0,
   };

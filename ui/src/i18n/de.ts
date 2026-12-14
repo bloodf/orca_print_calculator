@@ -351,6 +351,7 @@ export const de: Record<MessageKey, string> = {
   "quote.note": "Hinweis für den Kunden",
   "quote.olderCalc": "Mit einer früheren Berechnung kalkuliert, die die Kosten pro Stück rundete; die Preise bleiben wie gespeichert.",
   "quote.olderCalcMarkup": "Mit einer früheren Berechnung kalkuliert, die den Aufschlag vom Verkaufspreis nahm, sodass Kanalgebühren und Steuer den angestrebten Gewinn schmälerten; die Preise bleiben wie gespeichert.",
+  "quote.olderCalcFees": "Dieses Angebot verwendet die frühere Gebührenrundung. Die gespeicherten Preise bleiben unverändert.",
   "quote.olderCalcPiece": "Mit einer früheren Berechnung der Kosten pro Stück und der Fehldrucke kalkuliert; die Preise bleiben wie gespeichert.",
   "quote.repriceCalc": "Mit der aktuellen Berechnung neu kalkulieren",
   "quote.blockedNoPrice": "Noch kein Preis zum Exportieren.",
