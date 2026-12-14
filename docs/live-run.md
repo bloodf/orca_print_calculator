@@ -2,7 +2,7 @@
 
 This is the one procedure for checking the real plugin in the real app. It replaces the throwaway-spike procedure
 at the end of [spike.md](spike.md) (that file stays as the record of the nine spike questions, "Q1" to "Q9" below).
-Nothing here is known to work yet. Each step says what to look for; record what you actually see.
+The plugin is released and in use, but this procedure has not been recorded end to end yet; results marked "Source" in the checklist were read from OrcaSlicer 2.5.3's source. Each step says what to look for; record what you actually see.
 
 Paths used below:
 

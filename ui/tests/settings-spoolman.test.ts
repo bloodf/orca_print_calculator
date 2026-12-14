@@ -28,7 +28,7 @@ describe("Spoolman test connection", () => {
 
   test.each([
     ["bad_url", "That address isn't valid."], ["timeout", "Spoolman took too long to answer."], ["unreachable", "Can't reach Spoolman at that address."],
-    ["bad_json", "That address answered, but it isn't Spoolman."], ["denied", "Access was not allowed in OrcaSlicer. Save the address again to get the prompt."],
+    ["bad_json", "That address answered, but it isn't Spoolman."], ["denied", "OrcaSlicer didn't allow access to this address. Try again and choose Yes when OrcaSlicer asks."],
     ["http_503", "Spoolman answered with error 503."], ["weird", "Spoolman failed: weird"],
   ])("error code %s maps to copy", async (code, text) => {
     await runTest("http://10.0.0.1:7912", () => { throw new Error(code); });

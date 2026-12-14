@@ -3,8 +3,8 @@ import { call, errorCode } from "./bridge";
 import { copyText } from "./clipboard";
 import { failText } from "./hostError";
 import { computeQuote } from "./engine/quote";
-import { t } from "./i18n";
-import { buildCsv, buildQuoteListCsv } from "./quoteCsv";
+import { currentLocale, t } from "./i18n";
+import { buildCsv, buildQuoteListCsv, csvFormat } from "./quoteCsv";
 import { buildSheetModel, sheetHtml, type SheetModel } from "./quoteExport";
 import { exportBlockOf, type ExportBlock } from "./state/completeness";
 import { isDirty, savedOf } from "./state/dirty";
@@ -38,12 +38,15 @@ export function savedExportBlock(q: SavedQuote): "quote.blockedNoPrice" | Export
   return exportBlockOf(q.plates, (index) => q.input.plates.find((p) => p.index === index)?.include !== false);
 }
 
+/** The CSV separator and decimal mark for an export now: the setting, else the page language (CALC-009). */
+const csvNow = () => csvFormat(store.settings.csvSeparator, currentLocale());
+
 export function exportText(q: SavedQuote, kind: ExportKind): { name: string; text: string } | null {
   const p = priced(q);
   if (!p || savedExportBlock(q)) return null;
   const stem = `quote-${String(q.no).padStart(4, "0")}`;
   if (kind === "csv") {
-    const text = buildCsv({ no: q.no, dateIso: q.updatedAt, customer: q.customer, title: q.title, currency: q.currency, digits: safeDigits(q.currency), input: q.input, result: p.result, selected: p.selected });
+    const text = buildCsv({ no: q.no, dateIso: q.updatedAt, customer: q.customer, title: q.title, currency: q.currency, digits: safeDigits(q.currency), input: q.input, result: p.result, selected: p.selected }, csvNow());
     return { name: `${stem}.csv`, text };
   }
   const model = sheetFor(q);
@@ -80,15 +83,19 @@ export async function exportQuote(kind: ExportKind, q: SavedQuote | null = null)
   await sendFile(file);
 }
 
-/** The saved quotes (as listed, filter applied) as one CSV for bookkeeping, named for the local day: `quotes-YYYY-MM-DD.csv`. */
+/** The saved quotes (as listed, filter applied) as one CSV for bookkeeping, named to the local minute so a second export the
+ *  same day keeps the first: `quotes-YYYY-MM-DD-HHMM.csv` (CALC-014). */
 export async function exportQuoteList(quotes: readonly SavedQuote[], now: Date = new Date()): Promise<void> {
-  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  await sendFile({ name: `quotes-${day}.csv`, text: buildQuoteListCsv(quotes, (q) => !savedExportBlock(q)) });
+  const p2 = (n: number) => String(n).padStart(2, "0");
+  const stamp = `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}-${p2(now.getHours())}${p2(now.getMinutes())}`;
+  await sendFile({ name: `quotes-${stamp}.csv`, text: buildQuoteListCsv(quotes, (q) => !savedExportBlock(q), csvNow()) });
 }
 
 async function sendFile(file: { name: string; text: string }): Promise<void> {
   try {
     const { path } = await call("export_file", file);
+    store.lastExport = path; // stays under the export buttons after the toast is gone
+    if (!store.exportsDir) store.exportsDir = path.replace(/[\\/][^\\/]*$/, ""); // read before storage was ready: the folder is known now
     showToast({ title: t("export.saved", { path }), action: { label: t("export.copyPath"), run: () => void copyText(path).then((ok) => { if (ok) showToast({ title: t("export.copied") }); }) }, timeout: 12000 });
   } catch (e) {
     console.error("export_file", errorCode(e));

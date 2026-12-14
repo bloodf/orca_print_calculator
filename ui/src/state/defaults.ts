@@ -26,7 +26,7 @@ export const directChannel = (name: string) => {
 };
 
 export const defaultSettings = (currency: string | null, directName: string, presetCurrency?: string | null): Settings => ({
-  version: 1, onboarded: false, language: "auto", currency, defaultsCurrency: presetFor(presetCurrency) ? presetCurrency! : null,
+  version: 1, onboarded: false, language: "auto", csvSeparator: "auto", currency, defaultsCurrency: presetFor(presetCurrency) ? presetCurrency! : null,
   spoolman: { url: "", refreshS: 30 }, defaults: defaultDefaults(presetCurrency),
   channels: [directChannel(directName)], comparedChannelIds: ["direct"], defaultChannelId: "direct",
   printers: {}, slotOverrides: {}, slotSpools: {}, manualPrices: {}, extrasCatalog: [],
@@ -111,7 +111,7 @@ export function migrateDefaults(saved: unknown, base: Defaults): { value: Defaul
 }
 
 const SCALARS: Record<string, (v: unknown) => boolean> = {
-  onboarded: bool, language: (v) => v === "auto" || isLocale(v),
+  onboarded: bool, language: (v) => v === "auto" || isLocale(v), csvSeparator: (v) => v === "auto" || v === "comma" || v === "semicolon",
   currency: (v) => v === null || (typeof v === "string" && /^[A-Z]{3}$/.test(v)), defaultsCurrency: (v) => v === null || (typeof v === "string" && /^[A-Z]{3}$/.test(v)),
   comparedChannelIds: (v) => Array.isArray(v) && v.every((x) => typeof x === "string"), defaultChannelId: (v) => typeof v === "string",
 };

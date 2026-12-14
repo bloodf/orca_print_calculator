@@ -15,6 +15,7 @@ import { exportQuote, exportQuoteList, printQuote } from "../quoteFlow";
 import { deleteQuote, duplicateQuote, openQuote } from "../state/quotes";
 import { setView, store } from "../state/store";
 import type { SavedQuote } from "../state/types";
+import LastExport from "../components/quotes/LastExport.vue";
 
 const q = ref("");
 const loc = computed(() => intlLocale());
@@ -53,6 +54,7 @@ const skipped = computed(() => lead(t("quotes.skipped", { n: store.skippedQuotes
           <Button severity="secondary" size="small" type="button" :title="t('quotes.exportListHelp')" @click="exportQuoteList(shown)"><OuiIcon :icon="I.download" :size="14" /><span>{{ t("quotes.exportList") }}</span></Button>
         </template>
       </OuiToolbar>
+      <LastExport class="last" />
       <OuiEmpty v-if="!store.quotes.length" :icon="I.receipt" :title="t('empty.quote.title')" :text="t('empty.quote.body')">
         <template #actions><Button type="button" @click="goCalc"><OuiIcon :icon="I.calculator" :size="14" /><span>{{ t("empty.quote.action") }}</span></Button></template>
       </OuiEmpty>
@@ -95,6 +97,7 @@ const skipped = computed(() => lead(t("quotes.skipped", { n: store.skippedQuotes
 <style scoped>
 .quotes:focus { outline: none; }
 .q-panel { width: 100%; max-width: 1280px; margin-inline: auto; }
+.last { padding: var(--oui-s1) var(--oui-s3); }
 .skipped { width: 100%; max-width: 1280px; margin-inline: auto; }
 .what { display: grid; gap: 1px; max-width: 340px; min-width: 0; }
 .what > * { display: block; }

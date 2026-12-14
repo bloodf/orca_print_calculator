@@ -11,6 +11,7 @@ import { deriveQuote, failedDerive, pruneSlotSpools, safeDigits } from "./derive
 import { changeDraft } from "./draftUndo";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
 import { parseQuotes } from "./validate";
+import { spoolmanFetch } from "../spoolmanFetch";
 import type { Draft, HostInfo, HostPlate, HostState, OverridableKey, Defaults, SavedQuote, Settings, SpoolerInfo, SpoolmanData, SpoolmanState, View } from "./types";
 
 export type Status = "loading" | "ready" | "error";
@@ -44,6 +45,9 @@ export const store = reactive({
   busy: [] as string[],
   /** Files on a folder that cannot lock: never written, so other windows' work is safe. */
   noLock: [] as string[],
+  /** Where export_file writes (null until the host has a storage folder), and the path of this page's last export. CALC-014 */
+  exportsDir: null as string | null,
+  lastExport: null as string | null,
   quarantined: [] as unknown[],
   spooler: null as SpoolerInfo,
   spoolerLooked: [] as string[],
@@ -233,7 +237,7 @@ export async function fetchSpoolman(silent = false): Promise<boolean> {
   // A quiet re-read of the address already shown keeps showing its data until the answer (no "connecting" flash).
   if (!(silent && store.spoolman.state === "ok" && dataUrl === url)) store.spoolman = { ...store.spoolman, state: "connecting", error: url === failedUrl ? store.spoolman.error : null };
   try {
-    const data = await call("spoolman_fetch", { url });
+    const data = await spoolmanFetch(url);
     if (mine !== fetchSeq) return true;
     store.spoolman = { state: "ok", data, error: null };
     dataUrl = url;
@@ -286,6 +290,7 @@ let busyTimer: ReturnType<typeof setTimeout> | undefined;
 function takeBusy(s: HostState): void {
   store.busy = namesOf(s.busy);
   store.noLock = namesOf(s.noLock);
+  store.exportsDir = typeof s.exportsDir === "string" ? s.exportsDir : null;
   armBusy();
 }
 /** One timer while anything is busy. A read that failed (or threw) leaves store.busy as it was: ask again. */
