@@ -18,7 +18,7 @@ export function chipLabel(m: SlotMatchView): string {
   const material = m.slot.material?.trim();
   if (material) return material;
   let s = presetName(m.slot.preset).replace(/^Generic\s+/i, "");
-  const vendor = store.spoolman.data.filaments.find((f) => f.id === m.filamentId)?.vendor;
+  const vendor = m.stockUnverified ? null : store.spoolman.data.filaments.find((f) => f.id === m.filamentId)?.vendor;
   if (vendor && s.toLowerCase().startsWith(`${vendor.toLowerCase()} `)) s = s.slice(vendor.length).trim();
   return s || m.slot.preset;
 }
@@ -36,6 +36,7 @@ export const priceSourceText = (m: SlotMatchView): string =>
 
 /** What priced the slot, said plainly: "Spoolman spool", "Spoolman filament", "Orca preset", "typed". Never a Spoolman id. */
 export function pricedByText(m: SlotMatchView): string {
+  if (m.priceSource === null && m.pricePerKg !== null) return t("match.pricedBy.saved");
   if (m.priceSource === "spool") return t("match.pricedBy.spool");
   const fil = t("match.pricedBy.filament");
   if (m.priceSource === "filament") return m.spoolPinned && m.spoolId !== null ? `${fil} (${t("match.price.spool")})` : fil;

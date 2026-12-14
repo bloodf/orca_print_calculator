@@ -18,9 +18,10 @@ const emit = defineEmits<{ change: []; useAuto: [] }>();
 const anchor = ref<HTMLElement | null>(null);
 const open = ref(false);
 const frozen = computed(() => !!store.draft.frozenPlates);
-const filament = computed(() => store.spoolman.data.filaments.find((f) => f.id === props.match.filamentId));
+const filament = computed(() => props.match.stockUnverified ? undefined : store.spoolman.data.filaments.find((f) => f.id === props.match.filamentId));
 // The Spoolman spool pricing this slot, drawn as a reel as full as it is. A filament or preset price has no spool to show.
-const spool = computed(() => (props.match.spoolId === null ? undefined : store.spoolman.data.spools.find((s) => s.id === props.match.spoolId)));
+const spool = computed(() => (props.match.stockUnverified || props.match.spoolId === null ? undefined :
+  store.spoolman.data.spools.find((s) => s.id === props.match.spoolId && s.filamentId === props.match.filamentId && !s.archived)));
 const filamentName = computed(() => (filament.value ? [filament.value.vendor, filament.value.name].filter(Boolean).join(" ") : ""));
 const g = computed(() => (props.match.slot.grams === null ? null : grams(props.match.slot.grams, locale.value)));
 const showReset = computed(() => !frozen.value && hasSlotChoice(props.match));

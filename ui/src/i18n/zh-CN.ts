@@ -270,6 +270,8 @@ export const zhCN: Record<MessageKey, string> = {
   "quote.blockedEdits": "打印或导出前，请检查上次的有效值。请更正标出的字段，或在其中按 Esc。",
   "quote.confirmEdits": "使用上次的有效值",
   "quote.blockedTiers": "此估算不含折扣。打印或导出前，请为各折扣档设置不同的数量。",
+  "match.pricedBy.saved": "已保存的价格",
+  "flag.stockUnverified": "无法核实此已保存报价的耗材库存。请在打印前检查料盘。",
   "flag.fieldInvalid": "某个字段有误；正在使用其上一个有效值。",
   "flag.srBad": "警告：",
   "flag.srInfo": "提示：",

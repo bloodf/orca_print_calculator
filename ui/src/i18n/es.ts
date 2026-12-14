@@ -270,6 +270,8 @@ export const es: Record<MessageKey, string> = {
   "quote.blockedEdits": "Revise los últimos valores válidos antes de imprimir o exportar. Corrija los campos resaltados o pulse Esc en ellos.",
   "quote.confirmEdits": "Usar los últimos valores válidos",
   "quote.blockedTiers": "Esta estimación excluye los descuentos. Indique una cantidad distinta para cada tramo antes de imprimir o exportar.",
+  "match.pricedBy.saved": "Precio guardado",
+  "flag.stockUnverified": "No se pudieron verificar las existencias de filamento de este presupuesto guardado. Revise las bobinas antes de imprimir.",
   "flag.fieldInvalid": "Un campo tiene un error; se usa su último valor válido.",
   "flag.srBad": "Advertencia:",
   "flag.srInfo": "Nota:",

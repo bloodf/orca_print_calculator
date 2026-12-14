@@ -270,6 +270,8 @@ export const de: Record<MessageKey, string> = {
   "quote.blockedEdits": "Prüfe vor dem Drucken oder Exportieren die letzten gültigen Werte. Korrigiere markierte Felder oder drücke dort Esc.",
   "quote.confirmEdits": "Letzte gültige Werte übernehmen",
   "quote.blockedTiers": "Diese Schätzung enthält keine Rabatte. Lege vor dem Drucken oder Exportieren für jede Stufe eine andere Menge fest.",
+  "match.pricedBy.saved": "Gespeicherter Preis",
+  "flag.stockUnverified": "Der Filamentbestand für dieses gespeicherte Angebot ließ sich nicht prüfen. Überprüfen Sie die Spulen vor dem Druck.",
   "flag.fieldInvalid": "Ein Feld enthält einen Fehler; der letzte gültige Wert wird verwendet.",
   "flag.srBad": "Warnung:",
   "flag.srInfo": "Hinweis:",

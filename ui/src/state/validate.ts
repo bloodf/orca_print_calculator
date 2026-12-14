@@ -14,7 +14,10 @@ const CONSUMPTION = ["known", "zero", "missing"];
 
 function isPlate(p: unknown): boolean {
   return isRec(p) && num(p.index) && num(p.seconds) && optBool(p.secondsKnown) && (p.consumption === undefined || CONSUMPTION.includes(p.consumption as string))
-    && arr(p.slots) && p.slots.every((s) => isRec(s) && num(s.n) && num(s.gramsMg) && num(s.pricePerKgMinor) && str(s.label) && str(s.key) && optBool(s.gramsKnown) && optBool(s.priceKnown));
+    && (p.server === undefined || str(p.server))
+    && arr(p.slots) && p.slots.every((s) => isRec(s) && num(s.n) && num(s.gramsMg) && num(s.pricePerKgMinor) && str(s.label) && str(s.key) && optBool(s.gramsKnown) && optBool(s.priceKnown)
+      && (s.material == null || str(s.material)) && (s.spoolId == null || num(s.spoolId)) && optBool(s.spoolPinned)
+      && (s.priceSource == null || ["spool", "filament", "preset", "manual"].includes(s.priceSource as string)));
 }
 
 const strs = (...vs: unknown[]): boolean => vs.every(str);

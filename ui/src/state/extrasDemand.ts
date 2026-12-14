@@ -37,7 +37,7 @@ export function demandByItem(extras: readonly QuoteExtra[], catalog: readonly Ca
 
 export type FilamentShort = { filamentId: number; name: string; needG: number; haveG: number; /** Set when a picked or linked spool is short: only its own weight counts. */ spoolId?: number };
 type StockPlate = { index: number; include: boolean; copies: number; slots: { n: number; gramsMg: number }[] };
-type StockView = Pick<SlotMatchView, "filamentId"> & Partial<Pick<SlotMatchView, "spoolId" | "spoolPinned">> & { slot: Pick<HostSlot, "n"> };
+type StockView = Pick<SlotMatchView, "filamentId" | "stockUnverified"> & Partial<Pick<SlotMatchView, "spoolId" | "spoolPinned">> & { slot: Pick<HostSlot, "n"> };
 
 /**
  * Spoolman filaments this quote prints more of than their spools hold: every included plate copy, every run, summed per
@@ -56,7 +56,7 @@ export function filamentShortages(
     if (!p.include) continue;
     for (const v of matches[p.index] ?? []) {
       const s = v.filamentId === null ? undefined : p.slots.find((x) => x.n === v.slot.n);
-      if (!s || v.filamentId === null) continue;
+      if (!s || v.filamentId === null || v.stockUnverified) continue;
       const spoolId = v.spoolPinned && typeof v.spoolId === "number" ? v.spoolId : undefined;
       const key = spoolId === undefined ? `f${v.filamentId}` : `s${spoolId}`;
       const row = need.get(key) ?? { filamentId: v.filamentId, ...(spoolId === undefined ? {} : { spoolId }), mg: 0 };

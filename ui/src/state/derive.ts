@@ -2,18 +2,19 @@
 import { toChannelInput, type ChannelDef } from "../engine/channels";
 import { currencyDigits, kwhE4 } from "../engine/money";
 import { decimalString } from "../format";
-import { matchSlot, type SpoolmanFilament, type SpoolmanSpool } from "../engine/match";
+import { matchSlot, type SpoolmanFilament } from "../engine/match";
 import { resolveWatts, type ResolvedWatts } from "../engine/printerMatch";
 import { CALC_VERSION, type ChannelQuote, type QuoteChannel, type QuoteInput, type QuotePlate, type QuoteResult, type QuoteSlot } from "../engine/quote";
 import { draftEstimate } from "./validate";
 import { snapshotGaps } from "./completeness";
 import { marginOf, markupTarget, presetFor } from "./markup";
-import { sameServer } from "./server";
-import type { Defaults, Draft, HostInfo, HostPlate, HostSlot, NotCounted, PlateSnapshot, Settings, SlotMatchView, SlotSpool, SpoolerInfo } from "./types";
+import { inventoryServer, sameServer } from "./server";
+import type { Defaults, Draft, HostInfo, HostPlate, HostSlot, NotCounted, PlateSnapshot, Settings, SlotMatchView, SlotSpool, SpoolerInfo, SpoolmanSpoolRow } from "./types";
 
 export type DeriveInput = {
   settings: Settings; draft: Draft; plates: readonly HostPlate[]; host: HostInfo;
-  spoolman: { filaments: readonly SpoolmanFilament[]; spools: readonly SpoolmanSpool[] };
+  spoolman: { filaments: readonly SpoolmanFilament[]; spools: readonly SpoolmanSpoolRow[] };
+  inventoryReady?: boolean;
   spooler: SpoolerInfo; currency: string;
 };
 export type Derived = {
@@ -125,17 +126,26 @@ const toQuoteSlot = (v: SlotMatchView, digits: number): QuoteSlot => ({
   pricePerKgMinor: v.pricePerKg === null ? 0 : Math.round(v.pricePerKg * 10 ** digits),
 });
 
+/** Stock is live, even when price is frozen. A spool id alone does not say whether stock was pinned. */
+function verifiedStock(s: PlateSnapshot["slots"][number], i: DeriveInput): boolean {
+  if (s.spoolPinned === undefined || !i.spoolman.filaments.some((f) => f.id === s.filamentId)) return false;
+  const stock = i.spoolman.spools.filter((r) => !r.archived && r.filamentId === s.filamentId && (!s.spoolPinned || r.id === s.spoolId));
+  return stock.length > 0 && stock.every((r) => Number.isFinite(r.remainingWeight));
+}
+
 /** Frozen plates (saved quote): the snapshot already holds engine slots; make render views from them. */
-function frozenViews(p: PlateSnapshot, digits: number): SlotMatchView[] {
+function frozenViews(p: PlateSnapshot, digits: number, i: DeriveInput, server: string | undefined): SlotMatchView[] {
   const gaps = snapshotGaps(p);
+  const connected = i.inventoryReady !== false && !!server && p.server === server;
   const unknown = (kind: "grams" | "price", n: number) => gaps.some((g) => g.kind === kind && "slot" in g && g.slot === n);
   return p.slots.map((s) => ({
     plateIndex: p.index,
     // an unknown weight or price stays null (never 0 g / free) so reopening and duplicating cannot turn it into a number
-    slot: { n: s.n, preset: s.label, grams: unknown("grams", s.n) ? null : s.gramsMg / 1000, color: s.color, costPerKg: null, notes: "", material: null },
-    key: s.key, source: s.source, filamentId: s.filamentId ?? null, spoolId: null,
+    slot: { n: s.n, preset: s.label, grams: unknown("grams", s.n) ? null : s.gramsMg / 1000, color: s.color, costPerKg: null, notes: "", material: s.material ?? null },
+    key: s.key, source: s.source, filamentId: s.filamentId ?? null, spoolId: s.spoolId ?? null, spoolPinned: s.spoolPinned,
+    stockUnverified: s.filamentId != null && (!connected || !verifiedStock(s, i)),
     pricePerKg: unknown("price", s.n) ? null : s.pricePerKgMinor / 10 ** digits,
-    priceSource: s.source === "manual" ? "manual" : s.source === "preset" ? "preset" : s.source === "none" ? null : "filament",
+    priceSource: s.priceSource ?? (s.source === "manual" || s.source === "preset" ? s.source : null),
   }));
 }
 
@@ -208,6 +218,7 @@ export function deriveQuote(i: DeriveInput): Derived {
   const fi = i.draft.frozenInput ?? null; // a saved quote is open: its own numbers, not today's settings
   const defaults = effectiveDefaults(i.draft.frozenDefaults ?? i.settings.defaults, i.draft.overrides);
   const frozen = i.draft.frozenPlates;
+  const server = inventoryServer(i.settings.spoolman.url);
   const slotMatches: Record<number, SlotMatchView[]> = {};
   const qPlates: QuotePlate[] = [];
   const snapshots: PlateSnapshot[] = [];
@@ -215,7 +226,7 @@ export function deriveQuote(i: DeriveInput): Derived {
 
   if (frozen) {
     for (const p of frozen) {
-      slotMatches[p.index] = frozenViews(p, digits);
+      slotMatches[p.index] = frozenViews(p, digits, i, server);
       qPlates.push({ index: p.index, name: p.name ?? undefined, seconds: p.seconds, include: ctl(p.index).include, copies: ctl(p.index).copies, slots: p.slots.map(({ n, label, key, gramsMg, pricePerKgMinor }) => ({ n, label, key, gramsMg, pricePerKgMinor })) }); // same key order as toQuoteSlot
       snapshots.push(p);
     }
@@ -228,7 +239,13 @@ export function deriveQuote(i: DeriveInput): Derived {
       qPlates.push({ index: p.index, name: p.name ?? undefined, seconds, include: ctl(p.index).include, copies: ctl(p.index).copies, slots });
       snapshots.push({
         index: p.index, name: p.name, seconds, secondsKnown: p.seconds !== null, consumption: p.consumption ?? (p.slots.length ? "known" : "missing"),
-        slots: slots.map((s, k) => ({ ...s, color: p.slots[k]?.color ?? null, source: views[k]?.source ?? "none", filamentId: views[k]?.filamentId ?? null, gramsKnown: p.slots[k]?.grams != null, priceKnown: views[k]?.pricePerKg != null })),
+        ...(server && views.some((v) => v.filamentId !== null) ? { server } : {}),
+        slots: slots.map((s, k) => {
+          const v = views[k]!;
+          return { ...s, color: v.slot.color, material: v.slot.material, source: v.source, priceSource: v.priceSource,
+            filamentId: v.filamentId, spoolId: v.spoolId, spoolPinned: v.spoolPinned,
+            gramsKnown: v.slot.grams !== null, priceKnown: v.pricePerKg !== null };
+        }),
       });
     }
   }

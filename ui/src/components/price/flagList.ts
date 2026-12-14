@@ -80,6 +80,9 @@ export function buildFlags(d: Derived, f: FlagFmt, opts: { invalid?: boolean; cu
       info.push({ id: "discount", tone: "info", text: t("flag.discount", { pct: f.pct(sel.effectiveDiscountBp), q: tier }) });
     }
   }
+  if ([...includedIdx].some((idx) => d.slotMatches[idx]?.some((v) => v.stockUnverified))) {
+    info.push({ id: "stockUnverified", tone: "info", text: t("flag.stockUnverified") });
+  }
   for (const s of opts.short ?? []) {
     const filament = s.spoolId === undefined ? s.name : `${s.name} (${t("match.price.spool")})`;
     const text = t("flag.filamentShort", { filament, have: grams(s.haveG, intlLocale()), need: grams(s.needG, intlLocale()) });

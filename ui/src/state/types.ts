@@ -76,7 +76,12 @@ export type SlotSource = MatchSource | "manual";
  */
 export type PlateSnapshot = {
   index: number; name: string | null; seconds: number; secondsKnown?: boolean; consumption?: Consumption;
-  slots: (QuoteSlot & { color: string | null; source: SlotSource; filamentId?: number | null; gramsKnown?: boolean; priceKnown?: boolean })[];
+  /** Normalized local inventory identity. Kept out of the engine input and customer documents. */
+  server?: string;
+  slots: (QuoteSlot & {
+    color: string | null; material?: string | null; source: SlotSource; priceSource?: SlotMatchView["priceSource"];
+    filamentId?: number | null; spoolId?: number | null; spoolPinned?: boolean; gramsKnown?: boolean; priceKnown?: boolean;
+  })[];
 };
 /** Frozen with a saved quote. The logo is not: it is large and belongs to the shop, so it always comes from settings. */
 export type SheetDetails = { shopName: string; footer: string; validityDays: number } & Partial<Omit<SheetBrand, "logo">>;
@@ -127,6 +132,8 @@ export type SlotMatchView = {
   priceSource: "spool" | "filament" | "preset" | "manual" | null;
   /** `spoolId` is a choice (picked or linked), so its remaining weight is the stock that counts. */
   spoolPinned?: boolean;
+  /** The saved price stands, but today's inventory cannot verify this slot. */
+  stockUnverified?: boolean;
   /** The spool (or filament) picked for this slot is archived or deleted in Spoolman: Auto prices it meanwhile. */
   pickGone?: { kind: "spool" | "filament"; id: number };
 };

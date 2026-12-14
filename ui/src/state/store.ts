@@ -81,7 +81,7 @@ export const liveDigits = computed(() => safeDigits(liveCurrency.value));
 export const locale = computed(() => intlLocale()); // intlLocale() reads the reactive i18n state, so this follows language changes
 export const derived = computed(() => {
   try {
-    return deriveQuote({ settings: pricingSettings.value, draft: store.draft, plates: store.plates, host: pricingHost.value, spoolman: store.spoolman.data, spooler: store.spooler, currency: currency.value });
+    return deriveQuote({ settings: pricingSettings.value, draft: store.draft, plates: store.plates, host: pricingHost.value, spoolman: store.spoolman.data, inventoryReady: store.spoolman.state === "ok", spooler: store.spooler, currency: currency.value });
   } catch (e) {
     console.error("derive", e);
     return failedDerive(currency.value, store.draft, defaultSettings(null, "Direct").defaults);
