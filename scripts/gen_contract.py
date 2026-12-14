@@ -331,7 +331,9 @@ def import_sliced(r):
 
 def export_misc(r):
     csv = "no,title,customer\r\n42,Desk organizer,Ana Souza\r\n"
-    r.cmd("save_quotes", {"quotes": json.loads((INPUTS / "quotes.json").read_text("utf-8"))}, id=0)
+    rows = json.loads((INPUTS / "quotes.json").read_text("utf-8"))
+    # Replay creates a new record. Its id must be present in the reply before a client can print it.
+    r.cmd("save_quotes", {"quotes": [*rows, {**rows[0], "id": "q-export", "no": 42}], "base": rows}, id=0)
     r.cmd("export_file", {"name": "quote-0042.csv", "text": csv}, id=1)
     r.cmd("export_file", {"name": "../evil.sh", "text": "x"}, id=2)
     r.cmd("nope", {}, id=3)
