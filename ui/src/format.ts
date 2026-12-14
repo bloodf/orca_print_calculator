@@ -92,9 +92,9 @@ export function slicedTime(iso: string, locale: string, now: Date = new Date()):
 }
 
 /** Why a money text does not parse: null = fine, "decimals" = too many fraction digits, "number" = garbage. */
-export function moneyError(text: string, digits: number, locale: string): "decimals" | "number" | null {
-  if (parseMoney(text, digits, locale) !== null) return null;
-  return parseMoney(text, 9, locale) !== null ? "decimals" : "number";
+export function moneyError(text: string, digits: number, locale: string, currency?: string): "decimals" | "number" | null {
+  if (parseMoney(text, digits, locale, currency) !== null) return null;
+  return parseMoney(text, 9, locale, currency) !== null ? "decimals" : "number";
 }
 
 /** A data-derived colour is painted only as #RRGGBB; anything else (url(), named colours, extra CSS) is null. */

@@ -22,7 +22,7 @@ const props = withDefaults(
 const emit = defineEmits<{ "update:modelValue": [value: number | null]; reset: [] }>();
 
 const fid = props.id ?? `nf-${useId()}`;
-const spec = computed<NumSpec>(() => ({ scale: props.scale, money: props.money }));
+const spec = computed<NumSpec>(() => ({ scale: props.scale, money: props.money, maxDecimals: props.unit === "%" ? 2 : undefined }));
 const bounds = computed(() => ({ min: props.min, max: props.max, required: props.required, nullable: props.nullable }));
 const fmt = (v: number | null): string => (v === null ? "" : formatNum(v, spec.value, intlLocale()));
 

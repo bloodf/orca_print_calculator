@@ -37,8 +37,13 @@ describe("locale parse edges", () => {
 
   test.each([
     ["0.5", "pt-BR", 50], ["1.5", "pt-BR", 150], ["1.500", "pt-BR", 150000], [",5", "pt-BR", 50], ["1 234,5", "pt-BR", 123450],
-    ["+5", "en-US", 500], ["5%", "en-US", 500], ["1,500", "en-US", 150000], ["1’234.5", "en-US", 123450],
+    ["+5", "en-US", 500], ["1,500", "en-US", 150000], ["1’234.5", "en-US", 123450],
   ])("%j (%s) -> %i", (text, locale, v) => expect(parseMoney(text, 2, locale)).toBe(v));
+
+  test("a percent sign belongs to percentage fields only", () => {
+    expect(parseMoney("5%", 2, "en-US")).toBeNull();
+    expect(parseScaled("5%", 100, "en-US")).toBe(500);
+  });
 
   test("more fraction digits than the currency is a decimals error, a huge value is null", () => {
     expect(moneyError("1,234", 2, "pt-BR")).toBe("decimals");

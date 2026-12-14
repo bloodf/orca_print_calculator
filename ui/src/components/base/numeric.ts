@@ -5,6 +5,7 @@ import { decimalString, moneyError } from "../../format";
 export type NumSpec = {
   /** Model units per displayed unit: 100 for bp -> %, 10^digits for money, 1 for integers. */
   scale: number;
+  maxDecimals?: number;
   /** Money mode: parse with parseMoney, reject extra decimals. */
   money?: { digits: number; currency?: string };
 };
@@ -29,7 +30,7 @@ export function formatNum(model: number, spec: NumSpec, locale: string): string 
 }
 
 export const parseNum = (text: string, spec: NumSpec, locale: string): number | null =>
-  spec.money ? parseMoney(text, spec.money.digits, locale) : parseScaled(text, spec.scale, locale);
+  spec.money ? parseMoney(text, spec.money.digits, locale, spec.money.currency) : parseScaled(text, spec.scale, locale, spec.maxDecimals);
 
 /** Example number in the locale, for "Enter a number, like 1.234,50." */
 export const exampleNum = (locale: string): string => new Intl.NumberFormat(locale, { minimumFractionDigits: 2 }).format(1234.5);
@@ -45,7 +46,8 @@ export function checkText(text: string, spec: NumSpec, b: NumBounds, locale: str
 
 function parseError(text: string, spec: NumSpec, locale: string): FieldError {
   const m = spec.money;
-  if (m && moneyError(text, m.digits, locale) === "decimals") {
+  if (spec.maxDecimals !== undefined && parseScaled(text, spec.scale, locale) !== null) return { key: "field.error.decimals", params: { n: spec.maxDecimals } };
+  if (m && moneyError(text, m.digits, locale, m.currency) === "decimals") {
     return m.digits === 0
       ? { key: "field.error.noDecimals", params: { currency: m.currency ?? "" } }
       : { key: "field.error.decimals", params: { n: m.digits } };
