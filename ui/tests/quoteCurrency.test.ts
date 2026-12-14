@@ -30,8 +30,12 @@ async function applied(code: string, rate: number) {
   return JSON.parse(JSON.stringify(derived.value.quoteInput));
 }
 
-test.each([["USD", 2000, "JPY"], ["JPY", 20, "KWD"], ["KWD", 20000, "USD"]] as const)(
-  "%s defaults stay in their currency after applying them and editing %s minor units in a different currency",
+test.each([
+  ["USD", 2000, "JPY"], ["USD", 2000, "KWD"],
+  ["JPY", 20, "USD"], ["JPY", 20, "KWD"],
+  ["KWD", 20000, "USD"], ["KWD", 20000, "JPY"],
+] as const)(
+  "an applied %s rate of %i minor units stays frozen when the shop moves to %s",
   async (original, rate, changed) => {
     const input = await applied(original, rate);
     const lang = mount(LanguageCurrency);
@@ -62,6 +66,7 @@ test.each([["USD", 2000, "JPY"], ["JPY", 20, "KWD"], ["KWD", 20000, "USD"]] as c
     expect(saved.currency).toBe(original);
     expect(saved.input).toEqual(input);
     expect(exportText(saved, "html")!.text).toContain(sheetFor(saved)!.total.value);
+    expect(saved.summary.grandTotal).toBe(44 * (original === "JPY" ? 1 : original === "KWD" ? 1000 : 100));
     if (original === "USD") expect(sheetFor(saved)!.total.value).toBe("$44.00");
     // Switching the code back does not acknowledge the settings or replace the applied snapshot.
     store.settings.currency = original;
