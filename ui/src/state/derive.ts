@@ -1,8 +1,9 @@
 // Pure host + settings + draft -> engine input -> result mapping (docs/ux.md §5.1). No Vue, no store: unit-tested directly.
 import { toChannelInput, type ChannelDef } from "../engine/channels";
 import { currencyDigits, kwhE4 } from "../engine/money";
+import { materialRate, minorPerKg } from "../engine/costs";
 import { decimalString } from "../format";
-import { matchSlot, type SpoolmanFilament } from "../engine/match";
+import { inventoryRate, matchSlot, type SpoolmanFilament } from "../engine/match";
 import { resolveWatts, type ResolvedWatts } from "../engine/printerMatch";
 import { CALC_VERSION, type ChannelQuote, type QuoteChannel, type QuoteInput, type QuotePlate, type QuoteResult, type QuoteSlot } from "../engine/quote";
 import { draftEstimate } from "./validate";
@@ -93,7 +94,7 @@ export function pickOf(slot: HostSlot, settings: Settings, host: HostInfo): Slot
     : sameServer(slot.pick?.server, settings.spoolman.url) ? slot.pick : undefined;
 }
 
-function viewOf(plateIndex: number, slot: HostSlot, i: DeriveInput, row: number): SlotMatchView {
+function viewOf(plateIndex: number, slot: HostSlot, i: DeriveInput, row: number, digits: number): SlotMatchView {
   // Spooler's preset links name ids on its own Spoolman: on another server they would point at unrelated filaments.
   const spooler = sameServer(i.spooler?.url, i.settings.spoolman.url) ? i.spooler : null;
   const assigned = pickOf(slot, i.settings, i.host);
@@ -109,13 +110,17 @@ function viewOf(plateIndex: number, slot: HostSlot, i: DeriveInput, row: number)
   // Spoolman's own price wins; a match that found no Spoolman price is priced like an unmatched slot (typed, then preset).
   const fromSpoolman = m.priceSource === "spool" || m.priceSource === "filament";
   if (!fromSpoolman && typeof manual === "number" && manual > 0) {
-    const pricePerKg = manual / 10 ** safeDigits(i.currency);
+    const pricePerKg = manual / 10 ** digits;
     const key = slot.preset.trim() ? slotKey("manual", null, null, slot.preset) : `local:${plateIndex}:${row}`;
     return { plateIndex, slot, key, source: "manual", filamentId: m.filamentId, spoolId: m.spoolId, pricePerKg, priceSource: "manual", spoolPinned: m.spoolPinned };
   }
   // The engine merges slots by key and needs one price per key: a preset-priced match is keyed by its preset, not the filament.
   const keySource = fromSpoolman ? m.source : m.priceSource === "preset" ? "preset" : "none";
-  return { plateIndex, slot, key: slotKey(keySource, m.filamentId, m.spoolId, slot.preset, m.pricePerKg), source: m.source, filamentId: m.filamentId, spoolId: m.spoolId, pricePerKg: m.pricePerKg, priceSource: m.priceSource, spoolPinned: m.spoolPinned,
+  const f = fromSpoolman && i.spoolman.filaments.find((x) => x.id === m.filamentId);
+  const spool = m.priceSource === "spool" ? i.spoolman.spools.find((x) => x.id === m.spoolId) : undefined;
+  const rate = f ? inventoryRate(f, spool, digits) : materialRate(m.pricePerKg, 1000, digits);
+  return { plateIndex, slot, key: slotKey(keySource, m.filamentId, m.spoolId, slot.preset, m.pricePerKg), source: m.source, filamentId: m.filamentId, spoolId: m.spoolId,
+    pricePerKg: rate ? minorPerKg(rate) / 10 ** digits : null, rate: rate ?? undefined, priceSource: m.priceSource, spoolPinned: m.spoolPinned,
     ...(assigned && m.source !== "assigned" && i.spoolman.filaments.length
       ? { pickGone: assigned.spoolId === undefined ? { kind: "filament" as const, id: assigned.filamentId } : { kind: "spool" as const, id: assigned.spoolId } } : {}) };
 }
@@ -123,7 +128,9 @@ function viewOf(plateIndex: number, slot: HostSlot, i: DeriveInput, row: number)
 const toQuoteSlot = (v: SlotMatchView, digits: number): QuoteSlot => ({
   n: v.slot.n, label: v.slot.preset, key: v.key,
   gramsMg: v.slot.grams === null ? 0 : Math.round(v.slot.grams * 1000),
-  pricePerKgMinor: v.pricePerKg === null ? 0 : Math.round(v.pricePerKg * 10 ** digits),
+  pricePerKgMinor: v.rate ? minorPerKg(v.rate) : v.pricePerKg === null ? 0 : Math.round(v.pricePerKg * 10 ** digits),
+  // A reduced denominator dividing 1 kg needs no extra snapshot data: the integer price/kg is already exact.
+  ...(v.rate && 1_000_000 % v.rate.mg !== 0 ? { rate: v.rate } : {}),
 });
 
 /** Stock is live, even when price is frozen. A spool id alone does not say whether stock was pinned. */
@@ -144,7 +151,7 @@ function frozenViews(p: PlateSnapshot, digits: number, i: DeriveInput, server: s
     slot: { n: s.n, preset: s.label, grams: unknown("grams", s.n) ? null : s.gramsMg / 1000, color: s.color, costPerKg: null, notes: "", material: s.material ?? null },
     key: s.key, source: s.source, filamentId: s.filamentId ?? null, spoolId: s.spoolId ?? null, spoolPinned: s.spoolPinned,
     stockUnverified: s.filamentId != null && (!connected || !verifiedStock(s, i)),
-    pricePerKg: unknown("price", s.n) ? null : s.pricePerKgMinor / 10 ** digits,
+    pricePerKg: unknown("price", s.n) ? null : s.pricePerKgMinor / 10 ** digits, rate: s.rate,
     priceSource: s.priceSource ?? (s.source === "manual" || s.source === "preset" ? s.source : null),
   }));
 }
@@ -227,12 +234,13 @@ export function deriveQuote(i: DeriveInput): Derived {
   if (frozen) {
     for (const p of frozen) {
       slotMatches[p.index] = frozenViews(p, digits, i, server);
-      qPlates.push({ index: p.index, name: p.name ?? undefined, seconds: p.seconds, include: ctl(p.index).include, copies: ctl(p.index).copies, slots: p.slots.map(({ n, label, key, gramsMg, pricePerKgMinor }) => ({ n, label, key, gramsMg, pricePerKgMinor })) }); // same key order as toQuoteSlot
+      qPlates.push({ index: p.index, name: p.name ?? undefined, seconds: p.seconds, include: ctl(p.index).include, copies: ctl(p.index).copies,
+        slots: p.slots.map(({ n, label, key, gramsMg, pricePerKgMinor, rate }) => ({ n, label, key, gramsMg, pricePerKgMinor, ...(rate ? { rate } : {}) })) }); // same key order as toQuoteSlot
       snapshots.push(p);
     }
   } else {
     for (const p of i.plates) {
-      const views = p.slots.map((s, row) => viewOf(p.index, s, i, row));
+      const views = p.slots.map((s, row) => viewOf(p.index, s, i, row, digits));
       slotMatches[p.index] = views;
       const slots = views.map((v) => toQuoteSlot(v, digits));
       const seconds = p.seconds ?? 0;

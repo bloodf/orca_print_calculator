@@ -53,7 +53,7 @@ function useAuto(): void { clearSlot(props.match); emit("useAuto"); }
     </span>
     <span class="price">
       <template v-if="match.pricePerKg !== null">
-        <span class="num">{{ perKg(match.pricePerKg) }}</span>
+        <span class="num">{{ perKg(match.pricePerKg, match.rate) }}</span>
         <span class="oui-meta" data-priced-by>{{ pricedByText(match) }}</span>
         <span v-if="viaText(match)" class="oui-meta">{{ viaText(match) }}</span>
       </template>

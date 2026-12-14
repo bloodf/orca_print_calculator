@@ -20,12 +20,12 @@
 // Fees: channel fees apply to the item price only. Customer-paid shipping is passed through with no
 // channel fee, outside the margin base (grandTotal = orderTotal + shipping). A minimum order raises the
 // per-piece price to ceil(minOrder / quantity) and re-prices it through the channel's fees.
-import { computeCost, computeRunsCost, mulDivRound, type CostBreakdown, type EngineInput } from "./costs";
+import { computeCost, computeRunsCost, mulDivRound, type CostBreakdown, type EngineInput, type MaterialRate } from "./costs";
 import { MAX_MARKUP_BP, markupTarget } from "../state/markup";
 import { duplicateThresholds, PRETTY_MODES, priceChannel, type ChannelOk, type ChannelQuote, type DiscountTier, type PrettyMode, type QuoteChannel } from "./quotePricing";
 
 export type { ChannelOk, ChannelQuote, DiscountTier, PrettyMode, QuoteChannel } from "./quotePricing";
-export type QuoteSlot = { n: number; gramsMg: number; pricePerKgMinor: number; label: string; key: string };
+export type QuoteSlot = { n: number; gramsMg: number; pricePerKgMinor: number; rate?: MaterialRate; label: string; key: string };
 export type QuotePlate = { index: number; name?: string; seconds: number; include: boolean; copies: number; slots: QuoteSlot[] };
 /** `catalogKey`: the catalog item this row came from (optional: rows saved without it are matched by name). */
 export type QuoteExtra = { key: string; label: string; unitMinor: number; qtyE3: number; per: "piece" | "plate" | "order"; catalogKey?: string };
@@ -133,6 +133,9 @@ function ruleProblems(i: QuoteInput): Problem[] {
   at(i.unitsPerSet !== undefined && i.unitsPerSet < 1, "units_per_set_min", "unitsPerSet");
   at(!i.plates.some((x) => x.include), "no_plates", "plates");
   i.plates.forEach((x, k) => at(x.include && x.copies < 1, "copies_min", `plates.${k}.copies`));
+  i.plates.forEach((x, k) => x.slots.forEach(({ rate }, j) => {
+    if (rate !== undefined) at(!Number.isSafeInteger(rate?.minor) || rate.minor < 1 || !Number.isSafeInteger(rate.mg) || rate.mg < 1, "invalid_option", `plates.${k}.slots.${j}.rate`);
+  }));
   const duplicates = duplicateThresholds(i.discountTiers);
   i.discountTiers.forEach((t, k) => {
     at(duplicates.has(t.minQty), "duplicate_tier", `discountTiers.${k}.minQty`);
@@ -154,9 +157,11 @@ function mergeMaterials(plates: QuotePlate[]): { materials: EngineInput["materia
   const problems: Problem[] = [];
   plates.forEach((pl, k) => pl.include && pl.slots.forEach((s, j) => {
     const prev = merged.get(s.key);
-    if (prev && prev.pricePerKgCents !== s.pricePerKgMinor) problems.push({ code: "material_price_conflict", path: `plates.${k}.slots.${j}.pricePerKgMinor` });
+    if (prev && (prev.pricePerKgCents !== s.pricePerKgMinor || prev.rate?.minor !== s.rate?.minor || prev.rate?.mg !== s.rate?.mg)) {
+      problems.push({ code: "material_price_conflict", path: `plates.${k}.slots.${j}.pricePerKgMinor` });
+    }
     const gramsMg = (prev?.gramsMg ?? 0) + s.gramsMg * pl.copies;
-    merged.set(s.key, { key: s.key, label: prev?.label ?? s.label, pricePerKgCents: s.pricePerKgMinor, gramsMg });
+    merged.set(s.key, { key: s.key, label: prev?.label ?? s.label, pricePerKgCents: s.pricePerKgMinor, rate: s.rate, gramsMg });
   }));
   return { materials: [...merged.values()], problems };
 }
@@ -201,7 +206,7 @@ const engineCosts = (i: QuoteInput, labor = true, plate?: QuotePlate): QuoteCost
   };
   const groups = perPlate && !plate ? i.plates.filter((p) => p.include).map((p) => ({
     ...rate(p), printSeconds: p.seconds * p.copies,
-    materials: p.slots.map((s) => ({ pricePerKgCents: s.pricePerKgMinor, gramsMg: s.gramsMg * p.copies })),
+    materials: p.slots.map((s) => ({ pricePerKgCents: s.pricePerKgMinor, rate: s.rate, gramsMg: s.gramsMg * p.copies })),
   })) : null;
   return {
     ...i.costs, ...(labor ? {} : { labor: { ...i.costs.labor, minutes: 0 } }),
@@ -213,7 +218,7 @@ const engineCosts = (i: QuoteInput, labor = true, plate?: QuotePlate): QuoteCost
 // Each row rounds its own lines, so Σ rows × copies may differ from the project total by a few minor
 // units; the single project computeCost is authoritative for every price and total.
 const plateRow = (i: QuoteInput, pl: QuotePlate): PlateRow => {
-  const materials = pl.slots.map((s) => ({ key: s.key, label: s.label, pricePerKgCents: s.pricePerKgMinor, gramsMg: s.gramsMg }));
+  const materials = pl.slots.map((s) => ({ key: s.key, label: s.label, pricePerKgCents: s.pricePerKgMinor, rate: s.rate, gramsMg: s.gramsMg }));
   const unitMinor = computeCost({ ...engineCosts(i, !isPiece(i), pl), materials, printSeconds: pl.seconds, unitsPerPrint: 1, extras: engineExtras(i.extras.filter((e) => e.per === "plate"), 1), quantity: 1 }).unitCostCents;
   const gramsMg = pl.slots.reduce((s, x) => s + x.gramsMg, 0);
   return { index: pl.index, ...(pl.name === undefined ? {} : { name: pl.name }), include: pl.include, copies: pl.copies, seconds: pl.seconds, gramsMg, unitMinor, totalMinor: unitMinor * pl.copies, pieceMinor: mulDivRound(unitMinor, pl.copies, i.unitsPerSet ?? 1) };

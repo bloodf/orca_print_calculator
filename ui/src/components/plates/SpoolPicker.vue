@@ -6,7 +6,7 @@ import Listbox from "primevue/listbox";
 import { computed, ref, useId, watch } from "vue";
 import { grams, safeColor } from "../../format";
 import { spoolFraction } from "../../spoolFill";
-import { fitScore, pinnedPrice, pricePerKg } from "../../engine/match";
+import { fitScore, inventoryRate } from "../../engine/match";
 import { t } from "../../i18n";
 import { currency, digits, locale, store } from "../../state/store";
 import { manualOf } from "../../state/derive";
@@ -36,17 +36,17 @@ const flat = computed(() => {
   for (const f of filaments) {
     if (spools.some((s) => s.filamentId === f.id && !s.archived)) continue;
     if (needle && ![f.vendor, f.name, f.material].join(" ").toLowerCase().includes(needle)) continue;
-    const fp = pricePerKg(f, []);
+    const fp = inventoryRate(f, undefined, digits.value);
     opts.push({ id: `fil-${f.id}`, filamentId: f.id, color: safeColor(f.colorHex), score: fitScore(props.match.slot, f) + 0.5,
-      title: [f.vendor, f.name].filter(Boolean).join(" ") || f.material || UNKNOWN, sub: [f.material, fp ? `${kgMoney(fp.pricePerKg)}/kg` : UNKNOWN].filter(Boolean).join(" · ") });
+      title: [f.vendor, f.name].filter(Boolean).join(" ") || f.material || UNKNOWN, sub: [f.material, fp ? `${kgMoney(fp)}/kg` : UNKNOWN].filter(Boolean).join(" · ") });
   }
   for (const s of spools) {
     const f = s.archived ? undefined : filaments.find((x) => x.id === s.filamentId);
     if (!f) continue;
     const hay = [f.vendor, f.name, f.material].join(" ").toLowerCase();
     if (needle && !hay.includes(needle)) continue;
-    const sp = pinnedPrice(f, s);
-    const price = sp ? kgMoney(sp.pricePerKg) : UNKNOWN;
+    const sp = inventoryRate(f, s, digits.value);
+    const price = sp ? kgMoney(sp) : UNKNOWN;
     const left = typeof s.remainingWeight === "number" ? grams(Math.max(0, s.remainingWeight), locale.value) : UNKNOWN;
     opts.push({
       id: `sp-${s.id}`, filamentId: f.id, spoolId: s.id, color: safeColor(f.colorHex), fill: spoolFraction(s), score: fitScore(props.match.slot, f),

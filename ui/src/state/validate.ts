@@ -17,10 +17,16 @@ function isPlate(p: unknown): boolean {
     && (p.server === undefined || str(p.server))
     && arr(p.slots) && p.slots.every((s) => isRec(s) && num(s.n) && num(s.gramsMg) && num(s.pricePerKgMinor) && str(s.label) && str(s.key) && optBool(s.gramsKnown) && optBool(s.priceKnown)
       && (s.material == null || str(s.material)) && (s.spoolId == null || num(s.spoolId)) && optBool(s.spoolPinned)
+      && (s.rate === undefined || (isRec(s.rate) && [s.rate.minor, s.rate.mg].every((n) => typeof n === "number" && Number.isSafeInteger(n) && n > 0)))
       && (s.priceSource == null || ["spool", "filament", "preset", "manual"].includes(s.priceSource as string)));
 }
 
 const strs = (...vs: unknown[]): boolean => vs.every(str);
+/** The plate snapshot drives reopening, the input drives export. Never accept two different purchase bases. */
+function ratesOf(plates: unknown[]): string {
+  return JSON.stringify((plates as SavedQuote["plates"]).flatMap((p) => p.slots.flatMap((s) => s.rate
+    ? [[p.index, s.n, s.key, s.gramsMg, s.pricePerKgMinor, s.rate.minor, s.rate.mg]] : [])));
+}
 const nums = (...vs: unknown[]): boolean => vs.every(num);
 const each = (v: unknown, f: (x: Rec) => boolean): boolean => arr(v) && v.every((x) => isRec(x) && f(x));
 
@@ -51,6 +57,7 @@ export function isSavedQuote(q: unknown): q is SavedQuote {
   if (!arr(q.plates) || !q.plates.every(isPlate)) return false;
   const i = q.input;
   if (!isRec(i) || !arr(i.plates) || !i.plates.every(isPlate) || !num(i.quantity) || !isEngineInput(i)) return false;
+  if (ratesOf(q.plates) !== ratesOf(i.plates)) return false;
   const s = q.summary;
   if (!(isRec(s) && str(s.channelName) && num(s.price) && num(s.grandTotal) && num(s.marginBp) && num(s.quantity))) return false;
   // A dry run is the real test: a quote the engine cannot price (or whose channel is gone) would open half-broken.

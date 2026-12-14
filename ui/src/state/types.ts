@@ -129,6 +129,7 @@ export type SlotMatchView = {
   plateIndex: number; slot: HostSlot; key: string; source: SlotSource;
   filamentId: number | null; spoolId: number | null;
   pricePerKg: number | null; // major units, null = no price
+  rate?: QuoteSlot["rate"];
   priceSource: "spool" | "filament" | "preset" | "manual" | null;
   /** `spoolId` is a choice (picked or linked), so its remaining weight is the stock that counts. */
   spoolPinned?: boolean;

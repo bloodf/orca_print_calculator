@@ -4,8 +4,11 @@
 // Labor uses minutes and rates per hour. Each cost line rounds half-up once via BigInt.
 export const ENGINE_VERSION = 1;
 
+/** Unrounded purchase price per mass, in minor units per milligram. The displayed price/kg is a rounded hint. */
+export type MaterialRate = { minor: number; mg: number };
+type Material = { pricePerKgCents: number; rate?: MaterialRate; gramsMg: number };
 export type EngineInput = {
-  materials: { key: string; label: string; pricePerKgCents: number; gramsMg: number }[];
+  materials: (Material & { key: string; label: string })[];
   printSeconds: number;
   unitsPerPrint: number; // >= 1
   machine: { wattsW10: number; acquisitionCents: number; lifetimeHours: number };
@@ -16,7 +19,7 @@ export type EngineInput = {
   // lost); their materials and seconds replace the run's for the failure line only. Omitted = the whole run at bp.
   failure: { bp: number; mode: "markup" | "expected_waste" | "plate_waste"; includesMachine: boolean; partsPerPrint?: number;
     plateParts?: number;
-    groups?: { bp: number; plateParts?: number; printSeconds: number; materials: { pricePerKgCents: number; gramsMg: number }[] }[] };
+    groups?: { bp: number; plateParts?: number; printSeconds: number; materials: Material[] }[] };
   depreciationEnabled: boolean;
   maintenancePerHourCents: number;
   labor: { perHourCents: number; minutes: number };
@@ -51,9 +54,31 @@ export function mulDivRound(a: number, b: number, c: number): number {
   return out(roundDiv(big(a) * big(b), big(c)));
 }
 
+/** Keep the decimal values the host sent, including fractional minor units. Reduce before storing as safe integers. */
+export function materialRate(price: number | null, grams: number | null, digits: number): MaterialRate | null {
+  if (!price || !grams || price < 0 || grams < 0 || !Number.isFinite(price) || !Number.isFinite(grams)) return null;
+  const decimal = (v: number): [bigint, number] => {
+    const [mantissa, exponent] = String(v).split("e");
+    const [whole, fraction = ""] = mantissa!.split(".");
+    return [BigInt(whole + fraction), Number(exponent ?? 0) - fraction.length];
+  };
+  const [p, pe] = decimal(price), [w, we] = decimal(grams);
+  const shift = pe - we + digits - 3; // price to minor units, grams to milligrams
+  const n = p * 10n ** BigInt(Math.max(0, shift)), d = w * 10n ** BigInt(Math.max(0, -shift));
+  let a = n, b = d;
+  while (b) [a, b] = [b, a % b];
+  const minor = Number(n / a), mg = Number(d / a);
+  if (![minor, mg, Number(roundDiv(n * 1_000_000n, d))].every(Number.isSafeInteger)) return null;
+  return { minor, mg };
+}
+export const minorPerKg = (r: MaterialRate): number => mulDivRound(r.minor, 1_000_000, r.mg);
+
 // Exact fractions [numerator, denominator] so each line rounds once.
 type Q = [bigint, bigint];
 const q = (a: number, b: number, c = 1): Q => [big(a) * big(b), big(c)];
+const materialCost = (m: Material): Q => m.rate === undefined
+  ? q(m.pricePerKgCents, m.gramsMg, 1_000_000)
+  : q(nat(m.rate.minor, "purchase price", 1), m.gramsMg, nat(m.rate.mg, "purchase mass", 1));
 const add = (x: Q, y: Q): Q => [x[0] * y[1] + y[0] * x[1], x[1] * y[1]];
 const perUnit = (x: Q, u: number) => out(roundDiv(x[0], x[1] * big(u)));
 
@@ -74,15 +99,15 @@ function runFractions(i: EngineInput) {
   });
   i.materials.forEach((m) => { nat(m.pricePerKgCents, `${m.key} pricePerKgCents`); nat(m.gramsMg, `${m.key} gramsMg`); });
 
-  const materialQ = i.materials.map((m) => ({ key: m.key, q: q(m.pricePerKgCents, m.gramsMg, 1_000_000) }));
+  const materialQ = i.materials.map((m) => ({ key: m.key, q: materialCost(m) }));
   const filament = materialQ.reduce<Q>((s, m) => add(s, m.q), [0n, 1n]);
   const energy: Q = [big(wattsW10) * big(sec) * big(i.kwhE4), 3_600_000_000n];
   // ponytail: lifetimeHours = 0 means no depreciation
   const depreciation: Q = i.depreciationEnabled && lifetimeHours > 0 ? q(acquisitionCents, sec, 3600 * lifetimeHours) : [0n, 1n];
   const maintenance = q(i.maintenancePerHourCents, sec, 3600);
   /** What a failure of these materials and seconds loses (filament, energy, and wear when it counts). */
-  const baseOf = (mats: { pricePerKgCents: number; gramsMg: number }[], s: number): Q => {
-    let b = add(mats.reduce<Q>((x, m) => add(x, q(m.pricePerKgCents, m.gramsMg, 1_000_000)), [0n, 1n]), [big(wattsW10) * big(s) * big(i.kwhE4), 3_600_000_000n]);
+  const baseOf = (mats: Material[], s: number): Q => {
+    let b = add(mats.reduce<Q>((x, m) => add(x, materialCost(m)), [0n, 1n]), [big(wattsW10) * big(s) * big(i.kwhE4), 3_600_000_000n]);
     if (i.failure.includesMachine) b = add(add(b, i.depreciationEnabled && lifetimeHours > 0 ? q(acquisitionCents, s, 3600 * lifetimeHours) : [0n, 1n]), q(i.maintenancePerHourCents, s, 3600));
     return b;
   };

@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import MaterialRow from "../src/components/plates/MaterialRow.vue";
 import PriceFlags from "../src/components/price/PriceFlags.vue";
 import { pricedByText } from "../src/components/plates/slots";
+import { computeQuote, type QuoteOk } from "../src/engine/quote";
 import { exportText } from "../src/quoteFlow";
 import { filamentShortages } from "../src/state/extrasDemand";
 import { openQuote, saveQuote } from "../src/state/quotes";
@@ -9,6 +10,7 @@ import { derived, store } from "../src/state/store";
 import type { SavedQuote } from "../src/state/types";
 import { parseQuotes } from "../src/state/validate";
 import { mount, txt } from "./priceKit";
+import { settle } from "./pv";
 import { sale } from "./saleKit";
 
 vi.mock("../src/bridge", async (orig) => ({ ...await orig(), call: vi.fn(async () => ({})) }));
@@ -26,6 +28,11 @@ function pinned(currency = "USD", grams = 100, price: number | null = 32, filame
 }
 
 const match = () => derived.value.slotMatches[0]![0]!;
+const result = (): QuoteOk => {
+  const r = derived.value.result;
+  if (!r.ok) throw new Error(JSON.stringify(r.problems));
+  return r;
+};
 const shortages = () => filamentShortages(derived.value.quoteInput, derived.value.slotMatches, store.spoolman.data);
 function reopen(q: SavedQuote): void {
   store.quotes = parseQuotes(JSON.parse(JSON.stringify([q]))).quotes;
@@ -118,5 +125,101 @@ describe("the price and the reel are separate facts on a saved quote", () => {
     expect(match().slot.material).toBe("PETG");
     expect(q.plates[0]).not.toHaveProperty("server");
     expect(store.settings.slotSpools).toEqual({});
+  });
+});
+
+describe("exact material rates through line rounding", () => {
+  test.each([["JPY", 1699], ["USD", 16.99], ["KWD", 1.699]] as const)("%s full reel, half tie and partial", async (code, purchase) => {
+    for (const grams of [2000, 1000, 500, 1500, 999.999, 1000.001]) {
+      const minor = Math.round(grams * 1699 / 2000);
+      pinned(code, grams, purchase);
+      expect(result().orderCost).toBe(minor);
+      expect(result().plates[0]!.unitMinor).toBe(minor);
+      expect(derived.value.quoteInput.plates[0]!.slots[0]!.pricePerKgMinor).toBe(850);
+      const q = (await saveQuote())!;
+      store.spoolman.data.spools[0]!.price = 1;
+      reopen(q);
+      expect(result().orderCost).toBe(minor);
+      expect(derived.value.selected).toMatchObject({ price: minor * 2 });
+      expect(exportText(q, "html")!.text).toBeTruthy();
+    }
+  });
+
+  test.each(["filament", "spool without initial weight", "automatic", "fractional preset"])("purchase basis for %s", (basis) => {
+    pinned("USD", 2000, basis === "filament" ? null : 16.99, 16.99);
+    if (basis === "spool without initial weight") store.spoolman.data.spools[0]!.initialWeight = null;
+    if (basis === "automatic") {
+      store.settings.slotSpools["Printer#1"] = { filamentId: 3 };
+      store.spoolman.data.spools[1]!.price = 16.99;
+    }
+    if (basis === "fractional preset") {
+      sale("USD", 2000);
+      store.plates[0]!.slots[0]!.costPerKg = 8.495;
+    }
+    expect(result().orderCost).toBe(1699);
+    const row = mount(MaterialRow, { match: match() });
+    expect(txt(row.root)).toContain("$8.50/kg");
+    row.app.unmount();
+  });
+
+  test("the picker previews the same half-up per-kg price as the chosen row", async () => {
+    pinned("USD", 2000, 16.99);
+    const row = mount(MaterialRow, { match: match() });
+    expect(txt(row.root)).toContain("$8.50/kg");
+    row.root.querySelector<HTMLButtonElement>(".actions button")!.click();
+    await settle();
+    expect(txt(document.querySelector(".p-listbox-option [data-spool='1']"))).toContain("$8.50");
+    row.app.unmount();
+  });
+
+  test("an inconsistent snapshot cannot silently discard the price used by the sheet", async () => {
+    pinned("USD", 2000, 16.99);
+    const q = (await saveQuote())!;
+    Reflect.deleteProperty(q.plates[0]!.slots[0]!, "rate");
+    expect(parseQuotes([q]).quotes).toEqual([]);
+  });
+
+  test("legacy inputs keep the rounded per-kg value they saved", async () => {
+    pinned("USD", 2000, 16.99);
+    const q = (await saveQuote())!;
+    q.input.calc = 6;
+    for (const p of [q.input.plates[0]!, q.plates[0]!]) {
+      Reflect.deleteProperty(p.slots[0]!, "rate");
+      p.slots[0]!.pricePerKgMinor = 849;
+    }
+    reopen(q);
+    expect(result().orderCost).toBe(1698);
+  });
+
+  test.each(["runs", "copies", "slots", "plates"])("two halves across %s round together", (split) => {
+    pinned("USD", 1000, 16.99);
+    const plate = store.plates[0]!;
+    if (split === "runs") store.draft.quantity = 2;
+    if (split === "copies") store.draft.plates[0] = { include: true, copies: 2 };
+    if (split === "slots") {
+      plate.slots.push({ ...plate.slots[0]!, n: 2 });
+      store.settings.slotSpools["Printer#2"] = { filamentId: 3, spoolId: 1 };
+    }
+    if (split === "plates") store.plates.push({ ...plate, index: 1 });
+    expect(result().orderCost).toBe(1699);
+    store.draft.overrides = { failureMode: "plate_waste", failureBp: 5000 };
+    expect(result().orderCost).toBe(3398);
+  });
+
+  test("two different rates displaying the same rounded price cannot merge", () => {
+    pinned("USD", 1000, 16.99);
+    const input = derived.value.quoteInput;
+    store.spoolman.data.spools[0]!.price = 17;
+    const second = { ...derived.value.quoteInput.plates[0]!, index: 1 };
+    expect(input.plates[0]!.slots[0]!.pricePerKgMinor).toBe(second.slots[0]!.pricePerKgMinor);
+    expect(computeQuote({ ...input, plates: [...input.plates, second] })).toMatchObject({ ok: false, problems: [{ code: "material_price_conflict" }] });
+  });
+
+  test.each([0, -1, 1.1, "2000000", null])("an invalid material denominator %s cannot change a saved price", async (mg) => {
+    pinned("USD", 2000, 16.99);
+    const q = (await saveQuote())!;
+    Object.assign(q.input.plates[0]!.slots[0]!, { rate: { minor: 1699, mg } });
+    expect(computeQuote(q.input).ok).toBe(false);
+    expect(parseQuotes([q]).quotes).toEqual([]);
   });
 });
