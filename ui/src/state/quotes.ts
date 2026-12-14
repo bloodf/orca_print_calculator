@@ -24,7 +24,10 @@ const sheetNow = (): SheetDetails => {
 // Writes are serialized: each one is an update applied to the list as it is when its turn comes, so an overlapping
 // failure rolls back only its own change and a retry never resends an old list.
 let chain: Promise<unknown> = Promise.resolve();
-function persist(update: (cur: SavedQuote[]) => SavedQuote[]): Promise<boolean> {
+function persist(
+  update: (cur: SavedQuote[]) => SavedQuote[],
+  onSaved?: (rows: SavedQuote[]) => void | Promise<void>,
+): Promise<boolean> {
   const run = async (retried = false): Promise<boolean> => {
     if (store.status !== "ready") return false; // before get_state succeeded the list is not the user's file
     if (store.unloaded.includes("quotes")) await recoverState(); // not read yet (no storage folder): read it first
@@ -44,14 +47,15 @@ function persist(update: (cur: SavedQuote[]) => SavedQuote[]): Promise<boolean> 
       const late = errorCode(e) === "timeout";
       if (!late) store.quotes = before; // safe: writes are serialized, so nothing else changed the list meanwhile
       if (!retried && RECOVER_CODES.includes(errorCode(e))) { await recoverState(true); return run(true); } // the update applies to the list as read
-      showToast({ title: failText(t("host.cmdFailed", { action: t("quote.save") }), errorCode(e)), tone: "error", action: { label: t("host.tryAgain"), run: () => void persist(late ? (cur) => cur : update) } });
+      showToast({ title: failText(t("host.cmdFailed", { action: t("quote.save") }), errorCode(e)), tone: "error", action: { label: t("host.tryAgain"), run: () => void persist(late ? (cur) => cur : update, onSaved) } });
       console.error("save_quotes", errorCode(e));
       return false;
     }
   };
   const next = chain.then(() => run(), () => run());
   chain = next;
-  return next;
+  // Keep the success handler with the operation, including Try again. Settings have their own write queue.
+  return onSaved ? next.then(async (ok) => { if (ok) await onSaved(store.quotes); return ok; }) : next;
 }
 
 /** One above every number in use, whatever nextNo says. */
@@ -126,7 +130,9 @@ export function useCurrentSlice(): void {
   }, "draft.undoSlice", { withPlates: true });
 }
 
-let last: { asNew: boolean; p: Promise<SavedQuote | null> } | null = null;
+// A timeout may already have created the row. A manual Save of the same draft updates that id too.
+let creating: { gen: number; id: string; createdAt: string } | null = null;
+let last: { gen: number; asNew: boolean; p: Promise<SavedQuote | null> } | null = null;
 let active = 0;
 /** True while a save is in flight or queued (the Save buttons disable themselves). */
 export const saveBusy = ref(false);
@@ -136,12 +142,13 @@ export const saveBusy = ref(false);
  * A second call of the same kind shares the running save; a different kind ("Save as new" during "Save changes") waits its turn.
  */
 export function saveQuote(asNew = false): Promise<SavedQuote | null> {
-  if (last && last.asNew === asNew) return last.p;
-  const run = (): Promise<SavedQuote | null> => doSave(asNew);
+  const gen = store.draft.gen;
+  if (last && last.gen === gen && last.asNew === asNew) return last.p;
+  const run = (): Promise<SavedQuote | null> => store.draft.gen === gen ? doSave(asNew) : Promise.resolve(null);
   active += 1;
   saveBusy.value = true;
   const p = (last ? last.p.then(run, run) : run()).finally(() => { active -= 1; saveBusy.value = active > 0; if (last?.p === p) last = null; });
-  last = { asNew, p };
+  last = { gen, asNew, p };
   return p;
 }
 
@@ -152,24 +159,35 @@ async function doSave(asNew: boolean): Promise<SavedQuote | null> {
   if (!d.result.ok || !sel || !sel.ok) return null;
   const now = new Date().toISOString();
   const prev = asNew ? undefined : store.quotes.find((q) => q.id === store.draft.quoteId);
-  const body = {
+  const parentId = store.draft.quoteId;
+  if (!prev && !asNew && creating?.gen !== gen) creating = { gen, id: newKey("q"), createdAt: now };
+  const origin = prev ?? (!asNew ? creating : null);
+  const id = origin?.id ?? newKey("q");
+  const body = JSON.parse(JSON.stringify({
     title: store.draft.title || store.host.projectName || "", customer: store.draft.customer, note: store.draft.note,
     currency: currency.value, channelId: d.selectedChannelId, plates: d.snapshots, input: d.quoteInput,
     summary: { channelName: sel.name, price: sel.price, grandTotal: sel.grandTotal, marginBp: sel.marginBp, quantity: store.draft.quantity },
-    sheet: sheetNow(),
-  };
-  // A new record's number is picked inside the serialized write, from the list as it is at that moment (never before the queue).
-  let record!: SavedQuote;
-  const ok = await persist((cur) => {
-    record = { ...body, id: prev?.id ?? newKey("q"), no: prev?.no ?? freshNo(cur), createdAt: prev?.createdAt ?? now, updatedAt: now };
-    return prev ? cur.map((q) => (q.id === prev.id ? record : q)) : [...cur, record];
+    sheet: sheetNow(), id, createdAt: origin?.createdAt ?? now, updatedAt: now,
+  })) as Omit<SavedQuote, "no">;
+  // Reserve the id once. Pick the number only when the write reaches the head of the queue.
+  let record: SavedQuote | null = null;
+  let sent = false;
+  await persist((cur) => {
+    const current = cur.find((q) => q.id === id);
+    if (prev && !current) return cur; // deleted while this save was pending
+    if (sent && current && (!prev || current.updatedAt !== prev.updatedAt)) return cur; // newer save won
+    sent = true;
+    const row = { ...body, no: current?.no ?? freshNo(cur) };
+    return current ? cur.map((q) => q.id === id ? row : q) : [...cur, row];
+  }, async (rows) => {
+    const saved = rows.find((q) => q.id === id);
+    if (!saved) return;
+    record = saved;
+    if (creating?.id === id) creating = null;
+    if (store.draft.gen === gen && store.draft.quoteId === parentId) store.draft = { ...store.draft, quoteId: id };
+    if (!prev) await bumpNextNo(saved.no);
+    showToast({ title: t("quote.saved", { no: quoteNo(saved.no, intlLocale()) }) });
   });
-  if (!ok) return null;
-  record = store.quotes.find((q) => q.id === record.id) ?? record; // the host may have given it the next free number
-  const no = record.no;
-  if (!prev) await bumpNextNo(no);
-  if (store.draft.gen === gen) store.draft = { ...store.draft, quoteId: record.id };
-  showToast({ title: t("quote.saved", { no: quoteNo(no, intlLocale()) }) });
   return record;
 }
 
@@ -177,11 +195,12 @@ export async function deleteQuote(id: string): Promise<void> {
   const i = store.quotes.findIndex((q) => q.id === id);
   const q = store.quotes[i];
   if (!q) return;
-  if (!(await persist((cur) => cur.filter((x) => x.id !== id)))) return;
-  showToast({
-    title: t("quote.deleted", { no: quoteNo(q.no, intlLocale()) }),
-    // Undo puts it back at its old position unless it is already there (a double click, or a retry)
-    action: { label: t("common.undo"), run: () => void persist((cur) => (cur.some((x) => x.id === q.id) ? cur : [...cur.slice(0, i), q, ...cur.slice(i)])) },
+  await persist((cur) => cur.filter((x) => x.id !== id), () => {
+    showToast({
+      title: t("quote.deleted", { no: quoteNo(q.no, intlLocale()) }),
+      // Undo puts it back at its old position unless it is already there (a double click, or a retry).
+      action: { label: t("common.undo"), run: () => void persist((cur) => (cur.some((x) => x.id === q.id) ? cur : [...cur.slice(0, i), q, ...cur.slice(i)])) },
+    });
   });
 }
 
@@ -189,10 +208,11 @@ export async function duplicateQuote(id: string): Promise<void> {
   const q = store.quotes.find((x) => x.id === id);
   if (!q) return;
   const now = new Date().toISOString();
-  const sheet = sheetNow();
-  let copy!: SavedQuote;
-  if (!(await persist((cur) => { copy = { ...q, id: newKey("q"), no: freshNo(cur), createdAt: now, updatedAt: now, sheet }; return [...cur, copy]; }))) return;
-  copy = store.quotes.find((x) => x.id === copy.id) ?? copy; // the host may have given it the next free number
-  await bumpNextNo(copy.no);
-  showToast({ title: t("quote.duplicated", { no: quoteNo(copy.no, intlLocale()) }) });
+  const copy = { ...q, id: newKey("q"), createdAt: now, updatedAt: now, sheet: sheetNow() };
+  await persist((cur) => cur.some((x) => x.id === copy.id) ? cur : [...cur, { ...copy, no: freshNo(cur) }], async (rows) => {
+    const saved = rows.find((x) => x.id === copy.id);
+    if (!saved) return;
+    await bumpNextNo(saved.no);
+    showToast({ title: t("quote.duplicated", { no: quoteNo(saved.no, intlLocale()) }) });
+  });
 }
