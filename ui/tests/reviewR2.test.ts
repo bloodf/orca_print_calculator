@@ -54,8 +54,12 @@ describe("an open saved quote in another currency", () => {
     S.patchSettings(() => ({ extrasCatalog: [{ key: "c1", label: "Magnet pack", unitMinor: 500, qtyE3: 1000, per: "piece" }] }));
     S.patchDraft({ currency: "JPY" });
     const root = await show(ExtrasEditor);
-    root.querySelector<HTMLButtonElement>("[aria-controls=extras-menu]")!.click();
+    const toggle = root.querySelector<HTMLButtonElement>("[aria-haspopup=menu]")!;
+    expect(toggle.hasAttribute("aria-controls")).toBe(false);
+    toggle.click();
     await flush();
+    expect(toggle.getAttribute("aria-controls")).toBe("extras-menu");
+    expect(document.getElementById("extras-menu")).toBeTruthy();
     expect(txt(document.body)).toContain(t("extras.custom"));
     expect(txt(document.body)).not.toContain("Magnet pack");
   });

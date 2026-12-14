@@ -6,6 +6,7 @@ import { quoteNo } from "../format";
 import { confirmZero, type Gap } from "./completeness";
 import { newDraft } from "./defaults";
 import { parseQuotes } from "./validate";
+import { hasInvalidFields } from "./invalid";
 import { changeDraft } from "./draftUndo";
 import { ref } from "vue";
 import { filesText } from "../files";
@@ -71,7 +72,7 @@ export function openQuote(id: string): void {
     next = {
       ...newDraft(store.settings), quoteId: q.id, title: q.title, customer: q.customer, note: q.note, channelId: q.channelId,
       quantity: q.input.quantity, unitsPerSet: q.input.unitsPerSet ?? 1, plates, extras: q.input.extras, discountTiers: q.input.discountTiers,
-      overrides: {}, frozenPlates: q.plates, currency: q.currency, frozenInput: q.input, frozenDefaults: defaultsFromInput(q.input, safeDigits(q.currency)),
+      needsReview: q.needsReview, overrides: {}, frozenPlates: q.plates, currency: q.currency, frozenInput: q.input, frozenDefaults: defaultsFromInput(q.input, safeDigits(q.currency)),
     };
   } catch (e) {
     console.error("openQuote", e);
@@ -171,6 +172,7 @@ async function doSave(asNew: boolean): Promise<SavedQuote | null> {
   const origin = prev ?? (!asNew ? creating : null);
   const id = origin?.id ?? newKey("q");
   const body = JSON.parse(JSON.stringify({
+    ...(hasInvalidFields.value || store.draft.needsReview ? { needsReview: true } : {}),
     title: store.draft.title, customer: store.draft.customer, note: store.draft.note,
     currency: currency.value, channelId: d.selectedChannelId, plates: d.snapshots, input: d.quoteInput,
     summary: { channelName: sel.name, price: sel.price, grandTotal: sel.grandTotal, marginBp: sel.marginBp, quantity: store.draft.quantity },

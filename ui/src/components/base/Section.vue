@@ -3,7 +3,7 @@
 // the amount, the chevron. `flush` is a quiet heading inside the price panel (breakdown, channels, batch).
 // `jump` is a row with nothing to open: its values are edited somewhere else on the page, and pressing it goes there.
 import Button from "primevue/button";
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import { OuiIcon, type OuiIconData, type OuiTone } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
 import { t } from "../../i18n";
@@ -22,6 +22,9 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ "update:open": [open: boolean]; jump: [] }>();
 const isOpen = computed(() => !props.jump && (props.open || props.invalid));
+// Keep the control target stable. After first expansion, collapsing a section preserves uncommitted edits.
+const opened = ref(isOpen.value);
+watch(isOpen, (open) => { if (open) opened.value = true; });
 const press = (): void => { if (props.jump) emit("jump"); else emit("update:open", !isOpen.value); };
 </script>
 
@@ -52,7 +55,7 @@ const press = (): void => { if (props.jump) emit("jump"); else emit("update:open
       </Button>
       <Button v-if="help" type="button" text severity="secondary" class="icon-btn-sm sec-help" :title="t('help.about', { name: title })" :aria-label="t('help.about', { name: title })" aria-haspopup="dialog" @click="openHelp(help)"><OuiIcon :icon="I.info" :size="14" /></Button>
     </h3>
-    <div v-if="isOpen" :id="`${id}-body`" class="sec-body fade-in" role="region" :aria-label="title"><slot /></div>
+    <div v-if="!jump" :id="`${id}-body`" :hidden="!isOpen" class="sec-body fade-in" role="region" :aria-label="title"><slot v-if="opened" /></div>
   </section>
 </template>
 

@@ -55,7 +55,8 @@ const overridden = computed(() => props.defaultValue !== undefined && props.mode
 const defaultText = computed(() => (props.defaultValue == null ? t("a11y.unknown") : `${props.prefix ?? ""}${fmt(props.defaultValue)}${props.unit ? ` ${props.unit}` : ""}`.trim()));
 const shownError = computed(() => props.error ?? (showError.value && localError.value ? t(localError.value.key, localError.value.params) : ""));
 const helperText = computed(() => props.helper ?? (props.nullable && props.modelValue === null ? t("field.notSet") : ""));
-watch(() => !!shownError.value, (bad) => markInvalid(fid, bad), { immediate: true });
+// Block output immediately. The inline message can still wait for blur or the end of typing.
+watch(() => !!props.error || !!localError.value, (bad) => markInvalid(fid, bad), { immediate: true, flush: "sync" });
 onBeforeUnmount(() => markInvalid(fid, false));
 const describedBy = computed(() => (shownError.value || helperText.value ? `${fid}-d` : undefined));
 

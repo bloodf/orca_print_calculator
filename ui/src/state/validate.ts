@@ -1,6 +1,6 @@
 // Shape checks for data read from disk: a hand-edited or older file must never crash a view, only lose the bad row.
 import { PRETTY_MODES } from "../engine/quotePricing";
-import { computeQuote, type QuoteInput } from "../engine/quote";
+import { computeQuote, type QuoteInput, type QuoteResult } from "../engine/quote";
 import type { SavedQuote } from "./types";
 
 type Rec = Record<string, unknown>;
@@ -34,9 +34,16 @@ function isEngineInput(i: Rec): boolean {
     && each(i.channels, (ch) => strs(ch.id, ch.name) && nums(ch.taxBp, ch.surchargeCents) && each(ch.tiers, (t) => nums(t.minPriceCents, t.pctBp, t.fixedCents, t.shippingCents)));
 }
 
+/** Keep conflicting tiers editable and intact. Only an internal draft estimate may omit all discounts. */
+export function draftEstimate(input: QuoteInput): QuoteResult {
+  const r = computeQuote(input);
+  return !r.ok && r.problems.length && r.problems.every((p) => p.code === "duplicate_tier")
+    ? computeQuote({ ...input, discountTiers: [] }) : r;
+}
+
 export function isSavedQuote(q: unknown): q is SavedQuote {
   if (!isRec(q) || !str(q.id) || !Number.isInteger(q.no) || (q.no as number) < 1 || !str(q.createdAt) || !str(q.updatedAt)) return false;
-  if (!str(q.title) || !str(q.customer) || !str(q.note) || !str(q.channelId)) return false;
+  if (!str(q.title) || !str(q.customer) || !str(q.note) || !str(q.channelId) || !optBool(q.needsReview)) return false;
   if (typeof q.currency !== "string" || !/^[A-Za-z]{3}$/.test(q.currency)) return false; // anything else makes Intl throw on every money cell
   if (!arr(q.plates) || !q.plates.every(isPlate)) return false;
   const i = q.input;
@@ -45,7 +52,7 @@ export function isSavedQuote(q: unknown): q is SavedQuote {
   if (!(isRec(s) && str(s.channelName) && num(s.price) && num(s.grandTotal) && num(s.marginBp) && num(s.quantity))) return false;
   // A dry run is the real test: a quote the engine cannot price (or whose channel is gone) would open half-broken.
   try {
-    const r = computeQuote(i as unknown as QuoteInput);
+    const r = draftEstimate(i as unknown as QuoteInput);
     return r.ok && r.channels.some((c) => c.id === q.channelId && c.ok);
   } catch {
     return false;

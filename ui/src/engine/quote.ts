@@ -22,7 +22,7 @@
 // per-piece price to ceil(minOrder / quantity) and re-prices it through the channel's fees.
 import { computeCost, computeRunsCost, mulDivRound, type CostBreakdown, type EngineInput } from "./costs";
 import { MAX_MARKUP_BP, markupTarget } from "../state/markup";
-import { PRETTY_MODES, priceChannel, type ChannelOk, type ChannelQuote, type DiscountTier, type PrettyMode, type QuoteChannel } from "./quotePricing";
+import { duplicateThresholds, PRETTY_MODES, priceChannel, type ChannelOk, type ChannelQuote, type DiscountTier, type PrettyMode, type QuoteChannel } from "./quotePricing";
 
 export type { ChannelOk, ChannelQuote, DiscountTier, PrettyMode, QuoteChannel } from "./quotePricing";
 export type QuoteSlot = { n: number; gramsMg: number; pricePerKgMinor: number; label: string; key: string };
@@ -72,7 +72,7 @@ export type QuoteInput = {
 };
 export type ProblemCode =
   | "not_integer" | "negative" | "quantity_min" | "units_per_set_min" | "copies_min" | "no_plates"
-  | "discount_range" | "invalid_option" | "material_price_conflict" | "engine_range" | "overflow";
+  | "discount_range" | "duplicate_tier" | "invalid_option" | "material_price_conflict" | "engine_range" | "overflow";
 export type Problem = { code: ProblemCode; path: string };
 export type QuoteLine = { id: string; perPiece: number; perOrder: number; detail?: { key: string; minor: number }[] };
 /** One plate copy, i.e. one set's worth of that plate (not per piece when unitsPerSet > 1). pieceMinor: this plate's share of one piece (totalMinor / unitsPerSet). */
@@ -133,7 +133,9 @@ function ruleProblems(i: QuoteInput): Problem[] {
   at(i.unitsPerSet !== undefined && i.unitsPerSet < 1, "units_per_set_min", "unitsPerSet");
   at(!i.plates.some((x) => x.include), "no_plates", "plates");
   i.plates.forEach((x, k) => at(x.include && x.copies < 1, "copies_min", `plates.${k}.copies`));
+  const duplicates = duplicateThresholds(i.discountTiers);
   i.discountTiers.forEach((t, k) => {
+    at(duplicates.has(t.minQty), "duplicate_tier", `discountTiers.${k}.minQty`);
     at(t.minQty < 1, "quantity_min", `discountTiers.${k}.minQty`);
     at(t.discountBp >= 10000, "discount_range", `discountTiers.${k}.discountBp`);
   });

@@ -9,7 +9,8 @@ import { intlLocale, t } from "../../i18n";
 import { quoteNo } from "../../format";
 import { exportBlock, exportQuote, isDirty, previewDraft, savedOf } from "../../quoteFlow";
 import { saveBusy, saveQuote } from "../../state/quotes";
-import { setView, store } from "../../state/store";
+import { patchDraft, setView, store } from "../../state/store";
+import { hasInvalidFields } from "../../state/invalid";
 import { priced, m } from "../price/priceState";
 import LastExport from "./LastExport.vue";
 
@@ -40,6 +41,7 @@ const total = computed(() => (priced.value && store.draft.quantity > 1 ? t("bar.
       <span v-if="total" class="oui-meta num total">{{ total }}</span>
     </div>
     <p v-if="blockKey && !gapBlock" id="qa-block" class="oui-meta" role="status">{{ t(blockKey) }}</p>
+    <Button v-if="store.draft.needsReview && !hasInvalidFields" text type="button" @click="patchDraft({ needsReview: false })">{{ t("quote.confirmEdits") }}</Button>
     <LastExport />
   </div>
 </template>

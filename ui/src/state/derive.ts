@@ -4,7 +4,8 @@ import { currencyDigits, kwhE4 } from "../engine/money";
 import { decimalString } from "../format";
 import { matchSlot, type SpoolmanFilament, type SpoolmanSpool } from "../engine/match";
 import { resolveWatts, type ResolvedWatts } from "../engine/printerMatch";
-import { CALC_VERSION, computeQuote, type ChannelQuote, type QuoteChannel, type QuoteInput, type QuotePlate, type QuoteResult, type QuoteSlot } from "../engine/quote";
+import { CALC_VERSION, type ChannelQuote, type QuoteChannel, type QuoteInput, type QuotePlate, type QuoteResult, type QuoteSlot } from "../engine/quote";
+import { draftEstimate } from "./validate";
 import { snapshotGaps } from "./completeness";
 import { marginOf, markupTarget, presetFor } from "./markup";
 import { sameServer } from "./server";
@@ -274,7 +275,7 @@ const setupRate = (x: Defaults): number => x.laborPerHourMinor ?? 0; // setup is
 
 function run(input: QuoteInput): QuoteResult {
   try {
-    return computeQuote(input);
+    return draftEstimate(input);
   } catch {
     return { ok: false, problems: [{ code: "engine_range", path: "" }] };
   }

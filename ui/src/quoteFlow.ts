@@ -3,6 +3,8 @@ import { call, errorCode } from "./bridge";
 import { copyText } from "./clipboard";
 import { failText } from "./hostError";
 import { computeQuote } from "./engine/quote";
+import { duplicateThresholds } from "./engine/quotePricing";
+import { hasInvalidFields } from "./state/invalid";
 import { currentLocale, t } from "./i18n";
 import { buildCsv, buildQuoteListCsv, csvFormat } from "./quoteCsv";
 import { buildSheetModel, sheetHtml, type SheetModel } from "./quoteExport";
@@ -33,7 +35,14 @@ export function sheetFor(q: SavedQuote, itemized = store.settings.ui.sheetMode =
 }
 
 /** Why a saved record may not leave the app (CSV, HTML, print), as an i18n key; "" = allowed. Same rule as the calculator's. */
-export function savedExportBlock(q: SavedQuote): "quote.blockedNoPrice" | ExportBlock {
+type EditBlock = "quote.blockedEdits" | "quote.blockedTiers";
+function editBlock(q: SavedQuote): EditBlock | "" {
+  if (duplicateThresholds(q.input.discountTiers).size) return "quote.blockedTiers";
+  return q.needsReview ? "quote.blockedEdits" : "";
+}
+export function savedExportBlock(q: SavedQuote): "quote.blockedNoPrice" | EditBlock | ExportBlock {
+  const edit = editBlock(q);
+  if (edit) return edit;
   if (!priced(q)) return "quote.blockedNoPrice";
   return exportBlockOf(q.plates, (index) => q.input.plates.find((p) => p.index === index)?.include !== false);
 }
@@ -60,8 +69,10 @@ export { isDirty, savedOf };
  * no price at all, an unknown plate time or weight, or an unpriced filament. Missing energy, labor or printer wear are
  * named next to the price as "not counted" and never block.
  */
-export function exportBlock(): "quote.blockedNoPrice" | "quote.currencyConflict" | ExportBlock {
+export function exportBlock(): "quote.blockedNoPrice" | "quote.currencyConflict" | EditBlock | ExportBlock {
   if (currencyConflict.value) return "quote.currencyConflict";
+  if (duplicateThresholds(store.draft.discountTiers).size) return "quote.blockedTiers";
+  if (store.draft.needsReview || hasInvalidFields.value) return "quote.blockedEdits";
   const d = derived.value;
   if (!d.result.ok || !d.selected?.ok) return "quote.blockedNoPrice";
   return exportBlockOf(d.snapshots, (index) => store.draft.plates[index]?.include !== false);
@@ -88,6 +99,8 @@ export async function exportQuote(kind: ExportKind, q: SavedQuote | null = null)
 
 /** Filtered records for bookkeeping. The host adds a suffix on collision, including exports within one minute. */
 export async function exportQuoteList(quotes: readonly SavedQuote[], now: Date = new Date()): Promise<void> {
+  const unresolved = quotes.find((q) => editBlock(q));
+  if (unresolved && refuse(unresolved)) return;
   const p2 = (n: number) => String(n).padStart(2, "0");
   const stamp = `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}-${p2(now.getHours())}${p2(now.getMinutes())}`;
   await sendFile({ name: `quotes-${stamp}.csv`, text: buildQuoteListCsv(quotes, (q) => !savedExportBlock(q), csvNow()) });

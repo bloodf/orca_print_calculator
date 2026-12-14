@@ -1,6 +1,7 @@
 // What the working quote holds that is not on disk (docs/ux.md §7.2). Pure reads over the store.
 import { currency, derived, store } from "./store";
 import { newDraft } from "./defaults";
+import { hasInvalidFields } from "./invalid";
 import type { Draft, SavedQuote } from "./types";
 
 /** The saved record behind the working quote, if any. */
@@ -14,7 +15,8 @@ export const stable = (v: unknown): string =>
 export function isDirty(): boolean {
   const q = savedOf();
   const d = store.draft;
-  return !q || q.title !== d.title || q.customer !== d.customer || q.note !== d.note || stable(q.input) !== stable(derived.value.quoteInput)
+  return !q || !!q.needsReview !== (!!d.needsReview || hasInvalidFields.value)
+    || q.title !== d.title || q.customer !== d.customer || q.note !== d.note || stable(q.input) !== stable(derived.value.quoteInput)
     || q.channelId !== derived.value.selectedChannelId || q.currency !== currency.value // the input holds every compared channel, not which one is sold
     || stable(q.plates) !== stable(derived.value.snapshots); // a gap confirmed on the open quote is an edit
 }

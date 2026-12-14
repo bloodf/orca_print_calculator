@@ -81,6 +81,8 @@ export type PlateSnapshot = {
 /** Frozen with a saved quote. The logo is not: it is large and belongs to the shop, so it always comes from settings. */
 export type SheetDetails = { shopName: string; footer: string; validityDays: number } & Partial<Omit<SheetBrand, "logo">>;
 export type SavedQuote = {
+  /** Saved while a field was invalid. Only its last valid value was persisted. */
+  needsReview?: boolean;
   id: string; no: number; createdAt: string; updatedAt: string;
   title: string; customer: string; note: string;
   currency: string; channelId: string; plates: PlateSnapshot[];
@@ -90,6 +92,7 @@ export type SavedQuote = {
   sheet?: SheetDetails;
 };
 export type Draft = {
+  needsReview?: boolean;
   /** Which working quote this is: a new one (blank, opened, closed) gets the next number; edits keep it. Never saved. */
   gen: number;
   initialTitle?: string;

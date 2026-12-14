@@ -92,6 +92,12 @@ function boundedSearch(c: ChannelInput, cost: number, target: number, carry: boo
   return zoneSteps <= ZONE_LIMIT && steps <= SEARCH_LIMIT;
 }
 
+export function duplicateThresholds(tiers: readonly DiscountTier[]): Set<number> {
+  const seen = new Set<number>(), duplicates = new Set<number>();
+  for (const { minQty } of tiers) (seen.has(minQty) ? duplicates : seen).add(minQty);
+  return duplicates;
+}
+
 const discountFor = (tiers: DiscountTier[], q: number) =>
   tiers.reduce((best, t) => (t.minQty <= q && t.minQty >= best.minQty ? t : best), { minQty: 0, discountBp: 0 }).discountBp;
 const zoneAt = (zones: Zones, p: number) => zones.find((z) => p >= z.fromCents && p <= z.untilCents);
@@ -160,6 +166,7 @@ export function priceChannel(ch: QuoteChannel, x: PricingContext): ChannelQuote 
   const { id, name } = ch, cost = x.unitCostAtQuantity;
   const fail = (problem: ChannelProblem): ChannelQuote => ({ id, name, ok: false, problem });
   try {
+    if (duplicateThresholds(x.discountTiers).size) return fail("channel_invalid");
     // Calc 3: profit >= markup x cost <=> net >= ceil(cost x (1 + markup)) (net is whole minor units), i.e. break-even on
     // that raised cost. It reuses the engine's exact search: tier bounds, dead zones and fee rounding included.
     const raised = x.targetMarkupBp === undefined ? null : cost * (10000 + x.targetMarkupBp);

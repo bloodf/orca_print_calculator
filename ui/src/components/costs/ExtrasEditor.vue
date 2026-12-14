@@ -24,6 +24,7 @@ const rows = computed(() => store.draft.extras);
 const catalog = computed(() => store.settings.extrasCatalog);
 const pers = computed(() => (["piece", "plate", "order"] as Per[]).map((value) => ({ value, label: t(`extra.per.${value}`) })));
 const addBtn = ref<HTMLElement | null>(null);
+const menuOpen = ref(false);
 const menu = ref<InstanceType<typeof Menu> | null>(null);
 const touched = ref<Set<string>>(new Set());
 const m = (n: number) => money(n, currency.value, intlLocale());
@@ -110,9 +111,9 @@ const menuItems = computed<MenuRow[]>(() => [
       <div v-if="r.label.trim() && !inCatalog(r) && !foreignCurrency" class="xsave"><Button text type="button" @click="saveToCatalog(r)">{{ t("extras.saveToCatalog") }}</Button></div>
     </div>
     <div class="add">
-      <Button :ref="(c) => (addBtn = elOf(c))" severity="secondary" type="button" aria-haspopup="menu" aria-controls="extras-menu" :aria-label="t('extras.menu')" @click="menu?.toggle($event)"><OuiIcon :icon="I.plus" /><span>{{ t("extras.add") }}</span></Button>
+      <Button :ref="(c) => (addBtn = elOf(c))" severity="secondary" type="button" aria-haspopup="menu" :aria-expanded="menuOpen" :aria-controls="menuOpen ? 'extras-menu' : undefined" :aria-label="t('extras.menu')" @click="menu?.toggle($event)"><OuiIcon :icon="I.plus" /><span>{{ t("extras.add") }}</span></Button>
     </div>
-    <Menu id="extras-menu" ref="menu" popup :model="menuItems" :aria-label="t('extras.menu')" class="opc-menu">
+    <Menu id="extras-menu" ref="menu" popup @show="menuOpen = true" @hide="menuOpen = false" :model="menuItems" :aria-label="t('extras.menu')" class="opc-menu">
       <template #item="{ item, props }">
         <a v-bind="props.action" class="mi" :class="{ custom: (item as MenuRow).custom }">
           <span class="oui-truncate">{{ item.label }}</span><span v-if="(item as MenuRow).price" class="sm oui-muted num">{{ (item as MenuRow).price }}</span>
