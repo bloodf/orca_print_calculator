@@ -37,7 +37,7 @@ const RUNS = [
   { n: "settings-sheet", q: "state=ok&view=settings", ready: "document.querySelector('#settings-sheet')", steps: [`document.getElementById('settings-sheet').scrollIntoView({ block: 'start' }); await new Promise(r => setTimeout(r, 450)); return true;`] }, // Settings is one page since 0.5.0
   { n: "dialog-help", q: "state=ok", ready: "document.querySelector('[data-testid=help-open]')", steps: [click("[data-testid=help-open]")] },
   { n: "popover-printer", q: "state=ok", ready: "document.querySelector('header .chip')", steps: [click("header [aria-haspopup=dialog].chip")] },
-  { n: "menu-extras", q: "state=ok", ready: "document.querySelector('[data-section=extras]')", steps: [`const b = document.querySelector('[data-section=extras] .sec-btn'); if (b.getAttribute('aria-expanded') !== 'true') b.click(); await new Promise(r => setTimeout(r, 400)); return true;`, click("[aria-controls=extras-menu]")] },
+  { n: "menu-extras", q: "state=ok", ready: "document.querySelector('[data-section=extras]')", steps: [`const b = document.querySelector('[data-section=extras] .sec-btn'); if (b.getAttribute('aria-expanded') !== 'true') b.click(); await new Promise(r => setTimeout(r, 400)); return true;`, click("[data-section=extras] button[aria-haspopup=menu]")] },
   { n: "picker-spool", q: "state=ok", ready: "document.querySelector('.card .chip')", steps: [click(".card .chip"), click(".mrow .actions button")] },
 ];
 const SETS = [["light", "pt-BR", "w1280"], ["dark", "en", "w1280"], ["light", "en", "w720"], ["dark", "pt-BR", "w720"], ["light", "pt-BR", "z200"], ["dark", "en", "z200"], ["dark", "en", "t1280"], ["light", "en", "w1900"], ["dark", "en", "n420"], ["light", "en", "dock"]];

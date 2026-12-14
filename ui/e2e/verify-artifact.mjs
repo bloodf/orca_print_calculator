@@ -56,8 +56,13 @@ const run = async (theme, lang, w, h, dpr, label) => {
   r.steps.save = await evaluate(call, `document.getElementById('qa-save').click(); await new Promise(r => setTimeout(r, 900)); return { text: document.querySelector('.qa')?.textContent.replace(/\\s+/g, ' ').slice(0, 160), toast: !!document.querySelector('.oui-toasts .oui-toast') };`);
   // extras menu (PrimeVue Menu) adds a custom row
   r.steps.extras = await evaluate(call, `const sec = document.querySelector('[data-section=extras] .sec-btn'); if (sec.getAttribute('aria-expanded') !== 'true') sec.click(); await new Promise(r => setTimeout(r, 400));
-    document.querySelector('[aria-controls=extras-menu]').click(); await new Promise(r => setTimeout(r, 400)); const items = [...document.querySelectorAll('[role=menuitem] .mi')]; const n = items.length; items[items.length - 1].click(); await new Promise(r => setTimeout(r, 500));
-    return { menuItems: n, rows: document.querySelectorAll('[data-extra-name]').length, focusOnName: document.activeElement?.hasAttribute('data-extra-name') };`);
+    const toggle = document.querySelector('[data-section=extras] button[aria-haspopup=menu]');
+    const closed = () => toggle.getAttribute('aria-expanded') === 'false' && !toggle.hasAttribute('aria-controls');
+    const before = closed();
+    toggle.click(); await new Promise(r => setTimeout(r, 400));
+    const linked = toggle.getAttribute('aria-expanded') === 'true' && toggle.getAttribute('aria-controls') === 'extras-menu' && !!document.getElementById('extras-menu');
+    const items = [...document.querySelectorAll('#extras-menu [role=menuitem] .mi')]; const n = items.length; items[items.length - 1].click(); await new Promise(r => setTimeout(r, 500));
+    return { menuItems: n, linked: before && linked && closed(), rows: document.querySelectorAll('[data-extra-name]').length, focusOnName: document.activeElement?.hasAttribute('data-extra-name') };`);
   await call("Page.captureScreenshot", { format: "png" }).then((s) => writeFile(`${out}/${label}-after.png`, Buffer.from(s.data, "base64")));
   r.problems = problemsSince(events, before).map((p) => p.kind + ": " + p.text);
   results.push(r);
@@ -76,6 +81,7 @@ for (const result of results) {
   assert(!s.initial.overflowX && s.initial.legacy === 0);
   assert(s.help.opened && s.help.closed && s.help.focusBack);
   assert(s.save.toast && s.extras.focusOnName);
+  assert(s.extras.linked && s.extras.menuItems > 0 && s.extras.rows > 0, `${result.label}: extras disclosure did not link to the open menu`);
   for (const [name, state] of Object.entries(s)) if (name.startsWith("tab:")) {
     assert(state.selected === 'true' && state.titleFocused && !state.overflowX, `${result.label}: ${name} navigation/focus failed`);
   }
