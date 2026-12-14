@@ -10,7 +10,7 @@ import { exportBlockOf, type ExportBlock } from "./state/completeness";
 import { isDirty, savedOf } from "./state/dirty";
 import { openQuote, saveQuote } from "./state/quotes";
 import { safeDigits } from "./state/derive";
-import { derived, store } from "./state/store";
+import { currencyConflict, derived, store } from "./state/store";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
 import type { SavedQuote } from "./state/types";
 
@@ -60,7 +60,8 @@ export { isDirty, savedOf };
  * no price at all, an unknown plate time or weight, or an unpriced filament. Missing energy, labor or printer wear are
  * named next to the price as "not counted" and never block.
  */
-export function exportBlock(): "quote.blockedNoPrice" | ExportBlock {
+export function exportBlock(): "quote.blockedNoPrice" | "quote.currencyConflict" | ExportBlock {
+  if (currencyConflict.value) return "quote.currencyConflict";
   const d = derived.value;
   if (!d.result.ok || !d.selected?.ok) return "quote.blockedNoPrice";
   return exportBlockOf(d.snapshots, (index) => store.draft.plates[index]?.include !== false);

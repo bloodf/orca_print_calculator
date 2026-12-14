@@ -5,13 +5,13 @@ import { t } from "../../i18n";
 import MarkupField from "../base/MarkupField.vue";
 import Stepper from "../base/Stepper.vue";
 import { LEGACY_CALC, PIECE_CALC } from "../../engine/quote";
-import { derived, patchDraft, result, store } from "../../state/store";
+import { derived, patchDraft, pricingSettings, result, store } from "../../state/store";
 import { markupTarget } from "../../state/markup";
 import { m } from "./priceState";
 import { useDefault } from "../costs/shared";
 import ChannelSelect from "./ChannelSelect.vue";
 
-const multi = computed(() => (store.draft.frozenInput?.channels ?? store.settings.channels).length >= 2); // an open quote keeps its own channels
+const multi = computed(() => (store.draft.frozenInput?.channels ?? pricingSettings.value.channels).length >= 2); // an open quote keeps its own channels
 const spare = computed(() => (result.value.ok ? result.value.sparePieces : 0));
 // How the three quantities compose, from the engine's own numbers: pieces ordered = runs x pieces per run (spare pieces are the
 // rounding up), and every run prints each included plate once per copy. Nothing is recomputed here.

@@ -264,6 +264,8 @@ export const messages = {
   "flag.channelSkipped": ["{channel} was skipped: its fees are invalid.", "{channel} ficou de fora: as taxas estão inválidas."],
   "flag.plateRisk": ["Plate failure risk reaches {rate}. Check the per-part rate and pieces per run.", "O risco de falha da placa chega a {rate}. Confira a taxa por peça e as peças por rodada."],
   "flag.plateCapped": ["Plate failure risk reaches {rate}. This older quote used a 95% cap. Recalculate before sending.", "O risco de falha da placa chega a {rate}. Este orçamento antigo usou o limite de 95%. Recalcule antes de enviar."],
+  "quote.currencyConflict": ["Check the currency in Settings. Keep this quote’s original currency or start a new quote.", "Confira a moeda nas configurações. Mantenha a moeda original deste orçamento ou crie outro."],
+  "quote.appliedSettings": ["This quote keeps a copy of the settings you applied.", "Este orçamento mantém uma cópia dos ajustes aplicados."],
   "flag.fieldInvalid": ["A field has an error; using its last valid value.", "Um campo tem erro; usando o último valor válido."],
   "flag.srBad": ["Warning:", "Atenção:"],
   "flag.srInfo": ["Note:", "Observação:"],

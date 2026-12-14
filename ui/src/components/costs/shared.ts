@@ -3,13 +3,13 @@ import { computed, nextTick, type ComputedRef } from "vue";
 import { decimalString } from "../../format";
 import { t } from "../../i18n";
 import { kwhE4 } from "../../engine/money";
-import { clearOverride, derived, patchDefaults, patchDraft, patchSettings, result, setOverride, setSectionOpen, setView, store } from "../../state/store";
+import { clearOverride, derived, patchDefaults, patchDraft, patchPricing, patchSettings, result, setOverride, setSectionOpen, setView, store } from "../../state/store";
 import { openSettingsTab } from "../../state/settingsTab";
 import { inThisDraft } from "../../state/draftUndo";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
 import type { Defaults, OverridableKey, PrinterProfile } from "../../state/types";
 import { money } from "../../format";
-import { currency, liveCurrency, locale } from "../../state/store";
+import { canApplySettings, currency, locale } from "../../state/store";
 import { unknownLines, type Unknown } from "../price/unknownLines";
 
 /** One overridable default: effective value, the saved default, set (writes an override) and reset (with Undo). */
@@ -31,7 +31,7 @@ export function useDefault<K extends OverridableKey>(key: K): {
 export const hasOverride = (keys: readonly OverridableKey[]): boolean => keys.some((k) => k in store.draft.overrides);
 
 /** An open saved quote in another currency than today's: its amounts cannot become today's defaults or catalog as they are. */
-export const foreignCurrency = computed(() => currency.value !== liveCurrency.value);
+export const foreignCurrency = computed(() => !canApplySettings.value);
 
 /** Footer "Save as defaults": move the listed overrides into settings.defaults; Undo restores both. */
 export function saveSectionDefaults(keys: readonly OverridableKey[]): void {
@@ -72,8 +72,9 @@ export function useOpen(id: string, initial: () => boolean): { open: ComputedRef
 export const hasProblem = (...prefixes: string[]): boolean => Object.keys(derived.value.fieldErrors).some((p) => prefixes.some((x) => p === x || p.startsWith(`${x}.`)));
 
 /** Printer-scoped values save to settings.printers[model] at once (debounced persist), never as overrides. */
-export function patchPrinter(model: string, patch: Partial<PrinterProfile>): void {
-  patchSettings((s) => ({ printers: { ...s.printers, [model]: { ...(s.printers[model] ?? { watts: null, acquisitionMinor: null, lifetimeHours: null }), ...patch } } }));
+export function patchPrinter(model: string, patch: Partial<PrinterProfile>, fromQuote = false): void {
+  const save = fromQuote ? patchPricing : patchSettings;
+  save((s) => ({ printers: { ...s.printers, [model]: { ...(s.printers[model] ?? { watts: null, acquisitionMinor: null, lifetimeHours: null }), ...patch } } }));
 }
 
 /** Settings anchors are buttons, never links (docs/ux.md §7.10). */

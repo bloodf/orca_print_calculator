@@ -4,7 +4,7 @@ import Button from "primevue/button";
 import { computed } from "vue";
 import { intlLocale, t } from "../../i18n";
 import { money } from "../../format";
-import { currency, derived, digits, store } from "../../state/store";
+import { currency, derived, digits, pricingHost, pricingSettings, store } from "../../state/store";
 import { machineOf, savedMachine } from "../../state/derive";
 import { LEGACY_CALC, PIECE_CALC, type FailureMode } from "../../engine/quote";
 import type { OverridableKey } from "../../state/types";
@@ -29,10 +29,11 @@ const inclMachine = useDefault("failureIncludesMachine");
 const wear = useDefault("depreciationEnabled");
 
 const { open, set: setOpen } = useOpen("machine", () => store.settings.onboarded && store.settings.defaults.energyPerKwh === null);
-const model = computed(() => store.host.printerModel);
-const machine = computed(() => machineOf({ host: store.host, settings: store.settings, currency: currency.value }));
+const model = computed(() => pricingHost.value.printerModel);
+const machine = computed(() => machineOf({ host: pricingHost.value, settings: pricingSettings.value, currency: currency.value }));
 // An open saved quote shows (read-only) the printer it was priced with, not today's profile.
 const frozen = computed(() => store.draft.frozenInput?.costs.machine ?? null);
+const locked = computed(() => !!frozen.value || (!!store.draft.applied && foreignCurrency.value));
 const watts = computed(() => (frozen.value ? frozen.value.wattsW10 / 10 : p.value.watts));
 const price = computed(() => (frozen.value ? frozen.value.acquisitionCents || null : machine.value.acquisitionMinor));
 const life = computed(() => (frozen.value ? frozen.value.lifetimeHours || null : machine.value.lifetimeHours));
@@ -71,18 +72,18 @@ const amount = computed(() => sectionAmount("energy", "depreciation", "maintenan
   <Section id="machine" help="machine" :icon="I.zap" tone="orange" :amount="amount.amount" :partial="amount.partial" :title="t('section.machine')" :summary="summary" :open="open" :overridden="hasOverride(KEYS)" :invalid="hasProblem('costs')" @update:open="setOpen">
     <div class="form-grid">
       <template v-if="model || frozen">
-        <FrozenNote v-if="frozen" class="wide" />
+        <FrozenNote v-if="frozen || store.draft.applied" class="wide" />
         <NumberField
-          :model-value="watts" :label="t('field.watts')" :scale="1" :step="10" :min="1" :max="5000" unit="W" :helper="frozen ? undefined : savedFor" :readonly="!!frozen"
-          @update:model-value="(v) => v !== null && !frozen && patchPrinter(model!, { watts: v })"
+          :model-value="watts" :label="t('field.watts')" :scale="1" :step="10" :min="1" :max="5000" unit="W" :helper="frozen ? undefined : savedFor" :readonly="locked"
+          @update:model-value="(v) => v !== null && !locked && patchPrinter(model!, { watts: v }, true)"
         />
         <MoneyField
-          id="field-acquisitionMinor" :model-value="price" :label="t('field.printerPrice')" :digits="digits" :currency="currency" :step="step" :max="1e9 * step" nullable :helper="frozen ? undefined : savedFor" :readonly="!!frozen || foreignCurrency"
-          @update:model-value="(v) => !frozen && !foreignCurrency && patchPrinter(model!, { acquisitionMinor: savedMachine(v) })"
+          id="field-acquisitionMinor" :model-value="price" :label="t('field.printerPrice')" :digits="digits" :currency="currency" :step="step" :max="1e9 * step" nullable :helper="frozen ? undefined : savedFor" :readonly="locked || foreignCurrency"
+          @update:model-value="(v) => !locked && !foreignCurrency && patchPrinter(model!, { acquisitionMinor: savedMachine(v) }, true)"
         />
         <NumberField
-          :model-value="life" :label="t('field.lifetime')" :scale="1" :step="100" :max="200000" unit="h" nullable :helper="frozen ? undefined : savedFor" :readonly="!!frozen"
-          @update:model-value="(v) => !frozen && patchPrinter(model!, { lifetimeHours: savedMachine(v) })"
+          :model-value="life" :label="t('field.lifetime')" :scale="1" :step="100" :max="200000" unit="h" nullable :helper="frozen ? undefined : savedFor" :readonly="locked"
+          @update:model-value="(v) => !locked && patchPrinter(model!, { lifetimeHours: savedMachine(v) }, true)"
         />
       </template>
       <MoneyField

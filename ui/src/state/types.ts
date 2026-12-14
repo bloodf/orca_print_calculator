@@ -104,6 +104,14 @@ export type Draft = {
   /** The saved quote's whole engine input and the defaults read back from it: while set, they replace today's settings. */
   frozenInput?: QuoteInput | null;
   frozenDefaults?: Defaults | null;
+  /** Current settings explicitly applied to this saved quote. Calculator edits can still change this copy. */
+  applied?: {
+    currency: string;
+    printer: Pick<HostInfo, "printerModel" | "printerVendor">;
+    settings: Pick<Settings, "printers" | "channels" | "defaultChannelId" | "comparedChannelIds">;
+  };
+  /** Currency of the cost overrides retained by Use current slice. */
+  sliceCurrency?: string;
 };
 
 export type SpoolmanState = "unset" | "connecting" | "ok" | "offline";

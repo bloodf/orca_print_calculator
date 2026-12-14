@@ -9,7 +9,7 @@ import { date, quoteNo } from "../../format";
 import { intlLocale, t } from "../../i18n";
 import { exportBlock, savedOf } from "../../quoteFlow";
 import { closeQuote, useCurrentSlice } from "../../state/quotes";
-import { dismissSettingsReset, fetchSpoolman, liveCurrency, locale, plateOrigin, setView, spoolmanDown, store, useNewSlice } from "../../state/store";
+import { canApplySettings, dismissSettingsReset, fetchSpoolman, liveCurrency, locale, plateOrigin, setView, spoolmanDown, store, useNewSlice } from "../../state/store";
 import { lead } from "../base/lead";
 import { refresh, refreshing } from "./refresh";
 import { hero, missingCount } from "../price/priceState";
@@ -76,9 +76,9 @@ const keys = computed(() => ({
   <OuiBanner :show="lockless.length > 0" tone="error" :title="noLock[0]" data-no-lock dismissible :dismiss-key="keys.noLock" :close-label="close">{{ noLock[1] }}</OuiBanner>
   <OuiBanner :show="notLoaded.length > 0" tone="info" :title="waiting[0]" data-not-loaded dismissible :dismiss-key="keys.notLoaded" :close-label="close">{{ waiting[1] }}</OuiBanner>
   <OuiBanner :show="frozen" tone="info" :title="open[0]" data-quote-banner dismissible :dismiss-key="keys.quote" :close-label="close">
-    {{ open[1] }} <span v-if="otherCurrency">{{ t("quote.currencyNote", { old: otherCurrency, now: liveCurrency }) }} </span><span v-if="store.pendingPlates">{{ pendingText }}</span>
+    {{ open[1] }} <span v-if="otherCurrency">{{ t("quote.currencyNote", { old: otherCurrency, now: liveCurrency }) }} </span><span v-else-if="!canApplySettings">{{ t("quote.currencyConflict") }} </span><span v-if="store.pendingPlates">{{ pendingText }}</span>
     <template #actions>
-      <Button v-if="!otherCurrency" severity="secondary" size="small" type="button" @click="useCurrentSlice">{{ t("quote.useCurrent") }}</Button>
+      <Button v-if="canApplySettings" severity="secondary" size="small" type="button" @click="useCurrentSlice">{{ t("quote.useCurrent") }}</Button>
       <Button severity="secondary" size="small" type="button" @click="closeQuote">{{ t("quote.close") }}</Button>
     </template>
   </OuiBanner>

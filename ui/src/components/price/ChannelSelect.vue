@@ -3,7 +3,7 @@
 import Select from "primevue/select";
 import { computed } from "vue";
 import { t } from "../../i18n";
-import { derived, result, store } from "../../state/store";
+import { derived, pricingSettings, result, store } from "../../state/store";
 
 defineProps<{ modelValue: string }>();
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
@@ -14,7 +14,7 @@ const noPrice = computed(() => {
   return bad;
 });
 // An open saved quote lists its own frozen channels, not today's.
-const options = computed(() => (store.draft.frozenInput ? store.draft.frozenInput.channels : store.settings.channels).map((c) => ({ id: c.id, label: noPrice.value.has(c.id) ? `${c.name} ${t("price.noPriceSuffix")}` : c.name })));
+const options = computed(() => (store.draft.frozenInput ? store.draft.frozenInput.channels : pricingSettings.value.channels).map((c) => ({ id: c.id, label: noPrice.value.has(c.id) ? `${c.name} ${t("price.noPriceSuffix")}` : c.name })));
 </script>
 
 <template>

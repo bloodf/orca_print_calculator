@@ -63,6 +63,17 @@ export const store = reactive({
 // A saved quote that is open keeps its own currency; otherwise Spoolman, the saved setting, then the host locale.
 export const currency = computed(() => store.draft.currency ?? store.spoolman.data.currency ?? store.settings.currency ?? guessCurrency());
 export const liveCurrency = computed(() => store.spoolman.data.currency ?? store.settings.currency ?? guessCurrency());
+export const canApplySettings = computed(() => currency.value === liveCurrency.value
+  && (!store.settings.defaultsCurrency || store.settings.defaultsCurrency === liveCurrency.value));
+export const pricingSettings = computed(() => store.draft.applied ? { ...store.settings, ...store.draft.applied.settings } : store.settings);
+export const pricingHost = computed(() => store.draft.applied ? { ...store.host, ...store.draft.applied.printer } : store.host);
+/** A coherent saved snapshot stays usable across currency switches. Live values require matching units. */
+export const currencyConflict = computed(() => {
+  const d = store.draft;
+  if (d.applied) return d.applied.currency !== currency.value;
+  if (d.frozenInput) return false;
+  return !canApplySettings.value || (!!d.sliceCurrency && d.sliceCurrency !== currency.value);
+});
 export const currencySource = computed<"spoolman" | "settings">(() => (store.spoolman.data.currency ? "spoolman" : "settings"));
 export const digits = computed(() => safeDigits(currency.value));
 /** Settings and the catalog edit the shop's own amounts: always in today's currency, never an open saved quote's. */
@@ -70,7 +81,7 @@ export const liveDigits = computed(() => safeDigits(liveCurrency.value));
 export const locale = computed(() => intlLocale()); // intlLocale() reads the reactive i18n state, so this follows language changes
 export const derived = computed(() => {
   try {
-    return deriveQuote({ settings: store.settings, draft: store.draft, plates: store.plates, host: store.host, spoolman: store.spoolman.data, spooler: store.spooler, currency: currency.value });
+    return deriveQuote({ settings: pricingSettings.value, draft: store.draft, plates: store.plates, host: pricingHost.value, spoolman: store.spoolman.data, spooler: store.spooler, currency: currency.value });
   } catch (e) {
     console.error("derive", e);
     return failedDerive(currency.value, store.draft, defaultSettings(null, "Direct").defaults);
@@ -158,6 +169,15 @@ export const finishOnboarding = (): void => patchSettings({ onboarded: true, ...
 
 // ---- draft ----
 export const patchDraft = (patch: Partial<Draft>): void => { store.draft = { ...store.draft, ...patch }; };
+/** Explicit changes in the calculator update both the applied copy and the shop profile. Settings edits stay local to the shop. */
+export function patchPricing(patch: (s: Settings) => Partial<Pick<Settings, "printers" | "channels">>): void {
+  const { applied } = store.draft;
+  if (applied) {
+    if (!canApplySettings.value || currencyConflict.value) return;
+    patchDraft({ applied: { ...applied, settings: { ...applied.settings, ...patch(pricingSettings.value) } } });
+  }
+  patchSettings(patch);
+}
 export const setPlateControl = (index: number, patch: Partial<{ include: boolean; copies: number }>): void => {
   const cur = store.draft.plates[index] ?? { include: true, copies: 1 };
   patchDraft({ plates: { ...store.draft.plates, [index]: { ...cur, ...patch } } });

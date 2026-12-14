@@ -12,7 +12,7 @@ import { filesText } from "../files";
 import { newKey } from "../ids";
 import { CALC_VERSION, LEGACY_CALC, PIECE_CALC } from "../engine/quote";
 import { defaultsDiff, defaultsFromInput, safeDigits } from "./derive";
-import { RECOVER_CODES, closePreview, currency, liveCurrency, seen, derived, flushSettings, patchSettings, recoverState, setPlates, store } from "./store";
+import { RECOVER_CODES, canApplySettings, closePreview, currency, currencyConflict, seen, derived, flushSettings, patchSettings, recoverState, setPlates, store } from "./store";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
 import type { Draft, SavedQuote, SheetDetails } from "./types";
 
@@ -88,8 +88,14 @@ export function closeQuote(): void {
 }
 /** Replace the open quote's own printer, channels and cost defaults with today's settings, on purpose (the quote becomes edited). */
 export function useCurrentSettings(): void {
-  if (currency.value !== liveCurrency.value) return; // today's amounts would be read in the quote's currency
-  store.draft = { ...store.draft, frozenInput: null, frozenDefaults: null };
+  if (!store.draft.frozenPlates || !canApplySettings.value) return;
+  const { printerModel, printerVendor } = store.host;
+  const { printers, channels, defaultChannelId, comparedChannelIds, defaults } = store.settings;
+  const applied = {
+    currency: currency.value, printer: { printerModel, printerVendor },
+    settings: { printers: printerModel && printers[printerModel] ? { [printerModel]: printers[printerModel] } : {}, channels, defaultChannelId, comparedChannelIds },
+  };
+  store.draft = { ...store.draft, frozenInput: null, ...JSON.parse(JSON.stringify({ applied, frozenDefaults: defaults })) };
 }
 /** The open quote was priced with an older calculation than today's (its numbers stay as saved until the user chooses otherwise). */
 export const hasOlderCalc = (): boolean => !!store.draft.frozenInput && (store.draft.frozenInput.calc ?? LEGACY_CALC) < CALC_VERSION;
@@ -121,12 +127,12 @@ export function confirmGap(g: Gap): void {
 /** Unfreeze: a newer slice that arrived while the quote was open wins over the plates seen at open time. */
 export function useCurrentSlice(): void {
   // A quote in another currency keeps its amounts in that currency: mixing them with today's would misread every one.
-  if (currency.value !== liveCurrency.value) return;
+  if (!canApplySettings.value || currencyConflict.value) return;
   changeDraft(() => {
     if (store.pendingPlates) setPlates(store.pendingPlates);
     // the quote's own cost defaults stay (as overrides of today's); its channels and printer profile give way to today's
     const kept = store.draft.frozenDefaults ? { ...defaultsDiff(store.draft.frozenDefaults, store.settings.defaults), ...store.draft.overrides } : store.draft.overrides;
-    store.draft = { ...store.draft, frozenPlates: null, frozenInput: null, frozenDefaults: null, currency: null, overrides: kept };
+    store.draft = { ...store.draft, frozenPlates: null, frozenInput: null, frozenDefaults: null, applied: undefined, sliceCurrency: currency.value, currency: null, overrides: kept };
   }, "draft.undoSlice", { withPlates: true });
 }
 
@@ -153,6 +159,7 @@ export function saveQuote(asNew = false): Promise<SavedQuote | null> {
 }
 
 async function doSave(asNew: boolean): Promise<SavedQuote | null> {
+  if (currencyConflict.value) { showToast({ title: t("quote.currencyConflict"), tone: "error" }); return null; }
   const d = derived.value;
   const sel = d.selected;
   const gen = store.draft.gen; // the working quote being saved: another may be open by the time the write lands

@@ -5,7 +5,7 @@ import { computed } from "vue";
 import { t } from "../../i18n";
 import { EXACT_COST_CALC, LEGACY_CALC, MARKUP_CALC } from "../../engine/quote";
 import { hasOlderCalc, repriceWithCurrentCalc, useCurrentSettings } from "../../state/quotes";
-import { liveCurrency, store } from "../../state/store";
+import { canApplySettings, liveCurrency, store } from "../../state/store";
 
 // Swapping in today's settings is only offered in the quote's own currency; otherwise the amounts would be misread.
 // Calc 1 rounded cost per piece; calc 2 already had the exact cost and differs only in how markup meets the channel fees;
@@ -19,8 +19,9 @@ const sameCurrency = computed(() => !store.draft.currency || store.draft.currenc
 
 <template>
   <div class="frozen-note row">
-    <span class="sm oui-muted">{{ t("quote.frozenNote") }}</span>
-    <Button text v-if="sameCurrency" type="button" @click="useCurrentSettings">{{ t("quote.useSettings") }}</Button>
+    <span class="sm oui-muted">{{ t(store.draft.applied ? "quote.appliedSettings" : "quote.frozenNote") }}</span>
+    <Button text v-if="canApplySettings" type="button" @click="useCurrentSettings">{{ t("quote.useSettings") }}</Button>
+    <span v-else-if="sameCurrency" class="sm oui-muted">{{ t("quote.currencyConflict") }}</span>
     <template v-if="hasOlderCalc()">
       <span class="sm oui-muted">{{ olderText }}</span>
       <Button text type="button" @click="repriceWithCurrentCalc">{{ t("quote.repriceCalc") }}</Button>

@@ -265,6 +265,8 @@ export const de: Record<MessageKey, string> = {
   "flag.channelSkipped": "{channel} wurde übersprungen: Die Gebühren sind ungültig.",
   "flag.plateRisk": "Das Ausfallrisiko der Platte erreicht {rate}. Prüfen Sie die Rate pro Teil und die Teile pro Durchlauf.",
   "flag.plateCapped": "Das Ausfallrisiko der Platte erreicht {rate}. Dieses ältere Angebot war auf 95 % begrenzt. Berechnen Sie es vor dem Senden neu.",
+  "quote.currencyConflict": "Prüfe die Währung in den Einstellungen. Behalte die ursprüngliche Währung bei oder erstelle ein neues Angebot.",
+  "quote.appliedSettings": "Dieses Angebot behält eine Kopie der angewendeten Einstellungen.",
   "flag.fieldInvalid": "Ein Feld enthält einen Fehler; der letzte gültige Wert wird verwendet.",
   "flag.srBad": "Warnung:",
   "flag.srInfo": "Hinweis:",

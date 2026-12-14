@@ -265,6 +265,8 @@ export const es: Record<MessageKey, string> = {
   "flag.channelSkipped": "{channel} se omitió: sus comisiones no son válidas.",
   "flag.plateRisk": "El riesgo de fallo de la placa alcanza el {rate}. Revise la tasa por pieza y las piezas por tanda.",
   "flag.plateCapped": "El riesgo de fallo de la placa alcanza el {rate}. Este presupuesto anterior aplicó un límite del 95 %. Vuelva a calcularlo antes de enviarlo.",
+  "quote.currencyConflict": "Revise la moneda en los ajustes. Mantenga la moneda original del presupuesto o cree uno nuevo.",
+  "quote.appliedSettings": "Este presupuesto conserva una copia de los ajustes que aplicó.",
   "flag.fieldInvalid": "Un campo tiene un error; se usa su último valor válido.",
   "flag.srBad": "Advertencia:",
   "flag.srInfo": "Nota:",
