@@ -128,15 +128,15 @@ describe("price origin (C06)", () => {
 });
 
 describe("quantities (C04)", () => {
-  test("the summary follows the engine: pieces ordered = runs x pieces per run, spare pieces are the rounding up", async () => {
+  test("the summary distinguishes the order from the pieces printed by full runs", async () => {
     load("ok");
     patchDraft({ quantity: 10, unitsPerSet: 3 });
     const el = await show(OrderControls);
     const r = derived.value.result;
     expect(r.ok && r.runs).toBe(4);
     expect(r.ok && r.sparePieces).toBe(2); // 4 x 3 = 12 printed for 10 ordered
-    expect(txt(el.querySelector("[data-testid=qty-summary]"))).toContain("10 pieces ordered = 4 runs × 3 pieces per run");
-    expect(txt(el)).toContain("2"); // the spare note stays
+    expect(txt(el.querySelector("[data-testid=qty-summary]"))).toContain("10 pieces ordered. 12 pieces printed (4 runs × 3 pieces per run).");
+    expect(txt(el.querySelector("[data-testid=spare-note]"))).toContain("2 spare pieces");
   });
   test("copies are counted per run, not folded into pieces", async () => {
     load("ok");
@@ -145,7 +145,7 @@ describe("quantities (C04)", () => {
     const r = derived.value.result;
     expect(r.ok && r.runs).toBe(3);
     const text = txt(el.querySelector("[data-testid=qty-summary]"));
-    expect(text).toContain("6 pieces ordered = 3 runs × 2 pieces per run");
+    expect(text).toContain("6 pieces ordered. 6 pieces printed (3 runs × 2 pieces per run). 0 spare pieces");
     expect(text).toContain("Each run prints 5 plates (copies counted)"); // 2 + 3; the excluded plate adds nothing
   });
   test("one piece, one run, every plate once: nothing to explain", async () => {
@@ -157,7 +157,7 @@ describe("quantities (C04)", () => {
     load("ok");
     patchDraft({ quantity: 4 });
     const text = txt((await show(OrderControls)).querySelector("[data-testid=qty-summary]"));
-    expect(text).toContain("4 pieces ordered = 4 runs × 1 piece per run");
+    expect(text).toContain("4 pieces ordered. 4 pieces printed (4 runs × 1 piece per run). 0 spare pieces");
     expect(text).not.toContain("Each run prints");
   });
   test("pt-BR", async () => {
@@ -165,7 +165,7 @@ describe("quantities (C04)", () => {
     load("ok");
     patchDraft({ quantity: 1, unitsPerSet: 1, plates: { 0: { include: true, copies: 1 }, 1: { include: true, copies: 1 } } });
     patchDraft({ quantity: 10, unitsPerSet: 3 });
-    expect(txt((await show(OrderControls)).querySelector("[data-testid=qty-summary]"))).toContain("10 peças pedidas = 4 rodadas × 3 peças por rodada");
+    expect(txt((await show(OrderControls)).querySelector("[data-testid=qty-summary]"))).toContain("Pedido de 10 peças. Produção de 12 peças (4 rodadas × 3 peças por rodada).");
   });
   test("the copies stepper of a plate has a visible label and the same words in its accessible name", async () => {
     load("ok");

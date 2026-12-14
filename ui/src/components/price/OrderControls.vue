@@ -13,8 +13,7 @@ import ChannelSelect from "./ChannelSelect.vue";
 
 const multi = computed(() => (store.draft.frozenInput?.channels ?? pricingSettings.value.channels).length >= 2); // an open quote keeps its own channels
 const spare = computed(() => (result.value.ok ? result.value.sparePieces : 0));
-// How the three quantities compose, from the engine's own numbers: pieces ordered = runs x pieces per run (spare pieces are the
-// rounding up), and every run prints each included plate once per copy. Nothing is recomputed here.
+// The engine rounds up to complete runs. Only the pieces ordered contribute to sales.
 const run = computed(() => {
   const r = result.value;
   if (!r.ok) return null;
@@ -23,7 +22,9 @@ const run = computed(() => {
   const per = store.draft.unitsPerSet;
   const multiCopy = plates.some((p) => p.copies > 1);
   if (store.draft.quantity === 1 && per === 1 && !multiCopy) return null;
-  return { summary: t("qty.summary", { pieces: t("qty.pieces", { n: store.draft.quantity }), runs: t("qty.runs", { n: r.runs }), per: t("qty.pieces", { n: per }) }), plates: multiCopy ? t("qty.platesPerRun", { n: perRun }) : "" };
+  const pieces = (n: number) => t("qty.pieces", { n });
+  const summary = t("qty.summary", { pieces: pieces(store.draft.quantity), produced: pieces(r.piecesPrinted), runs: t("qty.runs", { n: r.runs }), per: pieces(per) });
+  return { summary: r.sparePieces ? summary : `${summary} ${t("price.spare", { n: 0 })}`, plates: multiCopy ? t("qty.platesPerRun", { n: perRun }) : "" };
 });
 // calc 4: the spares are a cost of their own, and the price that would charge them to the pieces sold is shown beside the real one
 const spareText = computed(() => {
