@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-14
+
 ### Please test
 - Import a large sliced `.gcode.3mf`: it reads quickly and OrcaSlicer's window does not freeze while it loads.
 - In Costs › Printer and energy, clear Printer price (or Lifetime): the field stays empty, "printer wear not counted" shows and no depreciation is charged.
@@ -24,6 +26,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The README says what is known about running inside OrcaSlicer instead of "not tested yet".
 - Importing a sliced file sends only the slice data the calculator reads, not the whole file, so large files no longer freeze OrcaSlicer while they load.
 - Settings › Connections says "Files not readable" when Spooler runs but its files could not be read, instead of "Connected".
+- Shared Orca UI foundation 5.27.0.
 - The README describes the current pricing (spare pieces, calculation versions 4 to 6), the slot labels, where the Spooler check is, the Spooler file read in the access table, and that CSV column names stay in English.
 
 ### Fixed
