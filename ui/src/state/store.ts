@@ -21,6 +21,7 @@ const EMPTY_HOST: HostInfo = { projectName: null, printerModel: null, printerVen
 const FIRST_CURRENCY: Partial<Record<Locale, string>> = { "pt-BR": "BRL", de: "EUR", "zh-CN": "CNY", pl: "PLN", ru: "RUB" };
 export const guessCurrency = (): string => FIRST_CURRENCY[currentLocale()] ?? "USD";
 
+const initialQuotes: SavedQuote[] = [];
 export const store = reactive({
   status: "loading" as Status,
   error: null as string | null,
@@ -34,7 +35,9 @@ export const store = reactive({
   /** The last slice whose G-code the host couldn't read: a banner until a later plates event comes without one. */
   readError: null as ReadError | null,
   settings: defaultSettings(null, "Direct"),
-  quotes: [] as SavedQuote[],
+  /** The write queue retains unacknowledged edits for a safe retry. Show only the last confirmed list. */
+  quotes: initialQuotes,
+  confirmedQuotes: initialQuotes,
   quotesNeedReload: false,
   /** Rows of quotes.json that could not be read: counted for a notice, and written back untouched on every save. */
   skippedQuotes: 0,
@@ -341,7 +344,7 @@ export function noteDamaged(s: HostState): void {
 /** Keep the parsed list, held rows and exact host base together. Never leave a superseded numbered sheet open. */
 export function acceptQuotes(raw: unknown[] | null, parsed = parseQuotes(raw)): void {
   seen.quotes = JSON.parse(JSON.stringify(raw));
-  store.quotes = parsed.quotes;
+  store.quotes = store.confirmedQuotes = parsed.quotes;
   store.quarantined = parsed.bad;
   store.skippedQuotes = parsed.bad.length;
   store.quotesNeedReload = false;

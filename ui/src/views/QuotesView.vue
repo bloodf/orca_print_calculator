@@ -12,14 +12,17 @@ import { lead } from "../components/base/lead";
 import { count, date, money, percent, quoteNo, quoteTitle } from "../format";
 import { intlLocale, t } from "../i18n";
 import { exportQuote, exportQuoteList, printQuote } from "../quoteFlow";
-import { currentQuote, deleteQuote, duplicateQuote, openQuote, reloadQuotes } from "../state/quotes";
+import { currentQuote, deleteQuote, duplicateQuote, openQuote, reloadQuotes, saveBusy } from "../state/quotes";
 import { setView, store } from "../state/store";
 import type { SavedQuote } from "../state/types";
 import LastExport from "../components/quotes/LastExport.vue";
 
 const q = ref("");
 const loc = computed(() => intlLocale());
-const sorted = computed(() => [...store.quotes].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : b.no - a.no)));
+// An unchanged row keeps its object identity across an optimistic list write.
+const pending = computed(() => store.quotes !== store.confirmedQuotes ? new Set(store.quotes) : null);
+const unavailable = (row: SavedQuote) => store.quotesNeedReload || (pending.value !== null && !pending.value.has(row));
+const sorted = computed(() => [...store.confirmedQuotes].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : b.no - a.no)));
 const shown = computed(() => {
   const needle = q.value.trim().toLowerCase();
   if (!needle) return sorted.value;
@@ -42,13 +45,13 @@ const skipped = computed(() => lead(t("quotes.skipped", { n: store.skippedQuotes
 
 <template>
   <main class="oui-page quotes" tabindex="-1">
-    <OuiBanner v-if="store.quotesNeedReload" class="skipped" tone="warn" :title="t('quote.reloadFailed')">
-      <template #actions><Button severity="secondary" size="small" type="button" @click="reloadQuotes">{{ t("quote.reload") }}</Button></template>
+    <OuiBanner v-if="store.quotesNeedReload || pending" class="skipped" tone="warn" :title="t(store.quotesNeedReload ? 'quote.reloadFailed' : 'quote.unconfirmed')">
+      <template #actions><Button v-if="!saveBusy" severity="secondary" size="small" type="button" @click="reloadQuotes">{{ t("quote.reload") }}</Button></template>
     </OuiBanner>
     <OuiBanner :show="store.skippedQuotes > 0" class="skipped" tone="warn" dismissible :dismiss-key="`skipped-quotes:${store.skippedQuotes}`" :close-label="t('common.close')" :title="skipped[0]">{{ skipped[1] }}</OuiBanner>
-    <OuiPanel class="q-panel" :icon="I.receipt" tone="lime" flush :meta="t('quotes.count', { n: store.quotes.length })" aria-labelledby="quotes-title">
+    <OuiPanel class="q-panel" :icon="I.receipt" tone="lime" flush :meta="t('quotes.count', { n: store.confirmedQuotes.length })" aria-labelledby="quotes-title">
       <template #title><span id="quotes-title" tabindex="-1" data-view-title>{{ t("quotes.title") }}</span></template>
-      <OuiToolbar v-if="store.quotes.length" :label="t('quotes.title')" :summary="q.trim() && shown.length ? t('quotes.count', { n: shown.length }) : undefined">
+      <OuiToolbar v-if="store.confirmedQuotes.length" :label="t('quotes.title')" :summary="q.trim() && shown.length ? t('quotes.count', { n: shown.length }) : undefined">
         <IconField class="search">
           <InputIcon><OuiIcon :icon="I.search" :size="14" /></InputIcon>
           <InputText v-model="q" type="search" size="small" :aria-label="t('quotes.search')" :placeholder="t('quotes.search')" fluid />
@@ -58,7 +61,7 @@ const skipped = computed(() => lead(t("quotes.skipped", { n: store.skippedQuotes
         </template>
       </OuiToolbar>
       <LastExport class="last" />
-      <OuiEmpty v-if="!store.quotes.length" :icon="I.receipt" :title="t('empty.quote.title')" :text="t('empty.quote.body')">
+      <OuiEmpty v-if="!store.confirmedQuotes.length" :icon="I.receipt" :title="t('empty.quote.title')" :text="t('empty.quote.body')">
         <template #actions><Button type="button" @click="goCalc"><OuiIcon :icon="I.calculator" :size="14" /><span>{{ t("empty.quote.action") }}</span></Button></template>
       </OuiEmpty>
       <div v-else-if="!shown.length" class="none" role="status"><OuiEmpty compact :icon="I.search" tone="neutral" :title="t('quotes.noMatch', { q: q.trim() })" /></div>
@@ -74,15 +77,15 @@ const skipped = computed(() => lead(t("quotes.skipped", { n: store.skippedQuotes
           <tbody>
             <tr v-for="x in shown" :key="x.id">
               <td class="num no">{{ quoteNo(x.no, loc) }}</td>
-              <td><div class="what"><Button text severity="secondary" type="button" class="title" :disabled="store.quotesNeedReload" :title="quoteTitle(x, loc)" data-quote-title @click="openQuote(x.id)"><span class="oui-strong oui-truncate">{{ quoteTitle(x, loc) }}</span></Button><span class="oui-meta oui-truncate cust">{{ x.customer || "—" }}</span></div></td>
+              <td><div class="what"><Button text severity="secondary" type="button" class="title" :disabled="unavailable(x)" :title="quoteTitle(x, loc)" data-quote-title @click="openQuote(x.id)"><span class="oui-strong oui-truncate">{{ quoteTitle(x, loc) }}</span></Button><span class="oui-meta oui-truncate cust">{{ x.customer || "—" }}</span></div></td>
               <td class="num opt2">{{ date(x.updatedAt, loc) }}</td>
               <td class="num oui-num opt2">{{ count(x.summary.quantity, loc) }}</td>
               <td class="opt"><span class="oui-chip chan">{{ x.summary.channelName }}</span></td>
               <td class="num oui-num oui-strong">{{ money(x.summary.grandTotal, x.currency, loc) }}</td>
               <td class="num oui-num oui-muted opt">{{ percent(x.summary.marginBp, loc) }}</td>
               <td class="acts">
-                <Button severity="secondary" size="small" type="button" :disabled="store.quotesNeedReload" @click="openQuote(x.id)">{{ t("quotes.open") }}</Button>
-                <Button text severity="secondary" type="button" class="icon-btn-sm" :disabled="store.quotesNeedReload" :aria-label="t('quotes.more', { no: quoteNo(x.no, loc) })" aria-haspopup="menu" @click="openMenu(x, $event)"><OuiIcon :icon="I.more" /></Button>
+                <Button severity="secondary" size="small" type="button" :disabled="unavailable(x)" @click="openQuote(x.id)">{{ t("quotes.open") }}</Button>
+                <Button text severity="secondary" type="button" class="icon-btn-sm" :disabled="unavailable(x)" :aria-label="t('quotes.more', { no: quoteNo(x.no, loc) })" aria-haspopup="menu" @click="openMenu(x, $event)"><OuiIcon :icon="I.more" /></Button>
               </td>
             </tr>
           </tbody>

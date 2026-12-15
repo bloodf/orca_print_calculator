@@ -344,6 +344,7 @@ export const de: Record<MessageKey, string> = {
   "quote.conflict": "Das Angebot wurde geändert oder gelöscht. Es wurden keine Änderungen übernommen.",
   "quote.conflictDraft": "Das gespeicherte Angebot wurde geändert oder ist nicht verfügbar. Ihr Entwurf ist noch da. Speichern Sie ihn als neues Angebot mit neuer Nummer.",
   "quote.reload": "Angebote neu laden",
+  "quote.unconfirmed": "Einige Änderungen sind noch nicht bestätigt. Die Liste zeigt nur gespeicherte Angebote.",
   "quote.reloadFailed": "Die Liste konnte nicht neu geladen werden. Die angezeigten Angebote sind möglicherweise veraltet.",
   "quote.saveAsNew": "Als neu speichern",
   "quote.savedAs": "Gespeichert als {no}",

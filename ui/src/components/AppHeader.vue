@@ -20,7 +20,7 @@ const props = defineProps<{ view: View }>();
 const emit = defineEmits<{ "update:view": [value: View] }>();
 const tabs = computed(() => [
   { value: "calc", label: t("nav.calc"), icon: I.calculator },
-  { value: "quotes", label: t("nav.quotes"), icon: I.receipt, ...(store.quotes.length ? { count: store.quotes.length } : {}) },
+  { value: "quotes", label: t("nav.quotes"), icon: I.receipt, ...(store.confirmedQuotes.length ? { count: store.confirmedQuotes.length } : {}) },
   { value: "stock", label: t("nav.stock"), icon: I.boxes },
   { value: "settings", label: t("nav.settings"), icon: I.settings },
 ]);

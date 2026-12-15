@@ -532,3 +532,26 @@ test("Undo never inserts a duplicate id over a newly quarantined row", async () 
   expect(store.quarantined).toEqual([bad]);
   expect(store.quotes).toEqual([second]);
 });
+
+test.each(["delete", "duplicate"] as const)("a timed-out %s keeps only confirmed rows until an explicit reload", async (op) => {
+  store.view = "quotes";
+  mounted = mount(QuotesView);
+  const list = mounted.root;
+  const titles = () => list.querySelectorAll<HTMLButtonElement>("[data-quote-title]");
+  error = "timeout";
+  if (op === "delete") await deleteQuote(first.id);
+  else await duplicateQuote(first.id);
+  clearToasts();
+  await nextTick();
+  expect(disk).toEqual([first, second]);
+  expect(titles()).toHaveLength(2);
+  expect([...titles()].filter((b) => b.disabled)).toHaveLength(op === "delete" ? 1 : 0);
+  const reload = [...list.querySelectorAll("button")].find((b) => txt(b) === t("quote.reload"));
+  expect(reload).toBeTruthy();
+  reload!.click();
+  await settle();
+  expect(commands).toEqual(["save_quotes", "get_state"]);
+  expect([...titles()].every((b) => !b.disabled)).toBe(true);
+  expect(store.quotes).toEqual(disk);
+  expect(writes).toHaveLength(1);
+});

@@ -370,6 +370,7 @@ export const pl: Record<MessageKey | PluralExtraKey, string> = {
   "quote.conflict": "Wycena została zmieniona lub usunięta. Nie wprowadzono zmian.",
   "quote.conflictDraft": "Zapisana wycena zmieniła się lub jest niedostępna. Twój szkic jest nadal tutaj. Zapisz go jako nową wycenę, aby uzyskać nowy numer.",
   "quote.reload": "Wczytaj wyceny ponownie",
+  "quote.unconfirmed": "Niektóre zmiany nie zostały potwierdzone. Lista zawiera tylko zapisane wyceny.",
   "quote.reloadFailed": "Nie udało się ponownie wczytać listy. Widoczne wyceny mogą być nieaktualne.",
   "quote.saveAsNew": "Zapisz jako nową",
   "quote.savedAs": "Zapisano jako {no}",

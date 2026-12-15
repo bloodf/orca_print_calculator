@@ -344,6 +344,7 @@ export const es: Record<MessageKey, string> = {
   "quote.conflict": "El presupuesto se modificó o se eliminó. No se aplicó ningún cambio.",
   "quote.conflictDraft": "El presupuesto guardado cambió o no está disponible. Su borrador sigue aquí. Guárdelo como un presupuesto nuevo para obtener otro número.",
   "quote.reload": "Volver a cargar presupuestos",
+  "quote.unconfirmed": "Hay cambios sin confirmar. La lista solo muestra presupuestos guardados.",
   "quote.reloadFailed": "No se pudo volver a cargar la lista. Los presupuestos que se muestran pueden estar desactualizados.",
   "quote.saveAsNew": "Guardar como nuevo",
   "quote.savedAs": "Guardado como {no}",

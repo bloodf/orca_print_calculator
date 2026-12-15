@@ -344,6 +344,7 @@ export const zhCN: Record<MessageKey, string> = {
   "quote.conflict": "报价已更改或删除。此次操作未生效。",
   "quote.conflictDraft": "已保存的报价已更改或无法读取。草稿仍在这里。将草稿另存为新报价即可获得新编号。",
   "quote.reload": "重新加载报价",
+  "quote.unconfirmed": "部分更改尚未确认。列表中只显示已保存的报价。",
   "quote.reloadFailed": "无法重新加载列表。显示的报价可能已过期。",
   "quote.saveAsNew": "另存为新报价",
   "quote.savedAs": "已保存为 {no}",

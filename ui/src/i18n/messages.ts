@@ -343,6 +343,7 @@ export const messages = {
   "quote.conflict": ["The quote changed or was deleted. No changes were applied.", "O orçamento foi alterado ou apagado. Nenhuma alteração foi aplicada."],
   "quote.conflictDraft": ["The saved quote changed or is unavailable. Your draft is here. Save it as a new quote to get a new number.", "O orçamento salvo mudou ou não está disponível. Seu rascunho continua aqui. Salve-o como um novo orçamento para receber outro número."],
   "quote.reload": ["Reload quotes", "Recarregar orçamentos"],
+  "quote.unconfirmed": ["Some changes are unconfirmed. This list shows only saved quotes.", "Há alterações sem confirmação. A lista mostra apenas orçamentos salvos."],
   "quote.reloadFailed": ["Couldn’t reload the list. The quotes shown may be out of date.", "Não foi possível recarregar a lista. Os orçamentos exibidos podem estar desatualizados."],
   "quote.saveAsNew": ["Save as new", "Salvar como novo"],
   "quote.savedAs": ["Saved as {no}", "Salvo como {no}"],

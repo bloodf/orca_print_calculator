@@ -6,7 +6,7 @@ import { setLocale } from "../src/i18n";
 import { buildScenario, type ScenarioName } from "../src/mock/scenarios";
 import { spoolman } from "../src/mock/fixtures";
 import { openQuote } from "../src/state/quotes";
-import { derived, store } from "../src/state/store";
+import { acceptQuotes, derived, store } from "../src/state/store";
 import type { Draft, Settings } from "../src/state/types";
 
 export function load(name: ScenarioName, edit: { settings?: (s: Settings) => Settings; draft?: (d: Draft) => Draft } = {}): void {
@@ -16,7 +16,7 @@ export function load(name: ScenarioName, edit: { settings?: (s: Settings) => Set
   store.settings = mergeSettings(state.settings, defaultSettings(null, "Direct"));
   if (edit.settings) store.settings = edit.settings(store.settings);
   store.plates = state.plates;
-  store.quotes = state.quotes ?? [];
+  acceptQuotes(state.quotes ?? null);
   store.spooler = state.spooler ?? null;
   store.spoolman = name === "noSpoolman" ? { state: "unset", data: { currency: null, filaments: [], spools: [] }, error: null } : { state: "ok", data: spoolman(), error: null };
   store.settings = { ...store.settings, currency: "BRL" };
