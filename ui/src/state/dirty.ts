@@ -12,10 +12,17 @@ export const stable = (v: unknown): string =>
 export const revisionOf = (rows: unknown, id: string): string =>
   stable(Array.isArray(rows) ? rows.find((q) => q?.id === id) ?? null : null);
 
+/** After a rejected write the exact row must be unique, including among unreadable rows. */
+export function matchesRevision(rows: unknown, id: string, revision: string | undefined): boolean {
+  const matches = Array.isArray(rows) ? rows.filter((q) => q?.id === id) : [];
+  return matches.length === 1 && stable(matches[0]) === revision;
+}
+
 // A draft keeps the same save through edits and Undo. Only its own retry notice can resume the write.
 export type DraftSave = {
   gen: number; asNew: boolean; body: Omit<SavedQuote, "no">; expected?: SavedQuote; suspended?: Draft;
   resume?: () => Promise<void>; retryToast?: number; timedOut?: boolean; revising?: boolean; conflict?: boolean; saved?: SavedQuote;
+  recovery?: "reading" | "unverified";
 };
 export const draftSave = shallowRef<DraftSave>();
 export const pendingSave = computed(() => draftSave.value?.gen === store.draft.gen ? draftSave.value : undefined);
@@ -30,7 +37,9 @@ export const draftConflict = computed(() => {
   const save = pendingSave.value;
   if (save?.conflict) return true;
   if (quoteId === null) return false;
-  if (store.quotesNeedReload || !activeRow.value) return true;
+  // While a rejected batch is being checked, Save, Print and CSV are already disabled by saveBusy.
+  if ((store.quotesNeedReload && save?.recovery !== "reading") || !activeRow.value) return true;
+  if (save?.recovery === "unverified") return !matchesRevision(seen.quotes, quoteId, quoteRevision);
   if (save?.timedOut && confirmed.value === stable({ ...save.body, no: activeRow.value.no })) return false;
   return Array.isArray(seen.quotes) && confirmed.value !== quoteRevision && stable(activeRow.value) !== quoteRevision;
 });

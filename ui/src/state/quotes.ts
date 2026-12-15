@@ -5,7 +5,7 @@ import { intlLocale, t } from "../i18n";
 import { quoteNo } from "../format";
 import { confirmZero, type Gap } from "./completeness";
 import { newDraft } from "./defaults";
-import { draftConflict, draftSave, isDirty, pendingSave, revisionOf, stable, type DraftSave } from "./dirty";
+import { draftConflict, draftSave, isDirty, matchesRevision, pendingSave, revisionOf, stable, type DraftSave } from "./dirty";
 import { hasInvalidFields } from "./invalid";
 import { changeDraft } from "./draftUndo";
 import { ref, shallowReactive } from "vue";
@@ -82,6 +82,9 @@ function persist(
       const row = before.find((q) => q.id === id);
       if (row && current === stable({ ...draft.body, no: row.no })) return { done: onSaved?.(before) };
     }
+    // A superseded retry needs the original optimistic change or the exact receipt above.
+    // Even an absent id can mean that another window already deleted a timed-out create.
+    if (pending && draft && draftSave.value !== draft && !replay) return false;
     if (!replay && current !== revision) return refused();
     const quotes = replay ? before : update(before);
     store.quotes = quotes;
@@ -106,8 +109,25 @@ function persist(
       else if (store.quotes === optimistic) store.quotes = before;
       if (code === "conflict") {
         if (store.previewQuote?.id === id) closePreview();
+        // A lost reply can leave another row's optimistic edit in this whole-list write.
+        // Keep the list locked until the read settles. Only a user action can submit the edit again.
+        const edit = draft && expected && matchesRevision(base, id, revision) ? draft : undefined;
+        if (edit) {
+          edit.recovery = "reading";
+          edit.resume = undefined;
+          edit.timedOut = false;
+        }
         store.quotesNeedReload = true;
         await recoverState("quotes");
+        if (edit) {
+          // A newer read can finish first. Only an accepted list clears the reload flag.
+          edit.recovery = store.quotesNeedReload ? "unverified" : undefined;
+          if (store.quotesNeedReload) return conflict();
+          if (matchesRevision(seen.quotes, id, revision)) {
+            edit.retryToast = showToast({ tone: "warn", title: t("host.cmdFailed", { action: t("quote.saveChanges") }) });
+            return false;
+          }
+        }
         return refused();
       }
       if (!retried && RECOVER_CODES.includes(code) && await recoverState("quotes")) return run(true);
