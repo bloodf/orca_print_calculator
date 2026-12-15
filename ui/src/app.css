@@ -20,7 +20,7 @@ img { max-width: 100%; }
 .ovr-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--oui-primary-mark); flex: none; }
 .skeleton { background: var(--oui-raised); border-radius: var(--oui-radius-lg); }
 /* .p-button sets position: relative; the doubled class keeps the skip link out of flow until it is focused */
-.p-button.skip-link { position: absolute; left: 8px; top: -64px; z-index: 50; background: var(--oui-surface); border: 1px solid var(--oui-border); color: var(--oui-primary-text); }
+.p-button.skip-link { position: absolute; left: 8px; top: -64px; max-width: calc(100% - 16px); z-index: 50; background: var(--oui-surface); border: 1px solid var(--oui-border); color: var(--oui-primary-text); }
 .p-button.skip-link:focus, .p-button.skip-link:focus-visible { top: 8px; }
 .p-button.icon-btn { width: var(--oui-control); height: var(--oui-control); padding: 0; flex: none; }
 .p-button.icon-btn-sm { width: var(--oui-control-sm); height: var(--oui-control-sm); padding: 0; }
@@ -52,13 +52,23 @@ img { max-width: 100%; }
 @media (max-width: 899px) { :root { --oui-toast-bottom: 80px; } }
 
 /* Only Calculator has the skip link. On short screens the wrapped header can meet the price bar. */
-@media (max-width: 520px) and (max-height: 520px) {
+@media (max-width: 931px) and (max-height: 520px) {
   .skip-link + .app-header { position: static; }
+  /* Tab can reach an existing note without scrolling. Leave room for it when returning to the fields above. */
+  .calc .qf input { scroll-margin-block: var(--oui-s3) 112px; }
+}
+/* Both price shortcuts target the panel. Its heading must clear the wrapped header (up to 218px). */
+@media (min-height: 521px) {
+  .calc .price-aside { scroll-margin-block-start: 224px; }
 }
 /* Leave room for the 56px price bar and the focus ring. The two-line note replaces a shorter button. */
 @media (max-width: 931px) {
   .calc .qa button { scroll-margin-block: var(--oui-s3) 68px; }
   .calc .qf button { scroll-margin-block: var(--oui-s3) 112px; }
+}
+/* Leave room for the focus ring on Save and on any actions that wrap below it. */
+@media (min-width: 932px) {
+  .calc .qa:not(.recovering) .actions > button { scroll-margin-block-end: var(--oui-s3); }
 }
 
 /* a popup menu marks the item the keys are on; a second ring around the whole list says nothing more */
