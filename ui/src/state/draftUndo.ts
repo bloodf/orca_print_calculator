@@ -35,10 +35,12 @@ export function changeDraft(change: () => void, messageKey: string, opts: { with
       label: t("common.undo"),
       run: () => {
         if (stable(store.draft) !== revision || pendingSave.value !== afterSave) { showToast({ title: t("draft.undoStale") }); return; }
-        // A late success belongs to the replaced draft. Carry only its receipt across the switch.
+        // A confirming read already restored the issued inputs. An ordinary late reply only binds the id.
         const saved = save?.saved;
-        draftSave.value = saved ? undefined : save;
-        store.draft = saved ? { ...before.draft, quoteId: saved.id, quoteRevision: stable({ ...save.body, no: saved.no }) } : before.draft;
+        const recovered = save?.recovered;
+        draftSave.value = saved && !recovered ? undefined : save;
+        if (save && recovered) save.recovered = undefined;
+        store.draft = recovered ?? (saved ? { ...before.draft, quoteId: saved.id, quoteRevision: stable({ ...save.body, no: saved.no }) } : before.draft);
         if (opts.withPlates !== false && store.plates === after.plates && store.pendingPlates === after.pending) {
           store.plates = before.plates;
           store.pendingPlates = before.pending;

@@ -9,7 +9,7 @@ import { currentLocale, intlLocale, setLocale, t, type Lang, type Locale } from 
 import { defaultSettings, keepPlateControls, mergeSettings, newDraft, resetNames, shiftPlateControls } from "./defaults";
 import { deriveQuote, failedDerive, pruneSlotSpools, safeDigits } from "./derive";
 import { changeDraft } from "./draftUndo";
-import { revisionOf, stable } from "./dirty";
+import { revisionOf, settleReadReceipt, stable } from "./dirty";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
 import { parseQuotes } from "./validate";
 import { spoolmanFetch } from "../spoolmanFetch";
@@ -348,12 +348,13 @@ export function acceptQuotes(raw: unknown[] | null, parsed = parseQuotes(raw)): 
   store.quarantined = parsed.bad;
   store.skippedQuotes = parsed.bad.length;
   store.quotesNeedReload = false;
+  settleReadReceipt();
   const sheet = store.previewQuote;
   if (sheet && stable(sheet) !== revisionOf(parsed.quotes, sheet.id)) closePreview();
 }
 
 let quoteRead = 0;
-/** Read unloaded files, all files after a refused settings save, or just quotes. Never replace the draft or plates.
+/** Read unloaded files, all files after a refused settings save, or just quotes. Only an exact receipt can bind the active draft. Keep live plates.
  * A quote conflict must not also reset the user's settings, language or connection. */
 export async function recoverState(scope: boolean | "quotes" = false): Promise<boolean> {
   if (store.status !== "ready") return false;

@@ -23,9 +23,29 @@ export type DraftSave = {
   gen: number; asNew: boolean; body: Omit<SavedQuote, "no">; expected?: SavedQuote; suspended?: Draft;
   resume?: () => Promise<void>; retryToast?: number; timedOut?: boolean; revising?: boolean; conflict?: boolean; saved?: SavedQuote;
   recovery?: "reading" | "unverified";
+  /** A read can acknowledge the write while a different form is active. */
+  acceptReceipt: (q: SavedQuote) => void; recovered?: Draft; proposedNo?: number;
 };
 export const draftSave = shallowRef<DraftSave>();
-export const pendingSave = computed(() => draftSave.value?.gen === store.draft.gen ? draftSave.value : undefined);
+// Keep an acknowledged receipt for the same form. It no longer makes the form dirty.
+export const pendingSave = computed(() => draftSave.value?.gen === store.draft.gen && !draftSave.value.saved ? draftSave.value : undefined);
+
+/** A get_state can finish on either side of the timeout. Leave a different active draft alone. */
+export function settleReadReceipt(): void {
+  const save = draftSave.value;
+  if (!save || save.saved || save.retryToast === undefined || store.quotes !== store.confirmedQuotes) return;
+  const q = confirmedReceipt(save);
+  if (q) save.acceptReceipt(q);
+}
+
+/** Only a unique accepted row can settle a timeout. An edit keeps its number. The host can renumber a create. */
+export function confirmedReceipt(save: DraftSave): SavedQuote | undefined {
+  if (!save.timedOut || save.conflict || store.quotesNeedReload) return;
+  const q = store.confirmedQuotes.find((row) => row.id === save.body.id);
+  if (!q) return;
+  const revision = stable({ ...save.body, no: save.expected?.no ?? q.no });
+  if (stable(q) === revision && matchesRevision(seen.quotes, q.id, revision)) return q;
+}
 
 /** The user can explicitly open the visible row. An optimistic write can also change that row before the
  * confirmed base moves. Neither is a conflict until a different revision replaces the one we started from. */
@@ -40,7 +60,7 @@ export const draftConflict = computed(() => {
   // While a rejected batch is being checked, Save, Print and CSV are already disabled by saveBusy.
   if ((store.quotesNeedReload && save?.recovery !== "reading") || !activeRow.value) return true;
   if (save?.recovery === "unverified") return !matchesRevision(seen.quotes, quoteId, quoteRevision);
-  if (save?.timedOut && confirmed.value === stable({ ...save.body, no: activeRow.value.no })) return false;
+  if (save?.body.id === quoteId && confirmedReceipt(save)) return false;
   return Array.isArray(seen.quotes) && confirmed.value !== quoteRevision && stable(activeRow.value) !== quoteRevision;
 });
 

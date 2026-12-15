@@ -5,7 +5,7 @@ import { intlLocale, t } from "../i18n";
 import { quoteNo } from "../format";
 import { confirmZero, type Gap } from "./completeness";
 import { newDraft } from "./defaults";
-import { draftConflict, draftSave, isDirty, matchesRevision, pendingSave, revisionOf, stable, type DraftSave } from "./dirty";
+import { confirmedReceipt, draftConflict, draftSave, isDirty, matchesRevision, pendingSave, revisionOf, settleReadReceipt, stable, type DraftSave } from "./dirty";
 import { hasInvalidFields } from "./invalid";
 import { changeDraft } from "./draftUndo";
 import { ref, shallowReactive } from "vue";
@@ -78,10 +78,7 @@ function persist(
     if (!expected && deletions.get(id) !== undo) return refused();
     if (store.quarantined.some((q) => (q as { id?: unknown } | null)?.id === id)) return refused();
     // A later read may already have confirmed this exact write with a host-assigned number.
-    if (pending && draft && current === revisionOf(base, id)) {
-      const row = before.find((q) => q.id === id);
-      if (row && current === stable({ ...draft.body, no: row.no })) return { done: onSaved?.(before) };
-    }
+    if (pending && draft && current === revisionOf(base, id) && confirmedReceipt(draft)) return { done: onSaved?.(before) };
     // A superseded retry needs the original optimistic change or the exact receipt above.
     // Even an absent id can mean that another window already deleted a timed-out create.
     if (pending && draft && draftSave.value !== draft && !replay) return false;
@@ -142,6 +139,7 @@ function persist(
         action: { label: t("host.tryAgain"), run: again },
       });
       if (draft) { draft.resume = enqueue; draft.retryToast = toast; draft.timedOut = !!pending; }
+      if (late && draft && draft === draftSave.value) settleReadReceipt();
       console.error("save_quotes", code);
       return false;
     }
@@ -160,27 +158,10 @@ function persist(
 const freshNo = (cur: readonly SavedQuote[]): number => Math.max(store.settings.sheet.nextNo, ...cur.map((q) => q.no + 1), ...store.quarantined.flatMap((q) => (typeof q === "object" && q !== null && Number.isInteger((q as { no?: unknown }).no) ? [(q as { no: number }).no + 1] : [])));
 const bumpNextNo = (no: number): Promise<void> => { patchSettings((s) => ({ sheet: { ...s.sheet, nextNo: Math.max(s.sheet.nextNo, no + 1) } })); return flushSettings(true); };
 
-/** Resume only the edit for this exact write, including anything typed since Save. */
-export function resumableDraft(q: SavedQuote): Draft | undefined {
-  const save = draftSave.value;
-  const local = pendingSave.value ? store.draft : save?.suspended;
-  return local && save?.body.id === q.id && !save.conflict && stable(q) === stable({ ...save.body, no: q.no }) ? local : undefined;
-}
-
-export function openQuote(id: string): void {
-  const q = store.quotes.find((x) => x.id === id);
-  if (!q) return;
-  const local = resumableDraft(q);
-  if (local) {
-    if (local !== store.draft) changeDraft(() => { store.draft = local; }, "draft.undoOpen");
-    store.view = "calc";
-    closePreview();
-    return;
-  }
-  let next: Draft;
+function draftFromQuote(q: SavedQuote): Draft | undefined {
   try {
     const plates = Object.fromEntries(q.input.plates.map((p) => [p.index, { include: p.include, copies: p.copies }]));
-    next = {
+    return {
       ...newDraft(store.settings), quoteId: q.id, quoteRevision: stable(q), title: q.title, customer: q.customer, note: q.note, channelId: q.channelId,
       quantity: q.input.quantity, unitsPerSet: q.input.unitsPerSet ?? 1, plates, extras: q.input.extras, discountTiers: q.input.discountTiers,
       needsReview: q.needsReview, overrides: {}, frozenPlates: q.plates, currency: q.currency, frozenInput: q.input, frozenDefaults: defaultsFromInput(q.input, safeDigits(q.currency)),
@@ -190,9 +171,60 @@ export function openQuote(id: string): void {
     showToast({ title: t("quote.openFailed"), tone: "error" });
     return;
   }
-  // opening replaces the working quote: unsaved edits in it are kept for Undo
-  if (id === store.draft.quoteId && draftConflict.value && conflictToast) dismissToast(conflictToast);
-  changeDraft(() => { store.draft = next; }, "draft.undoOpen");
+}
+
+// A read can acknowledge a lost reply. Reopen the issued inputs, never the parent's live prices.
+// Carry later form edits across it. An explicit change of pricing inputs still belongs to the user.
+function acceptReceipt(save: DraftSave, submitted: Draft, q: SavedQuote): void {
+  const local = save.gen === store.draft.gen ? store.draft : save.suspended;
+  if (!local) return;
+  const frozen = draftFromQuote(q);
+  if (!frozen) return;
+  save.saved = q;
+  if (save.retryToast) dismissToast(save.retryToast);
+  // Only an explicit retry while away can still sync a host-assigned number. It cannot replay the row.
+  if (local !== store.draft && !save.expected && save.proposedNo !== q.no) {
+    save.resume = async () => {
+      if (save === draftSave.value && save.recovered && confirmedReceipt(save)) await bumpNextNo(q.no);
+    };
+  } else {
+    save.retryToast = undefined;
+    save.resume = undefined;
+  }
+  save.suspended = undefined;
+  const { gen, title, customer, note, quantity, unitsPerSet, extras, discountTiers, plates } = local;
+  const form = { gen, title, customer, note, quantity, unitsPerSet, extras, discountTiers };
+  // A live slice may have disappeared while waiting. Keep its issued controls and any later edits to them.
+  const next = stable(local) === stable({ ...submitted, ...form, plates }) && Object.keys(plates).every((i) => i in frozen.plates)
+    ? { ...frozen, ...form, plates: { ...frozen.plates, ...plates } }
+    : { ...local, quoteId: q.id, quoteRevision: frozen.quoteRevision };
+  if (local === store.draft) store.draft = next;
+  else save.recovered = next;
+}
+
+/** Resume an unconfirmed proposal or later edits already bound to the exact saved row. */
+export function resumableDraft(q: SavedQuote): Draft | undefined {
+  const save = draftSave.value;
+  if (save?.body.id !== q.id || save.conflict) return;
+  if (save.saved) return save.gen === store.draft.gen && store.draft.quoteRevision === stable(q) && isDirty() ? store.draft : undefined;
+  if (save.timedOut && store.quotes === store.confirmedQuotes) return;
+  if (stable(q) !== stable({ ...save.body, no: q.no })) return;
+  return pendingSave.value ? store.draft : save.suspended;
+}
+
+export function openQuote(id: string): void {
+  const q = store.quotes.find((x) => x.id === id);
+  if (!q) return;
+  const save = draftSave.value;
+  const local = save?.recovered && save.recovered.quoteRevision === stable(q) ? save.recovered : resumableDraft(q);
+  const next = local ?? draftFromQuote(q);
+  if (!next) return;
+  if (save?.recovered && local === save.recovered) save.recovered = undefined;
+  if (next !== store.draft) {
+    // opening replaces the working quote: unsaved edits in it are kept for Undo
+    if (id === store.draft.quoteId && draftConflict.value && conflictToast) dismissToast(conflictToast);
+    changeDraft(() => { store.draft = next; }, "draft.undoOpen");
+  }
   store.view = "calc";
   closePreview();
 }
@@ -264,6 +296,9 @@ export const saveBusy = ref(false);
  * A second call of the same kind shares the running save; a different kind ("Save as new" during "Save changes") waits its turn.
  */
 export function saveQuote(asNew = false): Promise<SavedQuote | null> {
+  // A manual retry after a confirming read can return the receipt immediately.
+  const receipt = draftSave.value;
+  if (!asNew && receipt?.saved && receipt.gen === store.draft.gen && !isDirty()) return Promise.resolve(receipt.saved);
   const prior = pendingSave.value;
   return queueSave(asNew || !!(prior?.asNew && !prior.conflict));
 }
@@ -294,6 +329,7 @@ async function doSave(asNew: boolean): Promise<SavedQuote | null> {
   const gen = store.draft.gen; // the working quote being saved: another may be open by the time the write lands
   const notice = asNew && draftConflict.value ? conflictToast : undefined;
   if (!d.result.ok || !sel || !sel.ok) return null;
+  const submitted = { ...store.draft }; // before awaiting a replay that may outlast further edits
   const now = new Date().toISOString();
   const retry = prior?.asNew === asNew && !prior.conflict ? prior : undefined;
   let prev = retry ? retry.expected : asNew ? undefined : store.quotes.find((q) => q.id === store.draft.quoteId);
@@ -323,11 +359,14 @@ async function doSave(asNew: boolean): Promise<SavedQuote | null> {
     }
   }
   const parentId = store.draft.quoteId;
-  const attempt = shallowReactive<DraftSave>({ gen, asNew, body, expected: prev });
+  const attempt: DraftSave = shallowReactive({
+    gen, asNew, body, expected: prev, acceptReceipt: (q) => acceptReceipt(attempt, submitted, q),
+  });
   draftSave.value = attempt;
   // Reserve the id once. Pick the number only when the write reaches the head of the queue.
   await persist(id, prev, (cur) => {
     const row = { ...body, no: prev?.no ?? freshNo(cur) };
+    attempt.proposedNo = row.no;
     return prev ? cur.map((q) => q.id === id ? row : q) : [...cur, row];
   }, async (rows) => {
     const saved = rows.find((q) => q.id === id);
