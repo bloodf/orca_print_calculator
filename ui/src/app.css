@@ -51,6 +51,16 @@ img { max-width: 100%; }
 /* narrow layout: the sticky price bar owns the bottom edge, so the toast stack sits above it */
 @media (max-width: 899px) { :root { --oui-toast-bottom: 80px; } }
 
+/* Only Calculator has the skip link. On short screens the wrapped header can meet the price bar. */
+@media (max-width: 520px) and (max-height: 520px) {
+  .skip-link + .app-header { position: static; }
+}
+/* Leave room for the 56px price bar and the focus ring. The two-line note replaces a shorter button. */
+@media (max-width: 931px) {
+  .calc .qa button { scroll-margin-block: var(--oui-s3) 68px; }
+  .calc .qf button { scroll-margin-block: var(--oui-s3) 112px; }
+}
+
 /* a popup menu marks the item the keys are on; a second ring around the whole list says nothing more */
 .p-menu.opc-menu .p-menu-list:focus-visible { outline: none; box-shadow: none; }
 
