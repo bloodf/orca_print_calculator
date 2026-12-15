@@ -12,7 +12,7 @@ import { lead } from "../components/base/lead";
 import { count, date, money, percent, quoteNo, quoteTitle } from "../format";
 import { intlLocale, t } from "../i18n";
 import { exportQuote, exportQuoteList, printQuote } from "../quoteFlow";
-import { currentQuote, deleteQuote, duplicateQuote, openQuote, reloadQuotes, saveBusy } from "../state/quotes";
+import { currentQuote, deleteQuote, duplicateQuote, openQuote, reloadQuotes, resumableDraft, saveBusy } from "../state/quotes";
 import { setView, store } from "../state/store";
 import type { SavedQuote } from "../state/types";
 import LastExport from "../components/quotes/LastExport.vue";
@@ -20,8 +20,14 @@ import LastExport from "../components/quotes/LastExport.vue";
 const q = ref("");
 const loc = computed(() => intlLocale());
 // An unchanged row keeps its object identity across an optimistic list write.
-const pending = computed(() => store.quotes !== store.confirmedQuotes ? new Set(store.quotes) : null);
-const unavailable = (row: SavedQuote) => store.quotesNeedReload || (pending.value !== null && !pending.value.has(row));
+const pending = computed(() => store.quotes !== store.confirmedQuotes ? new Map(store.quotes.map((row) => [row.id, row])) : null);
+function unavailable(row: SavedQuote, opening = false): boolean {
+  if (store.quotesNeedReload) return true;
+  if (!pending.value) return false;
+  const proposed = pending.value.get(row.id);
+  // Opening may resume an existing draft. Never pass that draft to a saved-row menu.
+  return proposed !== row && !(opening && proposed && resumableDraft(proposed));
+}
 const sorted = computed(() => [...store.confirmedQuotes].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : b.no - a.no)));
 const shown = computed(() => {
   const needle = q.value.trim().toLowerCase();
@@ -77,14 +83,14 @@ const skipped = computed(() => lead(t("quotes.skipped", { n: store.skippedQuotes
           <tbody>
             <tr v-for="x in shown" :key="x.id">
               <td class="num no">{{ quoteNo(x.no, loc) }}</td>
-              <td><div class="what"><Button text severity="secondary" type="button" class="title" :disabled="unavailable(x)" :title="quoteTitle(x, loc)" data-quote-title @click="openQuote(x.id)"><span class="oui-strong oui-truncate">{{ quoteTitle(x, loc) }}</span></Button><span class="oui-meta oui-truncate cust">{{ x.customer || "—" }}</span></div></td>
+              <td><div class="what"><Button text severity="secondary" type="button" class="title" :disabled="unavailable(x, true)" :title="quoteTitle(x, loc)" data-quote-title @click="openQuote(x.id)"><span class="oui-strong oui-truncate">{{ quoteTitle(x, loc) }}</span></Button><span class="oui-meta oui-truncate cust">{{ x.customer || "—" }}</span></div></td>
               <td class="num opt2">{{ date(x.updatedAt, loc) }}</td>
               <td class="num oui-num opt2">{{ count(x.summary.quantity, loc) }}</td>
               <td class="opt"><span class="oui-chip chan">{{ x.summary.channelName }}</span></td>
               <td class="num oui-num oui-strong">{{ money(x.summary.grandTotal, x.currency, loc) }}</td>
               <td class="num oui-num oui-muted opt">{{ percent(x.summary.marginBp, loc) }}</td>
               <td class="acts">
-                <Button severity="secondary" size="small" type="button" :disabled="unavailable(x)" @click="openQuote(x.id)">{{ t("quotes.open") }}</Button>
+                <Button severity="secondary" size="small" type="button" :disabled="unavailable(x, true)" @click="openQuote(x.id)">{{ t("quotes.open") }}</Button>
                 <Button text severity="secondary" type="button" class="icon-btn-sm" :disabled="unavailable(x)" :aria-label="t('quotes.more', { no: quoteNo(x.no, loc) })" aria-haspopup="menu" @click="openMenu(x, $event)"><OuiIcon :icon="I.more" /></Button>
               </td>
             </tr>

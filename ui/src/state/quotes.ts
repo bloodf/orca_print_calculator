@@ -160,14 +160,18 @@ function persist(
 const freshNo = (cur: readonly SavedQuote[]): number => Math.max(store.settings.sheet.nextNo, ...cur.map((q) => q.no + 1), ...store.quarantined.flatMap((q) => (typeof q === "object" && q !== null && Number.isInteger((q as { no?: unknown }).no) ? [(q as { no: number }).no + 1] : [])));
 const bumpNextNo = (no: number): Promise<void> => { patchSettings((s) => ({ sheet: { ...s.sheet, nextNo: Math.max(s.sheet.nextNo, no + 1) } })); return flushSettings(true); };
 
+/** Resume only the edit for this exact write, including anything typed since Save. */
+export function resumableDraft(q: SavedQuote): Draft | undefined {
+  const save = draftSave.value;
+  const local = pendingSave.value ? store.draft : save?.suspended;
+  return local && save?.body.id === q.id && !save.conflict && stable(q) === stable({ ...save.body, no: q.no }) ? local : undefined;
+}
+
 export function openQuote(id: string): void {
   const q = store.quotes.find((x) => x.id === id);
   if (!q) return;
-  // Opening the provisional list row must return to the working draft, including typing since Save.
-  // A different revision from a fresh read still opens normally for explicit conflict review.
-  const save = draftSave.value;
-  const local = pendingSave.value ? store.draft : save?.suspended;
-  if (local && save?.body.id === id && !save.conflict && stable(q) === stable({ ...save.body, no: q.no })) {
+  const local = resumableDraft(q);
+  if (local) {
     if (local !== store.draft) changeDraft(() => { store.draft = local; }, "draft.undoOpen");
     store.view = "calc";
     closePreview();
