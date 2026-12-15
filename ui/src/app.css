@@ -50,12 +50,23 @@ img { max-width: 100%; }
 
 /* narrow layout: the sticky price bar owns the bottom edge, so the toast stack sits above it */
 @media (max-width: 899px) { :root { --oui-toast-bottom: 80px; } }
+/* Leave the first column of Extras clear. Keep a single status above the 56px price bar. */
+@media (max-width: 931px) {
+  .view:has([data-section="extras"].open .xrow) ~ .oui-toasts:not(.quote-conflict):has(> [role="status"]:only-child) {
+    --oui-toast-bottom: 64px;
+    max-width: max(256px, calc(50% - 16px));
+  }
+}
 
 /* Only Calculator has the skip link. On short screens the wrapped header can meet the price bar. */
 @media (max-width: 931px) and (max-height: 520px) {
   .skip-link + .app-header { position: static; }
   /* Tab can reach an existing note without scrolling. Leave room for it when returning to the fields above. */
   .calc .qf input { scroll-margin-block: var(--oui-s3) 112px; }
+}
+/* With Extras open on a very narrow screen, the header, list and status cannot all fit. */
+@media (max-width: 543px) and (max-height: 640px) {
+  .skip-link + .app-header:has(+ .view [data-section="extras"].open .xrow) { position: static; }
 }
 /* Both price shortcuts target the panel. Its heading must clear the wrapped header (up to 218px). */
 @media (min-height: 521px) {

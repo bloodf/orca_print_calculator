@@ -27,6 +27,7 @@ const addBtn = ref<HTMLElement | null>(null);
 const menuOpen = ref(false);
 const menu = ref<InstanceType<typeof Menu> | null>(null);
 const touched = ref<Set<string>>(new Set());
+const nameInvalid = (r: QuoteExtra) => touched.value.has(r.key) && !r.label.trim();
 const m = (n: number) => money(n, currency.value, intlLocale());
 
 const setRows = (extras: QuoteExtra[]) => patchDraft({ extras });
@@ -94,11 +95,11 @@ const menuItems = computed<MenuRow[]>(() => [
       <div class="xname">
         <label :for="`xn-${r.key}`" class="sm oui-muted xl">{{ t("field.extraName") }}</label>
         <InputText
-          :id="`xn-${r.key}`" data-extra-name type="text" autocomplete="off" spellcheck="false" :model-value="r.label" :invalid="touched.has(r.key) && !r.label.trim()"
-          :aria-invalid="touched.has(r.key) && !r.label.trim() ? 'true' : undefined" required
+          :id="`xn-${r.key}`" data-extra-name type="text" autocomplete="off" spellcheck="false" :model-value="r.label" :invalid="nameInvalid(r)"
+          :aria-invalid="nameInvalid(r) ? 'true' : undefined" :aria-describedby="nameInvalid(r) ? `xn-${r.key}-error` : undefined" required
           @input="patchRow(r.key, { label: ($event.target as HTMLInputElement).value })" @blur="touched = new Set(touched).add(r.key)"
         />
-        <p v-if="touched.has(r.key) && !r.label.trim()" class="sm bad-text" role="alert">{{ t("field.extraNameRequired") }}</p>
+        <p v-if="nameInvalid(r)" :id="`xn-${r.key}-error`" class="sm bad-text" role="alert">{{ t("field.extraNameRequired") }}</p>
       </div>
       <MoneyField :model-value="r.unitMinor" :label="t('field.extraCost')" :digits="digits" :currency="currency" :step="smallStep(digits)" @update:model-value="(v) => patchRow(r.key, { unitMinor: v ?? 0 })" />
       <NumberField :model-value="r.qtyE3" :label="t('field.extraQty')" :scale="1000" :step="1000" :max="1000000" required @update:model-value="(v) => patchRow(r.key, { qtyE3: v ?? 0 })" />
@@ -126,10 +127,11 @@ const menuItems = computed<MenuRow[]>(() => [
 <style scoped>
 .xrow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-gap: var(--oui-s2) var(--oui-s3); align-items: end; padding: var(--oui-s2) 0; border-bottom: 1px solid var(--oui-border); }
 .xrow:first-of-type { padding-top: 0; }
-.xname { grid-column: 1 / -1; min-width: 0; }
-.xname :deep(.p-inputtext) { width: 100%; }
+/* Keep blur validation in the label row so the pointer stays over the field it pressed. */
+.xname { grid-column: 1 / -1; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--oui-s2); align-items: center; }
+.xname :deep(.p-inputtext) { grid-column: 1 / -1; width: 100%; }
 .xl { display: block; min-height: 24px; line-height: 24px; }
-.bad-text { color: var(--oui-danger); margin-top: 2px; }
+.bad-text { grid-area: 1 / 2; color: var(--oui-danger); overflow-wrap: anywhere; }
 .xdel { justify-self: end; margin-bottom: 2px; }
 .xsave { grid-column: 1 / -1; justify-self: start; }
 .xstock { grid-column: 1 / -1; }
@@ -140,9 +142,16 @@ const menuItems = computed<MenuRow[]>(() => [
 .mi { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 8px 12px; text-decoration: none; color: inherit; cursor: pointer; }
 .mi > * + * { margin-left: 12px; }
 .mi.custom { color: var(--oui-primary-text); }
+/* At this width the notice no longer fits beside the list. Reserve space on initial focus. */
+@media (max-width: 543px) and (max-height: 640px) {
+  .xname :deep(.p-inputtext) { scroll-margin-block: 32px min(352px, calc(100vh - 80px)); }
+}
 @media (min-width: 1100px) {
-  .xrow { grid-template-columns: minmax(0, 2fr) 128px 96px 140px 36px; }
-  .xname { grid-column: auto; }
+  /* In one row, let the error grow below Name without moving its neighbours. */
+  .xrow { grid-template-columns: minmax(0, 2fr) 128px 96px 140px 36px; align-items: start; }
+  .xname { grid-column: auto; display: block; }
+  .bad-text { margin-top: 2px; }
+  .xrow:not(.later) .xdel { margin-top: 24px; }
   .xsave, .xstock { grid-column: 1 / -1; }
   .xrow.later .xl, .xrow.later :deep(.nf-head), .xrow.later :deep(.sf-head) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
 }
