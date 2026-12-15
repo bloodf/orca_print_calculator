@@ -8,7 +8,8 @@ import * as I from "@orca-plugins/ui-foundation/src/icons";
 import { intlLocale, t } from "../../i18n";
 import { quoteNo } from "../../format";
 import { exportBlock, exportQuote, isDirty, previewDraft, savedOf } from "../../quoteFlow";
-import { saveBusy, saveQuote } from "../../state/quotes";
+import { reloadQuotes, saveBusy, saveQuote } from "../../state/quotes";
+import { draftConflict } from "../../state/dirty";
 import { patchDraft, setView, store } from "../../state/store";
 import { hasInvalidFields } from "../../state/invalid";
 import { priced, m } from "../price/priceState";
@@ -27,7 +28,12 @@ const total = computed(() => (priced.value && store.draft.quantity > 1 ? t("bar.
 <template>
   <div class="qa">
     <div class="oui-row actions">
-      <template v-if="!saved || dirty">
+      <template v-if="draftConflict">
+        <Button id="qa-save" type="button" :disabled="saveBusy" :aria-busy="saveBusy ? 'true' : undefined" @click="saveQuote(true)"><OuiIcon :icon="I.save" :size="14" /><span>{{ t("quote.saveAsNew") }}</span></Button>
+        <Button v-if="store.quotesNeedReload" text severity="secondary" type="button" @click="reloadQuotes">{{ t("quote.reload") }}</Button>
+        <Button v-else text severity="secondary" type="button" @click="setView('quotes')">{{ t("quote.openList") }}</Button>
+      </template>
+      <template v-else-if="!saved || dirty">
         <Button id="qa-save" type="button" :disabled="saveBusy" :aria-busy="saveBusy ? 'true' : undefined" @click="saveQuote()"><OuiIcon :icon="I.save" :size="14" /><span>{{ saved ? t("quote.saveChanges") : t("quote.save") }}</span></Button>
         <Button v-if="saved" text severity="secondary" type="button" :disabled="saveBusy" :aria-busy="saveBusy ? 'true' : undefined" @click="saveQuote(true)">{{ t("quote.saveAsNew") }}</Button>
       </template>

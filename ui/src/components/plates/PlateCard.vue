@@ -5,6 +5,7 @@ import { LEGACY_CALC, PIECE_CALC, type PlateRow } from "../../engine/quote";
 import { duration, grams, money, slicedTime, date } from "../../format";
 import { t } from "../../i18n";
 import { plateGrams, plateSeconds } from "../../state/completeness";
+import { savedOf } from "../../state/dirty";
 import { currency, derived, locale, store } from "../../state/store";
 import type { HostPlate, PlateSnapshot, SlotMatchView } from "../../state/types";
 import { OuiIcon, OuiThumb } from "@orca-plugins/ui-foundation/src/components";
@@ -33,7 +34,7 @@ const provenance = computed(() => {
   return h.slicedAt ? t("plate.slicedAt", { time: slicedTime(h.slicedAt, locale.value) }) : "";
 });
 const savedDate = computed(() => {
-  const q = store.quotes.find((x) => x.id === store.draft.quoteId);
+  const q = savedOf();
   return q ? date(q.updatedAt, locale.value) : "";
 });
 

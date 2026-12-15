@@ -12,7 +12,7 @@ import { lead } from "../components/base/lead";
 import { count, date, money, percent, quoteNo, quoteTitle } from "../format";
 import { intlLocale, t } from "../i18n";
 import { exportQuote, exportQuoteList, printQuote } from "../quoteFlow";
-import { deleteQuote, duplicateQuote, openQuote } from "../state/quotes";
+import { currentQuote, deleteQuote, duplicateQuote, openQuote, reloadQuotes } from "../state/quotes";
 import { setView, store } from "../state/store";
 import type { SavedQuote } from "../state/types";
 import LastExport from "../components/quotes/LastExport.vue";
@@ -28,7 +28,7 @@ const shown = computed(() => {
 // The row menu is PrimeVue's popup Menu (menu/menuitem roles, arrow keys, Esc, focus back to the trigger); `target` is the row it was opened for.
 const menu = ref<InstanceType<typeof Menu> | null>(null);
 const target = ref<SavedQuote | null>(null);
-const run = (fn: (x: SavedQuote) => unknown): void => { const x = target.value; if (x) void fn(x); };
+const run = (fn: (x: SavedQuote) => unknown): void => { const x = target.value; if (x && currentQuote(x)) void fn(x); };
 const items = computed(() => [
   { key: "dup", label: t("quotes.duplicate"), icon: I.copy, command: () => run((x) => duplicateQuote(x.id)) },
   { key: "print", label: t("quote.print"), icon: I.file, command: () => run(printQuote) },
@@ -42,6 +42,9 @@ const skipped = computed(() => lead(t("quotes.skipped", { n: store.skippedQuotes
 
 <template>
   <main class="oui-page quotes" tabindex="-1">
+    <OuiBanner v-if="store.quotesNeedReload" class="skipped" tone="warn" :title="t('quote.reloadFailed')">
+      <template #actions><Button severity="secondary" size="small" type="button" @click="reloadQuotes">{{ t("quote.reload") }}</Button></template>
+    </OuiBanner>
     <OuiBanner :show="store.skippedQuotes > 0" class="skipped" tone="warn" dismissible :dismiss-key="`skipped-quotes:${store.skippedQuotes}`" :close-label="t('common.close')" :title="skipped[0]">{{ skipped[1] }}</OuiBanner>
     <OuiPanel class="q-panel" :icon="I.receipt" tone="lime" flush :meta="t('quotes.count', { n: store.quotes.length })" aria-labelledby="quotes-title">
       <template #title><span id="quotes-title" tabindex="-1" data-view-title>{{ t("quotes.title") }}</span></template>
@@ -51,7 +54,7 @@ const skipped = computed(() => lead(t("quotes.skipped", { n: store.skippedQuotes
           <InputText v-model="q" type="search" size="small" :aria-label="t('quotes.search')" :placeholder="t('quotes.search')" fluid />
         </IconField>
         <template v-if="shown.length" #end>
-          <Button severity="secondary" size="small" type="button" :title="t('quotes.exportListHelp')" @click="exportQuoteList(shown)"><OuiIcon :icon="I.download" :size="14" /><span>{{ t("quotes.exportList") }}</span></Button>
+          <Button severity="secondary" size="small" type="button" :disabled="store.quotesNeedReload" :title="t('quotes.exportListHelp')" @click="exportQuoteList(shown)"><OuiIcon :icon="I.download" :size="14" /><span>{{ t("quotes.exportList") }}</span></Button>
         </template>
       </OuiToolbar>
       <LastExport class="last" />
@@ -71,15 +74,15 @@ const skipped = computed(() => lead(t("quotes.skipped", { n: store.skippedQuotes
           <tbody>
             <tr v-for="x in shown" :key="x.id">
               <td class="num no">{{ quoteNo(x.no, loc) }}</td>
-              <td><div class="what"><Button text severity="secondary" type="button" class="title" :title="quoteTitle(x, loc)" data-quote-title @click="openQuote(x.id)"><span class="oui-strong oui-truncate">{{ quoteTitle(x, loc) }}</span></Button><span class="oui-meta oui-truncate cust">{{ x.customer || "—" }}</span></div></td>
+              <td><div class="what"><Button text severity="secondary" type="button" class="title" :disabled="store.quotesNeedReload" :title="quoteTitle(x, loc)" data-quote-title @click="openQuote(x.id)"><span class="oui-strong oui-truncate">{{ quoteTitle(x, loc) }}</span></Button><span class="oui-meta oui-truncate cust">{{ x.customer || "—" }}</span></div></td>
               <td class="num opt2">{{ date(x.updatedAt, loc) }}</td>
               <td class="num oui-num opt2">{{ count(x.summary.quantity, loc) }}</td>
               <td class="opt"><span class="oui-chip chan">{{ x.summary.channelName }}</span></td>
               <td class="num oui-num oui-strong">{{ money(x.summary.grandTotal, x.currency, loc) }}</td>
               <td class="num oui-num oui-muted opt">{{ percent(x.summary.marginBp, loc) }}</td>
               <td class="acts">
-                <Button severity="secondary" size="small" type="button" @click="openQuote(x.id)">{{ t("quotes.open") }}</Button>
-                <Button text severity="secondary" type="button" class="icon-btn-sm" :aria-label="t('quotes.more', { no: quoteNo(x.no, loc) })" aria-haspopup="menu" @click="openMenu(x, $event)"><OuiIcon :icon="I.more" /></Button>
+                <Button severity="secondary" size="small" type="button" :disabled="store.quotesNeedReload" @click="openQuote(x.id)">{{ t("quotes.open") }}</Button>
+                <Button text severity="secondary" type="button" class="icon-btn-sm" :disabled="store.quotesNeedReload" :aria-label="t('quotes.more', { no: quoteNo(x.no, loc) })" aria-haspopup="menu" @click="openMenu(x, $event)"><OuiIcon :icon="I.more" /></Button>
               </td>
             </tr>
           </tbody>

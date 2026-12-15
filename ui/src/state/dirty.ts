@@ -1,15 +1,31 @@
 // What the working quote holds that is not on disk (docs/ux.md §7.2). Pure reads over the store.
-import { currency, derived, store } from "./store";
+import { computed } from "vue";
+import { currency, derived, seen, store } from "./store";
 import { newDraft } from "./defaults";
 import { hasInvalidFields } from "./invalid";
 import type { Draft, SavedQuote } from "./types";
 
-/** The saved record behind the working quote, if any. */
-export const savedOf = (): SavedQuote | null => store.quotes.find((q) => q.id === store.draft.quoteId) ?? null;
-
 /** JSON with sorted keys: two equal values never differ just because their keys were built in another order. */
 export const stable = (v: unknown): string =>
   JSON.stringify(v, (_k, x: unknown) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : x));
+
+export const revisionOf = (rows: unknown, id: string): string =>
+  stable(Array.isArray(rows) ? rows.find((q) => q?.id === id) ?? null : null);
+
+/** The user can explicitly open the visible row. An optimistic write can also change that row before the
+ * confirmed base moves. Neither is a conflict until a different revision replaces the one we started from. */
+const draftId = computed(() => store.draft.quoteId);
+const activeRow = computed(() => store.quotes.find((q) => q.id === draftId.value));
+const confirmed = computed(() => draftId.value === null ? null : revisionOf(seen.quotes, draftId.value));
+export const draftConflict = computed(() => {
+  const { quoteId, quoteRevision } = store.draft;
+  if (quoteId === null) return false;
+  if (store.quotesNeedReload || !activeRow.value) return true;
+  return Array.isArray(seen.quotes) && confirmed.value !== quoteRevision && stable(activeRow.value) !== quoteRevision;
+});
+
+/** A newer row with the same id is not the saved record behind the working quote. */
+export const savedOf = (): SavedQuote | null => draftConflict.value ? null : activeRow.value ?? null;
 
 /** Working quote differs from its saved record (price inputs, channel, currency, title, customer, note, or a confirmed zero). */
 export function isDirty(): boolean {
@@ -33,6 +49,7 @@ const workOf = (d: Draft) => ({
  * that was never saved and holds anything the user entered. A clean quote, or an untouched blank one, is nothing to lose.
  */
 export function hasUnsavedWork(): boolean {
+  if (draftConflict.value) return true;
   if (savedOf()) return isDirty();
   return stable(workOf(store.draft)) !== stable(workOf(newDraft(store.settings, store.draft.initialTitle)));
 }

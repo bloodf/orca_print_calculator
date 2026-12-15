@@ -104,6 +104,8 @@ The plugin is on Orca Cloud: [cloud.orcaslicer.com/p/521c07cf6de2](https://cloud
 6. In **Price**, choose the **Sales channel**, the **Pieces ordered** and the **Markup**. **Where the price goes** splits the price by cost line, fees, tax and profit.
 7. Press **Save quote**. Then **Print quote** for a sheet or a PDF, or **CSV** for a file. Saved quotes are in the **Quotes** tab.
 
+If another window edits or deletes a quote you are working on, your draft stays open. Choose **Save as new** to keep your edits under a new quote number. To see the latest saved version, open **Quotes** and select **Reload quotes** if the list is out of date.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/quotes-dark-en.png">

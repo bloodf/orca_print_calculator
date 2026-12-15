@@ -102,6 +102,8 @@ export type Draft = {
   gen: number;
   initialTitle?: string;
   quoteId: string | null; title: string; customer: string; note: string;
+  /** Exact row opened or saved by this draft. Follows draft Undo, never sent to the host. */
+  quoteRevision?: string;
   channelId: string; quantity: number; unitsPerSet: number;
   plates: Record<number, { include: boolean; copies: number }>;
   overrides: Partial<{ [K in OverridableKey]: Defaults[K] }>; // keys of Defaults the user changed for this quote

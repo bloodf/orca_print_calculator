@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
-- Saving from another window preserves unrelated quote changes and rejects conflicting edits or deletes. Retrying a completed save after a lost reply keeps the assigned number.
+- A conflicting quote stays open as a draft. **Save as new** assigns a fresh number. Saving from another window preserves unrelated quote changes and rejects conflicting edits or deletes. Retrying a completed save after a lost reply keeps the assigned number.
 - Incomplete filament weights and mismatched totals keep a draft out of customer files. A sliced preset keeps its own price and notes. Unnamed slots keep their own manual price or reel until the plate is replaced.
 - Quotes keep the title, currency, number and prices used for each saved sheet. A new slice can wait while the sheet is open. Retrying a save keeps the original draft identity.
 - Quote numbers stay reserved after deletion, even across windows. The host adds a suffix to repeated CSV and HTML file names and returns the path it actually used.

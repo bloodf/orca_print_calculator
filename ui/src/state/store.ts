@@ -1,6 +1,6 @@
 // The one reactive store (docs/ux.md §5.1, §7). Plain Vue reactive + computed; every update replaces, never mutates.
 // Quote actions live in state/quotes.ts.
-import { computed, reactive, watch } from "vue";
+import { computed, reactive, shallowReactive, watch } from "vue";
 import { autoRefresh, cleanEvery, userBusy } from "../autorefresh";
 import { call, errorCode, on, ready, type HostEvent, type PlatesEvent, type ReadError } from "../bridge";
 import { filesText } from "../files";
@@ -9,6 +9,7 @@ import { currentLocale, intlLocale, setLocale, t, type Lang, type Locale } from 
 import { defaultSettings, keepPlateControls, mergeSettings, newDraft, resetNames, shiftPlateControls } from "./defaults";
 import { deriveQuote, failedDerive, pruneSlotSpools, safeDigits } from "./derive";
 import { changeDraft } from "./draftUndo";
+import { revisionOf, stable } from "./dirty";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
 import { parseQuotes } from "./validate";
 import { spoolmanFetch } from "../spoolmanFetch";
@@ -34,6 +35,7 @@ export const store = reactive({
   readError: null as ReadError | null,
   settings: defaultSettings(null, "Direct"),
   quotes: [] as SavedQuote[],
+  quotesNeedReload: false,
   /** Rows of quotes.json that could not be read: counted for a notice, and written back untouched on every save. */
   skippedQuotes: 0,
   /** Settings from the file that were invalid and reset to built-ins: shown once, then dismissed. */
@@ -326,7 +328,7 @@ function armBusy(): void {
 }
 /** Each file as this page last took it from the host (a get_state it applied, or its own save): sent with every save
  * as the merge base, so the host keeps what other windows saved meanwhile and only this page's own changes win. */
-export const seen: { settings: unknown; quotes: unknown } = { settings: null, quotes: null };
+export const seen = shallowReactive<{ settings: unknown; quotes: unknown }>({ settings: null, quotes: null });
 const namesOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 const unreadableOf = (s: HostState): string[] => namesOf(s.unreadable);
 /** A damaged store file the host set aside: restored from its last good copy, or started from defaults. Never silent. */
@@ -336,13 +338,26 @@ export function noteDamaged(s: HostState): void {
   if (reset.length) showToast({ title: t("host.reset", { files: filesText(reset) }), tone: "warn" });
 }
 
-/** Read again the files the host could not read yet (its storage folder was not available when the page loaded),
- * without touching the working quote or the plates. `all`: after a refused save, every file. Returns true when
- * nothing wanted is left unread. */
-export async function recoverState(all = false): Promise<boolean> {
+/** Keep the parsed list, held rows and exact host base together. Never leave a superseded numbered sheet open. */
+export function acceptQuotes(raw: unknown[] | null, parsed = parseQuotes(raw)): void {
+  seen.quotes = JSON.parse(JSON.stringify(raw));
+  store.quotes = parsed.quotes;
+  store.quarantined = parsed.bad;
+  store.skippedQuotes = parsed.bad.length;
+  store.quotesNeedReload = false;
+  const sheet = store.previewQuote;
+  if (sheet && stable(sheet) !== revisionOf(parsed.quotes, sheet.id)) closePreview();
+}
+
+let quoteRead = 0;
+/** Read unloaded files, all files after a refused settings save, or just quotes. Never replace the draft or plates.
+ * A quote conflict must not also reset the user's settings, language or connection. */
+export async function recoverState(scope: boolean | "quotes" = false): Promise<boolean> {
   if (store.status !== "ready") return false;
-  const wanted = all ? ["settings", "quotes"] : store.unloaded;
+  const wanted = scope === "quotes" ? ["quotes"] : scope ? ["settings", "quotes"] : store.unloaded;
   if (!wanted.length) return true;
+  const before = store.quotes;
+  const read = wanted.includes("quotes") ? ++quoteRead : 0;
   let s: HostState;
   try {
     s = await call("get_state", {});
@@ -350,8 +365,12 @@ export async function recoverState(all = false): Promise<boolean> {
     console.error("get_state", errorCode(e));
     return false;
   }
+  if (!s) return false;
   noteDamaged(s);
   const still = unreadableOf(s);
+  // An earlier read can still be in flight when a conflict rolls the list back and requests a fresh one.
+  const superseded = read !== 0 && (read !== quoteRead || before !== store.quotes);
+  if (superseded && !wanted.includes("settings")) return false;
   if (wanted.includes("settings") && !still.includes("settings")) {
     const { settings, reset } = settingsFrom(s);
     if (settings) {
@@ -365,17 +384,27 @@ export async function recoverState(all = false): Promise<boolean> {
       spoolmanMoved(url);
     } else still.push("settings");
   }
-  if (wanted.includes("quotes") && !still.includes("quotes")) {
-    const parsed = quotesFrom(s);
-    if (parsed) { store.quotes = parsed.quotes; store.quarantined = parsed.bad; store.skippedQuotes = parsed.bad.length; seen.quotes = JSON.parse(JSON.stringify(s.quotes)); }
+  if (read && !superseded && !still.includes("quotes")) {
+    const parsed = s.quotes === null || Array.isArray(s.quotes) ? quotesFrom(s) : null;
+    if (parsed) acceptQuotes(s.quotes, parsed);
     else still.push("quotes");
   }
-  store.unreadable = still;
-  store.unloaded = namesOf(s.unloaded);
-  takeBusy(s);
+  if (scope === "quotes" || superseded) {
+    const file = superseded ? "settings" : "quotes";
+    const replace = (was: string[], now: string[]) => [...was.filter((n) => n !== file), ...now.filter((n) => n === file)];
+    store.unreadable = replace(store.unreadable, still);
+    store.unloaded = replace(store.unloaded, namesOf(s.unloaded));
+    store.busy = replace(store.busy, namesOf(s.busy));
+    store.noLock = replace(store.noLock, namesOf(s.noLock));
+    armBusy();
+  } else {
+    store.unreadable = still;
+    store.unloaded = namesOf(s.unloaded);
+    takeBusy(s);
+  }
   // As at boot: a number is never reused, whichever of the two files arrived now.
   store.settings = { ...store.settings, sheet: { ...store.settings.sheet, nextNo: freshNextNo(store.settings.sheet.nextNo, store.quotes) } };
-  return !wanted.some((n) => still.includes(n));
+  return !superseded && !wanted.some((n) => still.includes(n));
 }
 
 const freshNextNo = (nextNo: number, quotes: readonly SavedQuote[]): number => Math.max(nextNo, ...quotes.map((q) => q.no + 1));
@@ -420,11 +449,8 @@ function applyState(s: HostState): void {
   const nextNo = freshNextNo(merged.sheet.nextNo, quotes);
   store.settings = { ...merged, sheet: { ...merged.sheet, nextNo } };
   setLocale(store.settings.language, store.host.appLanguage);
-  store.quotes = quotes;
-  store.quarantined = bad;
-  store.skippedQuotes = bad.length;
+  acceptQuotes(s.quotes ?? null, { quotes, bad });
   seen.settings = fromFile.settings ? JSON.parse(JSON.stringify(store.settings)) : null; // as shown (normalized)
-  seen.quotes = JSON.parse(JSON.stringify(s.quotes ?? null));
   store.spooler = s.spooler ?? null;
   store.spoolerLooked = s.spoolerLooked ?? [];
   store.spoolerState = s.spoolerState ?? "";

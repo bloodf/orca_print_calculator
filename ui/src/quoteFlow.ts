@@ -9,8 +9,8 @@ import { currentLocale, t } from "./i18n";
 import { buildCsv, buildQuoteListCsv, csvFormat } from "./quoteCsv";
 import { buildSheetModel, sheetHtml, type SheetModel } from "./quoteExport";
 import { exportBlockOf, type ExportBlock } from "./state/completeness";
-import { isDirty, savedOf } from "./state/dirty";
-import { openQuote, saveQuote } from "./state/quotes";
+import { draftConflict, isDirty, savedOf } from "./state/dirty";
+import { currentQuote, openQuote, saveQuote } from "./state/quotes";
 import { safeDigits } from "./state/derive";
 import { currencyConflict, derived, store } from "./state/store";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
@@ -69,7 +69,8 @@ export { isDirty, savedOf };
  * no price at all, an unknown plate time or weight, or an unpriced filament. Missing energy, labor or printer wear are
  * named next to the price as "not counted" and never block.
  */
-export function exportBlock(): "quote.blockedNoPrice" | "quote.currencyConflict" | EditBlock | ExportBlock {
+export function exportBlock(): "quote.blockedNoPrice" | "quote.currencyConflict" | "quote.conflictDraft" | EditBlock | ExportBlock {
+  if (draftConflict.value) return "quote.conflictDraft";
   if (currencyConflict.value) return "quote.currencyConflict";
   if (duplicateThresholds(store.draft.discountTiers).size) return "quote.blockedTiers";
   if (store.draft.needsReview || hasInvalidFields.value) return "quote.blockedEdits";
@@ -91,8 +92,8 @@ export async function exportQuote(kind: ExportKind, q: SavedQuote | null = null)
   const why = q ? "" : exportBlock();
   if (why) { showToast({ title: t(why), tone: "error" }); return; }
   const rec = q ?? (isDirty() ? await saveQuote() : savedOf());
-  if (rec && refuse(rec)) return;
-  const file = rec ? exportText(rec, kind) : null;
+  if (!rec || refuse(rec) || !currentQuote(rec)) return; // a failed save already explained why
+  const file = exportText(rec, kind);
   if (!file) { showToast({ title: t("export.failed"), tone: "error" }); return; }
   await sendFile(file);
 }
@@ -129,12 +130,12 @@ export async function previewDraft(): Promise<void> {
   if (exportBlock()) return;
   const gen = store.draft.gen;
   const q = isDirty() ? await saveQuote() : savedOf();
-  if (q && store.draft.gen === gen && store.view === "calc" && !refuse(q)) showPreview(q);
+  if (q && store.draft.gen === gen && store.view === "calc" && !refuse(q) && currentQuote(q)) showPreview(q);
 }
 
 /** Show the sheet of a saved quote and open the print dialog only while that same sheet is visible. */
 export function printQuote(q: SavedQuote): void {
-  if (refuse(q)) return;
+  if (refuse(q) || !currentQuote(q)) return;
   openQuote(q.id);
   if (store.draft.quoteId !== q.id) return;
   const sheet = showPreview(q);

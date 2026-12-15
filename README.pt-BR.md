@@ -104,6 +104,8 @@ O plugin está no Orca Cloud: [cloud.orcaslicer.com/p/521c07cf6de2](https://clou
 6. Em **Preço**, escolha o **Canal de venda**, as **Peças pedidas** e o **Markup**. **Para onde vai o preço** divide o preço por linha de custo, taxas, imposto e lucro.
 7. Use **Salvar orçamento**. Depois, **Imprimir orçamento** para uma folha ou um PDF, ou **CSV** para um arquivo. Os orçamentos salvos ficam na aba **Orçamentos**.
 
+Se outra janela alterar ou apagar o orçamento que você está editando, o rascunho continua aberto. Use **Salvar como novo** para guardar as alterações com outro número. Para ver a versão salva mais recente, abra **Orçamentos** e selecione **Recarregar orçamentos** se a lista estiver desatualizada.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/quotes-dark-pt-BR.png">
