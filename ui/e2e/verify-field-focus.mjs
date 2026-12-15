@@ -1,4 +1,4 @@
-// WORKERS=1 node ui/e2e/verify-field-focus.mjs ui/dist/index.html dist/audit-hostmock/hostmock.js [--native-scrollbars]
+// WORKERS=1 node ui/e2e/verify-field-focus.mjs ui/dist/index.html dist/audit-hostmock/hostmock.js [--native-scrollbars] [--resize-only]
 // Exercise the production page. Never move focus or scroll a target into view from the test.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -162,9 +162,9 @@ async function check(page, lang, [flow, width, height, dpr]) {
     if (flow === "resize-return") {
       await page.size(width, 225, dpr);
       await waitFor(call, "innerHeight === 225");
-      assert(await evaluate(active("#qa-save")));
-      // A resize alone need not trigger native focus scrolling. Check the next two real Tab stops.
-      console.log("Resize diagnostic", lang, "visible before next Tab", (await measure("#qa-save")).visible);
+      // Let the resize event run, without waiting for visibility or using Tab to restore it.
+      await evaluate("new Promise(requestAnimationFrame)");
+      await visible("#qa-save", "save changes immediately after resize");
       await key("Tab");
       await visible(".qa .actions > button:nth-of-type(2)", "next action");
       await key("Tab", 8);
@@ -191,6 +191,7 @@ const cases = [
 const browser = await launch({ args: process.argv.includes("--native-scrollbars") ? [] : ["--hide-scrollbars"] });
 try {
   for (const size of cases) {
+    if (process.argv.includes("--resize-only") && size[0] !== "resize-return") continue;
     for (const lang of ["pt-BR", "ru", "en"]) {
       const page = await browser.newPage();
       try { await check(page, lang, size); } finally { await page.close(); }

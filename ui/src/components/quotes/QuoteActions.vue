@@ -37,10 +37,27 @@ function revealRecovery(): void {
 // The host restores focus before removing the card. Its removal can move that button above a short viewport.
 watch(noticeVisible, (visible) => { if (!visible) revealRecovery(); }, { flush: "post" });
 
-watch(quoteNoticeTarget, (target, _, onCleanup) => {
-  if (!target) return;
-  window.addEventListener("resize", revealRecovery);
-  onCleanup(() => window.removeEventListener("resize", revealRecovery));
+const actions = shallowRef<HTMLElement | null>(null);
+const dirty = computed(() => isDirty());
+const editActions = computed(() => saved.value && dirty.value && !pendingSave.value?.asNew ? actions.value : null);
+watch([quoteNoticeTarget, editActions], ([target, row], _, onCleanup) => {
+  if (!target && !row) return;
+  let height = window.innerHeight;
+  const onResize = target ? revealRecovery : () => {
+    const previous = height;
+    height = window.innerHeight;
+    const save = document.activeElement;
+    if (height >= previous || save?.id !== "qa-save" || !row?.contains(save)) return;
+    const bar = row.closest(".calc")?.querySelector<HTMLElement>("[data-price-bar]:not([hidden])");
+    if (!bar) return;
+    // Only follow Save changes if the shorter window just covered it. Respect scrolling away.
+    const style = getComputedStyle(save);
+    const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    const bottom = save.getBoundingClientRect().bottom + ring + bar.offsetHeight;
+    if (bottom > height && bottom <= previous) save.scrollIntoView?.({ block: "nearest" });
+  };
+  window.addEventListener("resize", onResize);
+  onCleanup(() => window.removeEventListener("resize", onResize));
 });
 
 // The disabled save button loses focus and is replaced on conflict. Leave an edit made during the wait alone.
@@ -55,7 +72,6 @@ watch(saveBusy, async (busy) => {
   revealRecovery();
 });
 
-const dirty = computed(() => isDirty());
 const blockKey = computed(() => exportBlock());
 const gapBlock = computed(() => blockKey.value === "quote.blockedUnknown" || blockKey.value === "quote.blockedIncomplete");
 // where a disabled Print or CSV finds its reason: the list of what is missing, else the line below
@@ -66,7 +82,7 @@ const total = computed(() => (priced.value && store.draft.quantity > 1 ? t("bar.
 
 <template>
   <div class="qa" :class="{ recovering: draftConflict }">
-    <div class="oui-row actions">
+    <div ref="actions" class="oui-row actions">
       <template v-if="draftConflict || pendingSave?.asNew">
         <Button id="qa-save" type="button" :disabled="saveBusy" :aria-busy="saveBusy ? 'true' : undefined" @click="saveQuote(true)"><OuiIcon :icon="I.save" :size="14" /><span>{{ t("quote.saveAsNew") }}</span></Button>
         <Button v-if="store.quotesNeedReload" text severity="secondary" type="button" @click="reloadQuotes">{{ t("quote.reload") }}</Button>
