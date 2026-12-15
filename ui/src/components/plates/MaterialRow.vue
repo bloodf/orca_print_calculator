@@ -11,16 +11,16 @@ import { OuiIcon, OuiSpool } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
 import SpoolPicker from "./SpoolPicker.vue";
 import { takePick, pickRequest } from "./pickRequest";
-import { clearSlot, presetName, hasSlotChoice, onFallback, perKg, pricedByText, viaText } from "./slots";
+import { clearSlot, hideInventory, presetName, hasSlotChoice, onFallback, perKg, pricedByText, viaText } from "./slots";
 
 const props = defineProps<{ match: SlotMatchView }>();
 const emit = defineEmits<{ change: []; useAuto: [] }>();
 const anchor = ref<HTMLElement | null>(null);
 const open = ref(false);
 const frozen = computed(() => !!store.draft.frozenPlates);
-const filament = computed(() => props.match.stockUnverified ? undefined : store.spoolman.data.filaments.find((f) => f.id === props.match.filamentId));
+const filament = computed(() => hideInventory(props.match) ? undefined : store.spoolman.data.filaments.find((f) => f.id === props.match.filamentId));
 // The Spoolman spool pricing this slot, drawn as a reel as full as it is. A filament or preset price has no spool to show.
-const spool = computed(() => (props.match.stockUnverified || props.match.spoolId === null ? undefined :
+const spool = computed(() => (hideInventory(props.match) || props.match.spoolId === null ? undefined :
   store.spoolman.data.spools.find((s) => s.id === props.match.spoolId && s.filamentId === props.match.filamentId && !s.archived)));
 const filamentName = computed(() => (filament.value ? [filament.value.vendor, filament.value.name].filter(Boolean).join(" ") : ""));
 const g = computed(() => (props.match.slot.grams === null ? null : grams(props.match.slot.grams, locale.value)));

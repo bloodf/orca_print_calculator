@@ -135,7 +135,7 @@ const toQuoteSlot = (v: SlotMatchView, digits: number): QuoteSlot => ({
 });
 
 /** Stock is live, even when price is frozen. A spool id alone does not say whether stock was pinned. */
-function verifiedStock(s: PlateSnapshot["slots"][number], i: DeriveInput): boolean {
+function verifiedStock(s: Pick<PlateSnapshot["slots"][number], "filamentId" | "spoolId" | "spoolPinned">, i: DeriveInput): boolean {
   if (s.spoolPinned === undefined || !i.spoolman.filaments.some((f) => f.id === s.filamentId)) return false;
   const stock = i.spoolman.spools.filter((r) => !r.archived && r.filamentId === s.filamentId && (!s.spoolPinned || r.id === s.spoolId));
   return stock.length > 0 && stock.every((r) => Number.isFinite(r.remainingWeight));
@@ -241,7 +241,10 @@ export function deriveQuote(i: DeriveInput): Derived {
     }
   } else {
     for (const p of i.plates) {
-      const views = p.slots.map((s, row) => viewOf(p.index, s, i, row, digits));
+      const views = p.slots.map((s, row) => {
+        const v = viewOf(p.index, s, i, row, digits);
+        return v.filamentId !== null && (i.inventoryReady === false || !verifiedStock(v, i)) ? { ...v, stockUnverified: true } : v;
+      });
       slotMatches[p.index] = views;
       const slots = views.map((v) => toQuoteSlot(v, digits));
       const seconds = p.seconds ?? 0;

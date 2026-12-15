@@ -14,12 +14,17 @@ export const presetName = (preset: string): string => {
   return name || preset.split("/").pop()!.trim() || preset;
 };
 
+// A live reel can still identify the priced material when its remaining weight is missing.
+export function hideInventory(m: SlotMatchView): boolean {
+  return !!m.stockUnverified && (!!store.draft.frozenPlates || store.spoolman.state !== "ok");
+}
+
 /** Chip text: the material type when the host knows it ("PLA"), else the readable preset name without "Generic" or the matched vendor. */
 export function chipLabel(m: SlotMatchView): string {
   const material = m.slot.material?.trim();
   if (material) return material;
   let s = presetName(m.slot.preset).replace(/^Generic\s+/i, "");
-  const vendor = m.stockUnverified ? null : store.spoolman.data.filaments.find((f) => f.id === m.filamentId)?.vendor;
+  const vendor = hideInventory(m) ? null : store.spoolman.data.filaments.find((f) => f.id === m.filamentId)?.vendor;
   if (vendor && s.toLowerCase().startsWith(`${vendor.toLowerCase()} `)) s = s.slice(vendor.length).trim();
   return s || m.slot.preset;
 }

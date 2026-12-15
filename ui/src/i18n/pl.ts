@@ -295,7 +295,7 @@ export const pl: Record<MessageKey | PluralExtraKey, string> = {
   "quote.confirmEdits": "Użyj ostatnich poprawnych wartości",
   "quote.blockedTiers": "Ta wycena pomija rabaty. Przed wydrukiem lub eksportem ustaw inną liczbę sztuk dla każdego progu.",
   "match.pricedBy.saved": "Zapisana cena",
-  "flag.stockUnverified": "Nie udało się sprawdzić zapasu filamentu dla tej zapisanej wyceny. Sprawdź szpule przed drukowaniem.",
+  "flag.stockUnverified": "Nie udało się sprawdzić zapasu filamentu. Sprawdź szpule przed drukowaniem.",
   "flag.fieldInvalid": "Pole zawiera błąd; używana jest jego ostatnia poprawna wartość.",
   "flag.srBad": "Ostrzeżenie:",
   "flag.srInfo": "Uwaga:",

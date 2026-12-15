@@ -270,7 +270,7 @@ export const messages = {
   "quote.confirmEdits": ["Use the last valid values", "Usar os últimos valores válidos"],
   "quote.blockedTiers": ["This estimate excludes discounts. Set a different quantity for each tier before printing or exporting.", "Esta estimativa não inclui descontos. Defina uma quantidade diferente para cada faixa antes de imprimir ou exportar."],
   "match.pricedBy.saved": ["Saved price", "Preço salvo"],
-  "flag.stockUnverified": ["Could not verify filament stock for this saved quote. Check the reels before printing.", "Não foi possível verificar o estoque de filamento deste orçamento salvo. Confira os carretéis antes de imprimir."],
+  "flag.stockUnverified": ["Could not verify filament stock. Check the reels before printing.", "Não foi possível verificar o estoque de filamento. Confira os carretéis antes de imprimir."],
   "flag.fieldInvalid": ["A field has an error; using its last valid value.", "Um campo tem erro; usando o último valor válido."],
   "flag.srBad": ["Warning:", "Atenção:"],
   "flag.srInfo": ["Note:", "Observação:"],

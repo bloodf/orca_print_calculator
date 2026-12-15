@@ -42,8 +42,8 @@ type StockView = Pick<SlotMatchView, "filamentId" | "stockUnverified"> & Partial
 /**
  * Spoolman filaments this quote prints more of than their spools hold: every included plate copy, every run, summed per
  * filament, against the remaining weight of its spools that are not archived. A slot tied to one spool (picked, or linked
- * by Spooler or `orca_filament_preset`) is judged against that spool alone. A filament or spool with no known remaining
- * weight is not judged. Read-only, like the extras check.
+ * by Spooler or `orca_filament_preset`) is judged against that spool alone. A shortage is certain only if every spool
+ * in the comparison has a known remaining weight. Read-only, like the extras check.
  */
 export function filamentShortages(
   input: { plates: StockPlate[]; quantity: number; unitsPerSet?: number },
@@ -72,11 +72,12 @@ export function filamentShortages(
   const out: FilamentShort[] = [];
   for (const { filamentId: id, spoolId, mg } of need.values()) {
     const left = data.spools.filter((s) => (spoolId === undefined ? s.filamentId === id : s.id === spoolId) && !s.archived)
-      .map((s) => (spoolId === undefined ? spare(s) : s.remainingWeight)).filter(known);
+      .map((s) => (spoolId === undefined ? spare(s) : s.remainingWeight));
+    if (!left.length || !left.every(known)) continue;
     const haveG = left.reduce((a, b) => a + b, 0);
     const fil = data.filaments.find((f) => f.id === id);
     const name = [fil?.vendor, fil?.name].filter(Boolean).join(" ") || fil?.material || "—";
-    if (left.length && mg > Math.round(haveG * 1000)) out.push({ filamentId: id, name, needG: mg / 1000, haveG, ...(spoolId === undefined ? {} : { spoolId }) });
+    if (mg > Math.round(haveG * 1000)) out.push({ filamentId: id, name, needG: mg / 1000, haveG, ...(spoolId === undefined ? {} : { spoolId }) });
   }
   return out;
 }
