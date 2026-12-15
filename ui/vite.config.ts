@@ -1,7 +1,7 @@
 import vue from "@vitejs/plugin-vue";
 import { defineConfig, type Plugin } from "vitest/config";
 import { viteSingleFile } from "vite-plugin-singlefile";
-import catalog from "./src/i18n/catalog";
+import catalog from "./src/i18n/catalog.ts";
 
 // Evaluate the typed translations at build time. Ship only the compact data, never seven copies of the keys.
 const compactCatalog: Plugin = {
