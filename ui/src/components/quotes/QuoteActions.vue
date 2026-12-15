@@ -2,7 +2,7 @@
 // The quote's actions, in the price panel's footer: save, print, CSV, and the order total. A blocked print or export is
 // disabled and points at its reason (the incomplete notice, or the line here), which is said once.
 import Button from "primevue/button";
-import { computed, watch } from "vue";
+import { computed, inject, nextTick, shallowRef, watch } from "vue";
 import { dismissToast, OuiIcon } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
 import { intlLocale, t } from "../../i18n";
@@ -20,6 +20,41 @@ const saved = computed(() => savedOf());
 watch([() => pendingSave.value?.retryToast, () => store.draft.gen], ([, gen], [toast, previous]) => {
   if (toast && gen === previous) dismissToast(toast);
 });
+
+const { target: quoteNoticeTarget, visible: noticeVisible } = inject("quoteNotice", {
+  target: shallowRef<HTMLElement | null>(null), visible: shallowRef(false),
+});
+
+// Keep the notice and actions together. If they cannot all fit, keep the focused control clear of the price bar.
+function revealRecovery(): void {
+  const recovery = quoteNoticeTarget.value?.parentElement;
+  const active = document.activeElement;
+  if (!active || !recovery?.contains(active)) return;
+  recovery.scrollIntoView?.({ block: "center" });
+  active.scrollIntoView?.({ block: "nearest" });
+}
+
+// The host restores focus before removing the card. Its removal can move that button above a short viewport.
+watch(noticeVisible, (visible) => { if (!visible) revealRecovery(); }, { flush: "post" });
+
+watch(quoteNoticeTarget, (target, _, onCleanup) => {
+  if (!target) return;
+  window.addEventListener("resize", revealRecovery);
+  onCleanup(() => window.removeEventListener("resize", revealRecovery));
+});
+
+// The disabled save button loses focus and is replaced on conflict. Leave an edit made during the wait alone.
+let restoreFocus = false;
+watch(saveBusy, async (busy) => {
+  if (busy) { restoreFocus = document.activeElement?.id === "qa-save"; return; }
+  if (!restoreFocus) return;
+  await nextTick();
+  const save = quoteNoticeTarget.value?.parentElement?.querySelector<HTMLButtonElement>("#qa-save");
+  if (!save?.isConnected || document.activeElement !== document.body) return;
+  save.focus({ preventScroll: true });
+  revealRecovery();
+});
+
 const dirty = computed(() => isDirty());
 const blockKey = computed(() => exportBlock());
 const gapBlock = computed(() => blockKey.value === "quote.blockedUnknown" || blockKey.value === "quote.blockedIncomplete");
@@ -30,7 +65,7 @@ const total = computed(() => (priced.value && store.draft.quantity > 1 ? t("bar.
 </script>
 
 <template>
-  <div class="qa">
+  <div class="qa" :class="{ recovering: draftConflict }">
     <div class="oui-row actions">
       <template v-if="draftConflict || pendingSave?.asNew">
         <Button id="qa-save" type="button" :disabled="saveBusy" :aria-busy="saveBusy ? 'true' : undefined" @click="saveQuote(true)"><OuiIcon :icon="I.save" :size="14" /><span>{{ t("quote.saveAsNew") }}</span></Button>
@@ -51,6 +86,7 @@ const total = computed(() => (priced.value && store.draft.quantity > 1 ? t("bar.
       <Button severity="secondary" text type="button" :disabled="saveBusy || !!blockKey" :aria-describedby="why" data-testid="csv" @click="exportQuote('csv')"><OuiIcon :icon="I.download" :size="14" /><span>{{ t("quote.csv") }}</span></Button>
       <span v-if="total" class="oui-meta num total">{{ total }}</span>
     </div>
+    <div v-if="draftConflict" ref="quoteNoticeTarget" class="quote-notices" />
     <p v-if="blockKey && !gapBlock" id="qa-block" class="oui-meta" role="status">{{ t(blockKey) }}</p>
     <Button v-if="store.draft.needsReview && !hasInvalidFields" text type="button" @click="patchDraft({ needsReview: false })">{{ t("quote.confirmEdits") }}</Button>
     <LastExport />
@@ -59,6 +95,13 @@ const total = computed(() => (priced.value && store.draft.quantity > 1 ? t("bar.
 
 <style scoped>
 .qa { flex: 1 1 auto; display: grid; gap: var(--oui-s1); min-width: 0; }
+.quote-notices { min-width: 0; margin-block: var(--oui-s1); }
+.quote-notices :deep(.oui-toasts) { position: relative; inset: auto; z-index: auto; width: 100%; max-height: none; }
+.quote-notices:empty { display: none; }
+.recovering :deep(button) { scroll-margin-block: 88px 68px; }
+@media (max-width: 931px) {
+  .recovering :deep(button) { scroll-margin-block-start: var(--oui-s3); }
+}
 .saved { display: inline-flex; align-items: center; gap: var(--oui-s1); }
 .total { margin-inline-start: auto; }
 </style>
