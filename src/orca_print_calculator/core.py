@@ -598,7 +598,15 @@ def _rows(payload, convert, path):
     if not isinstance(payload, list):
         raise CoreError("bad_json", "%s: list expected" % path)
     good = [r for r in map(convert, payload) if r is not None]
-    return good, len(payload) - len(good)
+    skipped = len(payload) - len(good)
+    distinct = len({r["id"] for r in good})
+    if len(good) != distinct:
+        # Only an active spool supersedes its archived copies. Keep surviving rows in input order.
+        active = {r["id"] for r in good if not r.get("archived")}
+        good = [r for r in good if not r.get("archived") or r["id"] not in active]
+        if len(good) != distinct:
+            raise CoreError("bad_json", "%s: duplicate id" % path)
+    return good, skipped
 
 
 def _currency(base, opener, timeout, end):
@@ -636,7 +644,8 @@ def spoolman_probe(base_url, opener=None):
 
 
 def spoolman_fetch(base_url, opener=None, timeout=SPOOLMAN_TIMEOUT, deadline=SPOOLMAN_DEADLINE):
-    """Read-only GETs against Spoolman. Raises CoreError. Malformed rows are skipped and counted.
+    """Read-only GETs against Spoolman. Malformed rows are skipped and counted.
+    Ambiguous spool or filament IDs reject the whole fetch with CoreError("bad_json").
     One `deadline` (seconds) covers every request and read; redirects leaving the origin are refused
     before they are followed (code `redirected`)."""
     base = _base(base_url)
