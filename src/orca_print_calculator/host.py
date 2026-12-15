@@ -13,7 +13,6 @@ import logging
 import logging.handlers
 import os
 import re
-import tempfile
 import threading
 import time
 from datetime import datetime, timezone

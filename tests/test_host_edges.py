@@ -2,6 +2,7 @@
 import json
 import logging
 import os
+import tempfile
 import types
 import unittest
 from pathlib import Path
@@ -132,7 +133,7 @@ class Paths(HostCase):
         for name, env, want in cases:
             with self.subTest(name=name, env=env), mock.patch.object(self.host_mod.os, "name", name), \
                     mock.patch.dict(os.environ, {**clear, **env}), \
-                    mock.patch.object(self.host_mod.tempfile, "gettempdir", side_effect=AssertionError("probes the disk")):
+                    mock.patch.object(tempfile, "gettempdir", side_effect=AssertionError("probes the disk")):
                 self.assertEqual(self.host_mod._temp_base(), want)
 
     def test_null_byte_path_is_outside_tree(self):
