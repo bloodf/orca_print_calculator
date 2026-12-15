@@ -271,8 +271,7 @@ export function deriveQuote(i: DeriveInput): Derived {
   const labor = setupRate(defaults);
 
   const quoteInput: QuoteInput = {
-    // A saved quote keeps the calculation version it was priced with (none = 1): only an explicit reprice moves it.
-    ...(fi ? (fi.calc === undefined ? {} : { calc: fi.calc }) : { calc: CALC_VERSION }),
+    ...calculationOf(i.draft),
     plates: qPlates, unitsPerSet: i.draft.unitsPerSet, quantity: i.draft.quantity,
     costs: fi ? { ...costsOf(i, defaults, digits, printer.watts), machine: fi.costs.machine } : costsOf(i, defaults, digits, printer.watts),
     setup: { ratePerHourMinor: labor, minutes: defaults.setupMinutes },
@@ -289,6 +288,13 @@ export function deriveQuote(i: DeriveInput): Derived {
     notCounted: notCountedOf(i, defaults, snapshots, fi), skippedChannels: skipped,
     fieldErrors: result.ok ? {} : Object.fromEntries(result.problems.map((p) => [p.path, p.code])),
   };
+}
+
+/** Only new drafts default to today's calculation. An unstamped saved input stays unstamped (version 1). */
+export function calculationOf(draft: Draft): Pick<QuoteInput, "calc"> {
+  const input = draft.frozenInput ?? draft.calculation;
+  if (!input) return { calc: CALC_VERSION };
+  return input.calc === undefined ? {} : { calc: input.calc };
 }
 
 /** What the panels see when deriving the quote itself threw (a corrupted value somewhere): an error state, never a blank price. */

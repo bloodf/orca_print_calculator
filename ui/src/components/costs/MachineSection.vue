@@ -72,7 +72,7 @@ const amount = computed(() => sectionAmount("energy", "depreciation", "maintenan
   <Section id="machine" help="machine" :icon="I.zap" tone="orange" :amount="amount.amount" :partial="amount.partial" :title="t('section.machine')" :summary="summary" :open="open" :overridden="hasOverride(KEYS)" :invalid="hasProblem('costs')" @update:open="setOpen">
     <div class="form-grid">
       <template v-if="model || frozen">
-        <FrozenNote v-if="frozen || store.draft.applied" class="wide" />
+        <FrozenNote class="wide" />
         <NumberField
           :model-value="watts" :label="t('field.watts')" :scale="1" :step="10" :min="1" :max="5000" unit="W" :helper="frozen ? undefined : savedFor" :readonly="locked"
           @update:model-value="(v) => v !== null && !locked && patchPrinter(model!, { watts: v }, true)"

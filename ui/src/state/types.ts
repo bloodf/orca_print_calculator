@@ -114,6 +114,8 @@ export type Draft = {
   /** The saved quote's whole engine input and the defaults read back from it: while set, they replace today's settings. */
   frozenInput?: QuoteInput | null;
   frozenDefaults?: Defaults | null;
+  /** Calculation retained after releasing frozenInput. An empty stamp preserves a pre-versioned quote. */
+  calculation?: Pick<QuoteInput, "calc">;
   /** Current settings explicitly applied to this saved quote. Calculator edits can still change this copy. */
   applied?: {
     currency: string;

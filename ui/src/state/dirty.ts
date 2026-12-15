@@ -53,7 +53,9 @@ export function isDirty(): boolean {
   const q = savedOf();
   const d = store.draft;
   return !q || !!q.needsReview !== (!!d.needsReview || hasInvalidFields.value)
-    || q.title !== d.title || q.customer !== d.customer || q.note !== d.note || stable(q.input) !== stable(derived.value.quoteInput)
+    || q.title !== d.title || q.customer !== d.customer || q.note !== d.note
+    // Opening supplies one for an omitted unitsPerSet. Only this comparison uses that default, never the revision or save base.
+    || stable(q.input.unitsPerSet === undefined ? { ...q.input, unitsPerSet: 1 } : q.input) !== stable(derived.value.quoteInput)
     || q.channelId !== derived.value.selectedChannelId || q.currency !== currency.value // the input holds every compared channel, not which one is sold
     || stable(q.plates) !== stable(derived.value.snapshots); // a gap confirmed on the open quote is an edit
 }

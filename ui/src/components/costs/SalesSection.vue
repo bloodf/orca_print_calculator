@@ -58,7 +58,7 @@ const amount = computed(() => (charges.value ? m(charges.value.fees + charges.va
 
 <template>
   <Section id="sales" help="sales" :icon="I.store" tone="teal" :amount="amount" :title="t('section.sales')" :summary="summary" :open="open" :overridden="hasOverride(KEYS)" :invalid="bad" @update:open="setOpen">
-    <FrozenNote v-if="frozen || store.draft.applied" />
+    <FrozenNote />
     <div v-if="channel && tier && single" class="form-grid">
       <PercentField :model-value="tier.pctBp" :label="t('field.fee')" :max="9000 - channel.taxBp" :step="50" :helper="t('field.feeHelp')" :readonly="locked" @update:model-value="setFee" />
       <MoneyField :model-value="tier.fixedMinor" :label="t('field.fixedFee')" :digits="digits" :currency="currency" :step="10 ** digits" :helper="saved" :readonly="locked || foreignCurrency" @update:model-value="setFixed" />
