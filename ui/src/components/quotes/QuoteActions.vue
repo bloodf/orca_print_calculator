@@ -2,20 +2,24 @@
 // The quote's actions, in the price panel's footer: save, print, CSV, and the order total. A blocked print or export is
 // disabled and points at its reason (the incomplete notice, or the line here), which is said once.
 import Button from "primevue/button";
-import { computed } from "vue";
-import { OuiIcon } from "@orca-plugins/ui-foundation/src/components";
+import { computed, watch } from "vue";
+import { dismissToast, OuiIcon } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
 import { intlLocale, t } from "../../i18n";
 import { quoteNo } from "../../format";
 import { exportBlock, exportQuote, isDirty, previewDraft, savedOf } from "../../quoteFlow";
 import { reloadQuotes, saveBusy, saveQuote } from "../../state/quotes";
-import { draftConflict } from "../../state/dirty";
+import { draftConflict, pendingSave } from "../../state/dirty";
 import { patchDraft, setView, store } from "../../state/store";
 import { hasInvalidFields } from "../../state/invalid";
 import { priced, m } from "../price/priceState";
 import LastExport from "./LastExport.vue";
 
 const saved = computed(() => savedOf());
+// A revised save supersedes the old button. Switching drafts leaves the other draft's retry available.
+watch([() => pendingSave.value?.retryToast, () => store.draft.gen], ([, gen], [toast, previous]) => {
+  if (toast && gen === previous) dismissToast(toast);
+});
 const dirty = computed(() => isDirty());
 const blockKey = computed(() => exportBlock());
 const gapBlock = computed(() => blockKey.value === "quote.blockedUnknown" || blockKey.value === "quote.blockedIncomplete");
@@ -28,7 +32,7 @@ const total = computed(() => (priced.value && store.draft.quantity > 1 ? t("bar.
 <template>
   <div class="qa">
     <div class="oui-row actions">
-      <template v-if="draftConflict">
+      <template v-if="draftConflict || pendingSave?.asNew">
         <Button id="qa-save" type="button" :disabled="saveBusy" :aria-busy="saveBusy ? 'true' : undefined" @click="saveQuote(true)"><OuiIcon :icon="I.save" :size="14" /><span>{{ t("quote.saveAsNew") }}</span></Button>
         <Button v-if="store.quotesNeedReload" text severity="secondary" type="button" @click="reloadQuotes">{{ t("quote.reload") }}</Button>
         <Button v-else text severity="secondary" type="button" @click="setView('quotes')">{{ t("quote.openList") }}</Button>
@@ -36,6 +40,7 @@ const total = computed(() => (priced.value && store.draft.quantity > 1 ? t("bar.
       <template v-else-if="!saved || dirty">
         <Button id="qa-save" type="button" :disabled="saveBusy" :aria-busy="saveBusy ? 'true' : undefined" @click="saveQuote()"><OuiIcon :icon="I.save" :size="14" /><span>{{ saved ? t("quote.saveChanges") : t("quote.save") }}</span></Button>
         <Button v-if="saved" text severity="secondary" type="button" :disabled="saveBusy" :aria-busy="saveBusy ? 'true' : undefined" @click="saveQuote(true)">{{ t("quote.saveAsNew") }}</Button>
+        <Button v-if="pendingSave" text severity="secondary" type="button" @click="setView('quotes')">{{ t("quote.openList") }}</Button>
       </template>
       <template v-else>
         <span class="oui-meta saved"><OuiIcon :icon="I.check" :size="14" tone="success" />{{ t("quote.savedAs", { no }) }}</span>
