@@ -8,9 +8,11 @@ import * as I from "@orca-plugins/ui-foundation/src/icons";
 import { lead } from "../base/lead";
 import Segmented from "../base/Segmented.vue";
 import { t } from "../../i18n";
+import type { MessageKey } from "../../i18n/messages";
 import { exportBlock, exportQuote, savedExportBlock, sheetFor } from "../../quoteFlow";
 import { buildSheetModel } from "../../quoteExport";
 import { closePreview, currency, derived, patchSettings, plateOrigin, store } from "../../state/store";
+import type { SheetDetails } from "../../state/types";
 import { gotoSettings } from "../costs/shared";
 import QuoteSheet from "./QuoteSheet.vue";
 
@@ -20,6 +22,24 @@ const mode = computed({
 });
 const now = new Date().toISOString();
 const saved = computed(() => store.previewQuote);
+const sheetFields = Object.entries({
+  payment: "sheet.payment", validityDays: "sheet.validityPeriod", shopName: "sheet.shopName", taxId: "sheet.taxId",
+  phone: "sheet.phone", email: "sheet.email", website: "sheet.website", address: "sheet.address",
+  footer: "sheet.footer", accent: "sheet.accent",
+} satisfies Record<keyof SheetDetails, MessageKey>);
+const sheetOrigin = computed(() => {
+  if (!saved.value) return null;
+  // Match the spread in sheetFor: even an empty string or zero overrides the current setting.
+  const keys = Object.keys(saved.value.sheet ?? {});
+  const missing = sheetFields.filter(([key]) => !keys.includes(key));
+  const hint = missing.length === sheetFields.length ? "sheet.noSheetHint"
+    : missing.length ? "sheet.partialHint" : "sheet.frozenHint";
+  const current = missing.map(([, label]) => t(label));
+  if (!keys.includes("logo")) current.push(t("sheet.logo"));
+  if (!keys.includes("showMade")) current.push(t("sheet.appCredit"));
+  current.push(t("header.language"), t("sheet.detailLevel"));
+  return { hint: t(hint), current: current.join(" · ") };
+});
 const model = computed(() => {
   if (saved.value) return sheetFor(saved.value, mode.value === "itemized");
   const d = derived.value;
@@ -53,13 +73,16 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKey));
       <Button :ref="(c) => (back = elOf(c))" text type="button" @click="close"><OuiIcon :icon="I.chevronLeft" /><span>{{ t("sheet.back") }}</span></Button>
       <Segmented v-model="mode" small :label="t('quote.print')" :options="[{ value: 'itemized', label: t('sheet.itemized') }, { value: 'summary', label: t('sheet.summary') }]" />
       <span class="grow" />
-      <span v-if="saved?.sheet" class="sm oui-muted">{{ t("sheet.frozenHint") }}</span>
       <Button text type="button" @click="editDetails"><OuiIcon :icon="I.edit" /><span>{{ t("sheet.editDetails") }}</span></Button>
       <template v-if="!block">
         <Button severity="secondary" type="button" @click="exportQuote('html', saved)"><OuiIcon :icon="I.download" /><span>{{ t("sheet.saveHtml") }}</span></Button>
         <Button type="button" @click="printNow"><OuiIcon :icon="I.file" /><span>{{ t("sheet.printPdf") }}</span></Button>
       </template>
     </div>
+    <p v-if="sheetOrigin" class="warn app-chrome sm oui-muted" role="note">
+      {{ sheetOrigin.hint }} {{ t("sheet.fromSettings") }}<br>
+      <strong>{{ sheetOrigin.current }}</strong>
+    </p>
     <OuiBanner :show="stale" class="warn app-chrome" tone="warn" dismissible :dismiss-key="`preview-stale:${staleKey}`" :close-label="t('common.close')" :title="lead(t('sheet.staleWarning'))[0]">{{ lead(t("sheet.staleWarning"))[1] }}</OuiBanner>
     <OuiBanner :show="imported" class="warn app-chrome" tone="info" dismissible :dismiss-key="`preview-imported:${importKey}`" :close-label="t('common.close')" :title="lead(t('sheet.importedWarning'))[0]">{{ lead(t("sheet.importedWarning"))[1] }}</OuiBanner>
     <QuoteSheet v-if="model && !block" :model="model" />
