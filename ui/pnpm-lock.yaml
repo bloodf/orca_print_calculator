@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@orca-plugins/ui-foundation':
-        specifier: file:../../../packages/orca-plugins-ui-foundation-6.0.0.tgz
-        version: file:../../../packages/orca-plugins-ui-foundation-6.0.0.tgz(clsx@2.1.1)(reka-ui@2.12.0(vue@3.5.47(typescript@7.0.2)))(tailwind-merge@3.7.3)(vue@3.5.47(typescript@7.0.2))
+        specifier: github:bloodf/orca-ui-foundation#v6.0.0
+        version: https://codeload.github.com/bloodf/orca-ui-foundation/tar.gz/1653f285fff0bb052e7b491b15429e876241f0b9(clsx@2.1.1)(reka-ui@2.12.0(vue@3.5.47(typescript@7.0.2)))(tailwind-merge@3.7.3)(vue@3.5.47(typescript@7.0.2))
       clsx:
         specifier: 2.1.1
         version: 2.1.1
@@ -129,8 +129,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@orca-plugins/ui-foundation@file:../../../packages/orca-plugins-ui-foundation-6.0.0.tgz':
-    resolution: {integrity: sha512-hZDf91sA8h9uZ2VnWVdGMAKokpkvzwCcI09jy5+DPGOzTEWT0GN0J56jKipgMW7CvAODfckudcmbufdTaQH7Wg==, tarball: file:../../../packages/orca-plugins-ui-foundation-6.0.0.tgz}
+  '@orca-plugins/ui-foundation@https://codeload.github.com/bloodf/orca-ui-foundation/tar.gz/1653f285fff0bb052e7b491b15429e876241f0b9':
+    resolution: {gitHosted: true, integrity: sha512-XXpRoH1bDebR0dHWZewJWADXwHr0D1K1X+TYf838d1xMWeeLCwG9RS9TF5vdeRulL7z6GoqWv48/ntm2cEqiYg==, tarball: https://codeload.github.com/bloodf/orca-ui-foundation/tar.gz/1653f285fff0bb052e7b491b15429e876241f0b9}
     version: 6.0.0
     peerDependencies:
       clsx: ^2.1.1
@@ -1280,7 +1280,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@orca-plugins/ui-foundation@file:../../../packages/orca-plugins-ui-foundation-6.0.0.tgz(clsx@2.1.1)(reka-ui@2.12.0(vue@3.5.47(typescript@7.0.2)))(tailwind-merge@3.7.3)(vue@3.5.47(typescript@7.0.2))':
+  '@orca-plugins/ui-foundation@https://codeload.github.com/bloodf/orca-ui-foundation/tar.gz/1653f285fff0bb052e7b491b15429e876241f0b9(clsx@2.1.1)(reka-ui@2.12.0(vue@3.5.47(typescript@7.0.2)))(tailwind-merge@3.7.3)(vue@3.5.47(typescript@7.0.2))':
     dependencies:
       clsx: 2.1.1
       reka-ui: 2.12.0(vue@3.5.47(typescript@7.0.2))
