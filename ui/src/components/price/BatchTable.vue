@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // "Batch pricing": one row per discount tier plus the current quantity, priced on the selected channel.
 // The discount cell shows what the customer really gets after rounding; the nominal tier is a second muted line.
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { computed, useId } from "vue";
 import { t } from "../../i18n";
 import { derived, patchDefaults, patchDraft, result, store } from "../../state/store";

@@ -1,14 +1,12 @@
 <script setup lang="ts">
 // App shell: skip link, app bar, the view for the selected tab, host-error screen, price live region, toasts.
-import Button from "primevue/button";
-import { usePrimeVue } from "primevue/config";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from "vue";
 import AppHeader from "./components/AppHeader.vue";
 import HelpGuide from "./components/HelpGuide.vue";
-import { OuiEmpty, OuiIcon, OuiPanel, OuiToastHost, useToast } from "@orca-plugins/ui-foundation/src/components";
+import { OuiEmpty, OuiIcon, OuiPanel, OuiToastHost, setOuiLocale, useToast } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
 import { currentLocale, t } from "./i18n";
-import { primeLocale } from "./orcaUi";
 import { priceAnnouncement } from "./state/announce";
 import { currency, derived, init, loadState, locale, setView, store } from "./state/store";
 import CalculatorView from "./views/CalculatorView.vue";
@@ -18,10 +16,8 @@ import StockView from "./views/StockView.vue";
 
 const DevBar = import.meta.env.DEV ? defineAsyncComponent(() => import("./mock/DevBar.vue")) : null;
 
-// PrimeVue's own strings (dialog close, empty table, ...) follow the plugin language, which Settings can change at runtime.
-const pv = usePrimeVue();
-const enLocale = { ...pv.config.locale } as NonNullable<typeof pv.config.locale>;
-watch(currentLocale, (l) => { pv.config.locale = { ...enLocale, ...primeLocale(l) } as typeof enLocale; }, { immediate: true });
+// The foundation's own strings (dialog close, empty lists, ...) follow the plugin language, which Settings can change at runtime.
+watch(currentLocale, (l) => setOuiLocale(l), { immediate: true });
 
 // Reuse the one notification host. QuoteActions supplies a place for it only while the affected draft is on screen.
 const quoteNoticeTarget = shallowRef<HTMLElement | null>(null);

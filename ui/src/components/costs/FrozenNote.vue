@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 // A saved calculation can outlive its frozen settings and plates.
 import { computed } from "vue";
 import { t } from "../../i18n";

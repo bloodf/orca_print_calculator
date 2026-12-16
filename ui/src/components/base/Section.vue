@@ -2,7 +2,7 @@
 // A disclosure row. `box` is a row of the Costs panel: icon tile in the hue of its subject, name over a one-line summary,
 // the amount, the chevron. `flush` is a quiet heading inside the price panel (breakdown, channels, batch).
 // `jump` is a row with nothing to open: its values are edited somewhere else on the page, and pressing it goes there.
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { computed, ref, watch } from "vue";
 import { OuiIcon, type OuiIconData, type OuiTone } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";

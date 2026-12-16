@@ -168,7 +168,7 @@ describe("exact material rates through line rounding", () => {
     expect(txt(row.root)).toContain("$8.50/kg");
     row.root.querySelector<HTMLButtonElement>(".actions button")!.click();
     await settle();
-    expect(txt(document.querySelector(".p-listbox-option [data-spool='1']"))).toContain("$8.50");
+    expect(txt(document.querySelector(".oui-listbox-option [data-spool='1']"))).toContain("$8.50");
     row.app.unmount();
   });
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Checkbox from "primevue/checkbox";
+import Checkbox from "@orca-plugins/ui-foundation/src/ui/Checkbox.vue";
 import { computed, nextTick, ref, useId, watch } from "vue";
 import { LEGACY_CALC, PIECE_CALC, type PlateRow } from "../../engine/quote";
 import { duration, grams, money, slicedTime, date } from "../../format";

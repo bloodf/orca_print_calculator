@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import InputGroup from "primevue/inputgroup";
-import InputGroupAddon from "primevue/inputgroupaddon";
-import InputText from "primevue/inputtext";
+import InputGroup from "@orca-plugins/ui-foundation/src/ui/InputGroup.vue";
+import InputGroupAddon from "@orca-plugins/ui-foundation/src/ui/InputGroupAddon.vue";
+import InputText from "@orca-plugins/ui-foundation/src/ui/InputText.vue";
 import { computed, onBeforeUnmount, ref, useId, watch } from "vue";
 import { intlLocale, t } from "../../i18n";
 import { markInvalid } from "../../state/invalid";
@@ -126,7 +126,7 @@ function onKey(e: KeyboardEvent): void {
 .nf-head { min-height: 24px; }
 .nf-head > * + * { margin-left: 4px; }
 .nf-box :deep(.nf-input) { flex: 1 1 auto; min-width: 0; text-align: right; }
-.nf-box :deep(.p-inputgroupaddon) { padding-inline: 8px; font-size: var(--oui-text-sm); }
+.nf-box :deep(.oui-inputgroupaddon) { padding-inline: 8px; font-size: var(--oui-text-sm); }
 .nf-help { margin: 2px 0 0; color: var(--oui-muted); }
 .nf-help.bad { color: var(--oui-danger); }
 </style>

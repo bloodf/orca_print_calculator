@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // "Where the price goes": one segmented bar of the price (each cost line, the channel fees, the tax and the profit, in the
 // hue of its subject) over a legend with each line's share and amount. The number is always in text beside the mark.
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { computed, ref } from "vue";
 import { mulDivRound } from "../../engine/costs";
 import { EXACT_COST_CALC, LEGACY_CALC, PIECE_CALC } from "../../engine/quote";

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 // Settings › About: version, permission line, README address, Reset all settings (docs/ux.md §5.3 Settings 9, §7.5).
 import { onBeforeUnmount, ref } from "vue";
 import { t } from "../../i18n";

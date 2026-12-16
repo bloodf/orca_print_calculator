@@ -1,5 +1,5 @@
-// The Vue + PrimeVue migration, as properties of the code and of the running app (not of any particular markup):
-// no hand-made controls left in the shipped components, PrimeVue strings follow the plugin language, the host theme drives the shared
+// The Vue + foundation primitives (Tailwind CSS 4, Reka UI) setup, as properties of the code and of the running app (not of any particular markup):
+// no hand-made controls left in the shipped components, the foundation's strings follow the plugin language, the host theme drives the shared
 // palette, and dialogs hand focus back to something that still exists.
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { defineComponent, h, nextTick, type App as VueApp } from "vue";
@@ -29,7 +29,7 @@ describe("no hand-made controls in the shipped components", () => {
     const hits = files.filter((f) => text(f).includes(needle)).map((f) => f.replace(SRC, ""));
     expect(hits).toEqual([]);
   });
-  test("the only native <input> are the two hidden file pickers a PrimeVue button opens", () => {
+  test("the only native <input> are the two hidden file pickers a foundation button opens", () => {
     const hits = files.flatMap((f) => [...text(f).matchAll(/<input\b[^>]*>/g)].map((m) => `${f.replace(SRC, "")}: ${m[0]}`));
     expect(hits).toHaveLength(2);
     for (const h of hits) expect(h).toMatch(/type="file"[^>]*class="hidden"[^>]*aria-hidden="true"/);
@@ -38,8 +38,11 @@ describe("no hand-made controls in the shipped components", () => {
     const hits = files.filter((f) => text(f).includes("<table")).map((f) => f.replace(SRC, "")).sort();
     expect(hits).toEqual(["components/price/BatchTable.vue", "components/price/ChannelComparison.vue", "components/quotes/QuoteSheet.vue", "views/QuotesView.vue", "views/StockView.vue"]);
   });
-  test("PrimeVue is imported component by component (no barrel, no add-on libraries)", () => {
-    for (const f of files) for (const m of text(f).matchAll(/from "(primevue[^"]*|@primevue[^"]*|primeflex[^"]*)"/g)) expect(m[1], f).toMatch(/^primevue\/[a-z]+$/);
+  test("the primitives are imported one by one from the foundation (no barrel, nothing of PrimeVue)", () => {
+    for (const f of files) {
+      expect(text(f), f).not.toMatch(/from "(primevue|@primevue|@primeuix|primeflex)[^"]*"/);
+      for (const m of text(f).matchAll(/from "(@orca-plugins\/ui-foundation\/src\/ui[^"]*)"/g)) expect(m[1], f).toMatch(/^@orca-plugins\/ui-foundation\/src\/ui\/[A-Za-z]+\.vue$/);
+    }
   });
   test("no remote assets or sibling-plugin imports", () => {
     for (const f of files) {
@@ -49,7 +52,7 @@ describe("no hand-made controls in the shipped components", () => {
   });
 });
 
-describe("language and theme reach PrimeVue", () => {
+describe("language and theme reach the foundation", () => {
   let app: VueApp | null = null;
   let root: HTMLElement | null = null;
   beforeEach(() => { vi.useRealTimers(); setLocale("en"); });
@@ -78,7 +81,7 @@ describe("language and theme reach PrimeVue", () => {
     expect(document.activeElement).toBe(opener);
   });
 
-  test("changing the language in Settings changes PrimeVue's own strings too (dialog close button)", async () => {
+  test("changing the language in Settings changes the foundation's own strings too (dialog close button)", async () => {
     window.orca = createMockHost("ok");
     root = document.body.appendChild(document.createElement("div"));
     app = createOrcaApp({ render: () => h(AppRoot) });

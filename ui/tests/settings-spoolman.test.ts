@@ -44,7 +44,7 @@ describe("Spoolman test connection", () => {
     byText(root, "button", t("spoolman.test"))!.click();
     await flush();
     expect(root.textContent).toContain("Start the address with http:// or https://.");
-    // A plain alert line under the field, as in the first-run checklist (PrimeVue Message cost 15 kB of the page for this one line).
+    // A plain alert line under the field, as in the first-run checklist (a Message component cost 15 kB of the page for this one line).
     const err = root.querySelector("#settings-spoolman-err")!;
     expect(err.tagName).toBe("P");
     expect(err.getAttribute("role")).toBe("alert");

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Inline 3-step setup checklist above the plate list; never a modal (docs/ux.md §2.4).
 // A row shows its check as soon as its value is valid, but collapses only when focus leaves it, so typing is never interrupted.
-import Button from "primevue/button";
-import InputText from "primevue/inputtext";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
+import InputText from "@orca-plugins/ui-foundation/src/ui/InputText.vue";
 import { computed, nextTick, reactive, ref, watch } from "vue";
 import { money, percent, perKwh } from "../format";
 import { t } from "../i18n";

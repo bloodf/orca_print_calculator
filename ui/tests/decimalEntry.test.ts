@@ -1,5 +1,5 @@
 // "2.5" typed or pasted into a decimal field means two and a half in every language, also where the decimal sign is ","
-// (de, es, pt-BR). The fields are plain text inputs parsed by engine/money.ts, not PrimeVue InputNumber, so no key is dropped.
+// (de, es, pt-BR). The fields are plain text inputs parsed by engine/money.ts, not the foundation's InputNumber, so no key is dropped.
 import { afterEach, describe, expect, test } from "vitest";
 import { nextTick, type App, type Component } from "vue";
 import MoneyField from "../src/components/base/MoneyField.vue";

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // In-tab quote preview, a sub-state of Calculator (docs/ux.md §5.3). Only the sheet prints (theme.css hides .app-chrome).
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { elOf } from "../base/el";
 import { OuiBanner, OuiIcon } from "@orca-plugins/ui-foundation/src/components";

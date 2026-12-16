@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Settings › Sales channels: Direct plus whatever the user adds; inline editor, one row open at a time (docs/ux.md §5.3).
-import Button from "primevue/button";
-import Checkbox from "primevue/checkbox";
-import RadioButton from "primevue/radiobutton";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
+import Checkbox from "@orca-plugins/ui-foundation/src/ui/Checkbox.vue";
+import RadioButton from "@orca-plugins/ui-foundation/src/ui/RadioButton.vue";
 import { computed, nextTick, ref } from "vue";
 import { money, percent } from "../../format";
 import { t } from "../../i18n";

@@ -1,4 +1,4 @@
-// Helpers for driving PrimeVue overlays (Select, Menu) in jsdom: they render into <body>, animate in and out, and need a few ticks.
+// Helpers for driving the foundation's overlays (Select, Menu) in jsdom: they render into <body>, animate in and out, and need a few ticks.
 import { vi } from "vitest";
 import { nextTick } from "vue";
 
@@ -12,23 +12,23 @@ export const settle = async (ms = 40): Promise<void> => {
 };
 export const combo = (root: ParentNode, nth = 0): HTMLElement => [...root.querySelectorAll<HTMLElement>("[role=combobox]")][nth]!;
 const optionEls = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>("[role=option]")];
-/** Open a PrimeVue Select, read its option labels, close it again. */
+/** Open a Select, read its option labels, close it again. */
 export async function optionLabels(root: ParentNode, nth = 0): Promise<string[]> {
   const c = combo(root, nth);
-  (c.closest(".p-select") as HTMLElement).click();
+  (c.closest(".oui-select") as HTMLElement).click();
   await settle();
   const labels = optionEls().map((o) => (o.textContent ?? "").trim());
   c.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }));
   await settle();
   return labels;
 }
-/** Open a PrimeVue Select and pick the option with this visible label. */
+/** Open a Select and pick the option with this visible label. */
 export async function choose(root: ParentNode, label: string, nth = 0): Promise<void> {
-  (combo(root, nth).closest(".p-select") as HTMLElement).click();
+  (combo(root, nth).closest(".oui-select") as HTMLElement).click();
   await settle();
   const o = optionEls().find((x) => (x.textContent ?? "").trim() === label);
   if (!o) throw new Error(`no option "${label}" among ${optionEls().map((x) => x.textContent?.trim()).join(", ")}`);
-  o.click(); // PrimeVue 5 selects an option on click
+  o.click(); // an option is chosen on click
   await settle();
 }
 export const selectedLabel = (root: ParentNode, nth = 0): string => (combo(root, nth).textContent ?? "").trim();

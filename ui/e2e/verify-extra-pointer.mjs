@@ -29,13 +29,13 @@ async function prepare({ call, init, goto, size, evaluate }, lang) {
   const step = async (expr, ms) => { await evaluate(expr); await delay(ms); };
   if (lang === "pt-BR") {
     await step("document.getElementById('oui-tab-settings').click()", 400);
-    await step(`[...document.querySelectorAll("label")].find(l => l.textContent.trim() === "Language").closest(".sf").querySelector(".p-select").click()`, 300);
+    await step(`[...document.querySelectorAll("label")].find(l => l.textContent.trim() === "Language").closest(".sf").querySelector(".oui-select").click()`, 300);
     await step(`[...document.querySelectorAll("[role=option]")].find(o => o.textContent.includes("Português")).click()`, 400);
     await step("document.getElementById('oui-tab-calc').click()", 500);
   }
   assert.deepEqual(await evaluate("[innerWidth,innerHeight,devicePixelRatio,document.documentElement.lang,document.documentElement.classList.contains('orca-dark')]"),
     [Number(width), 450, 2, lang, theme === "dark"]);
-  await step("document.querySelector('#price .p-select').click()", 300);
+  await step("document.querySelector('#price .oui-select').click()", 300);
   await step("Array.from(document.querySelectorAll('[role=option]')).at(-1).click()", 400);
   await step("document.getElementById('qa-save').click()", 900);
   await step("document.querySelector('[data-section=extras] .sec-btn[aria-expanded=false]')?.click()", 400);
@@ -45,7 +45,7 @@ async function prepare({ call, init, goto, size, evaluate }, lang) {
 
 function observe() {
   const row = document.querySelector("[data-section=extras] .xrow");
-  const field = row.querySelector("[data-extra-name]"), select = row.querySelector(".p-select");
+  const field = row.querySelector("[data-extra-name]"), select = row.querySelector(".oui-select");
   const combo = select.querySelector("[role=combobox]"), toast = document.querySelector(".oui-toast[role=status]");
   const target = el => select.contains(el) ? "select" : toast.contains(el) ? "toast" : el?.localName;
   const events = [];
@@ -54,7 +54,7 @@ function observe() {
   }
   window.readExtra = () => {
     const r = select.getBoundingClientRect(), s = toast.getBoundingClientRect();
-    const icon = select.querySelector(".p-select-dropdown svg").getBoundingClientRect();
+    const icon = select.querySelector(".oui-select-dropdown svg").getBoundingClientRect();
     const error = row.querySelector("[role=alert]");
     return {
       box: [r.x, r.y, r.width, r.height], arrow: [icon.x + icon.width / 2, icon.y + icon.height / 2],

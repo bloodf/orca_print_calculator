@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 // Extras and stock › catalog: items the user adds to quotes often, with an optional count on hand (never deducted automatically).
 import { computed } from "vue";
 import { t } from "../../i18n";

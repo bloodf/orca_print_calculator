@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// Anchored overlay on PrimeVue's Popover (teleported to <body>, focus trapped, Esc and outside click dismiss, aria-modal).
+// Anchored overlay on the foundation's Popover (teleported to <body>, Esc and outside click dismiss).
 // Driven by `open` + `anchor`; focus goes to the first field on open and back to the anchor on close.
-import PvPopover from "primevue/popover";
+import PvPopover from "@orca-plugins/ui-foundation/src/ui/Popover.vue";
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 const props = defineProps<{ open: boolean; anchor: HTMLElement | null; label: string }>();
@@ -32,7 +32,7 @@ watch(() => [props.open, props.anchor] as const, ([o]) => {
   if (o) show();
   else if (live) pop.value?.hide();
 });
-// PrimeVue renders the overlay through a Portal that mounts a tick after this component; showing before that skips the enter hook.
+// The overlay is rendered through a portal that mounts a tick after this component; showing before that skips the enter hook.
 onMounted(() => { void nextTick(() => { if (props.open) show(); }); });
 onBeforeUnmount(() => { live = false; });
 </script>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 // Flags under the price: only true flags render, bad first (docs/ux.md §6.12). Tone is icon + sr text, never colour alone.
 import { computed } from "vue";
 import { t } from "../../i18n";

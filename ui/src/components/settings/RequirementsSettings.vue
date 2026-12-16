@@ -3,7 +3,7 @@
 // without them (filament prices then come from the Orca presets), so one that is absent is an `optional` missing row: a
 // neutral chip, with how to get it. A Spoolman that was set up and does not answer is the one warning. One "Check again"
 // (the list's) looks for both. Where the host looked for Spooler (file names, the data folder) is for the log, not for the page.
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { computed, ref } from "vue";
 import { copyText } from "../../clipboard";
 import { t } from "../../i18n";

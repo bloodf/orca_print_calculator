@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // What the quote is called and who it is for: title, customer, and a note for the customer behind "Add a note".
-import Button from "primevue/button";
-import InputText from "primevue/inputtext";
-import Textarea from "primevue/textarea";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
+import InputText from "@orca-plugins/ui-foundation/src/ui/InputText.vue";
+import Textarea from "@orca-plugins/ui-foundation/src/ui/Textarea.vue";
 import { computed, nextTick, ref } from "vue";
 import { OuiIcon } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";

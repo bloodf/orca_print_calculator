@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 // Shipping (docs/ux.md §5.3): mode + amount; one overridable default object {mode, minor}.
 import { computed } from "vue";
 import { intlLocale, t } from "../../i18n";

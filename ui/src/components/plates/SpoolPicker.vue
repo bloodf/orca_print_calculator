@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import IconField from "primevue/iconfield";
-import InputIcon from "primevue/inputicon";
-import InputText from "primevue/inputtext";
-import Listbox from "primevue/listbox";
+import IconField from "@orca-plugins/ui-foundation/src/ui/IconField.vue";
+import InputIcon from "@orca-plugins/ui-foundation/src/ui/InputIcon.vue";
+import InputText from "@orca-plugins/ui-foundation/src/ui/InputText.vue";
+import Listbox from "@orca-plugins/ui-foundation/src/ui/Listbox.vue";
 import { computed, ref, useId, watch } from "vue";
 import { grams, safeColor } from "../../format";
 import { spoolFraction } from "../../spoolFill";
@@ -77,7 +77,7 @@ const byId = (id: string | null): Opt | undefined => flat.value.find((o) => o.id
 // Enter in the search picks the first result (the best fit); ArrowDown moves into the list.
 function onSearchKey(e: KeyboardEvent): void {
   if (e.key === "Enter") { e.preventDefault(); pick(flat.value[0]); }
-  else if (e.key === "ArrowDown") { e.preventDefault(); list.value?.$el?.querySelector<HTMLElement>(".p-listbox-list")?.focus(); }
+  else if (e.key === "ArrowDown") { e.preventDefault(); list.value?.$el?.querySelector<HTMLElement>(".oui-listbox-list")?.focus(); }
 }
 const lid = `sp-${useId()}`;
 const typed = computed(() => manualOf(props.match.slot, store.settings, currency.value) ?? null);
@@ -121,7 +121,7 @@ const typed = computed(() => manualOf(props.match.slot, store.settings, currency
 <style scoped>
 .picker > * + * { margin-top: 8px; }
 .search { display: block; }
-.list :deep(.p-listbox-option) { padding: 0; }
+.list :deep(.oui-listbox-option) { padding: 0; }
 .opt { display: flex; align-items: center; width: 100%; min-height: 36px; padding: 6px 12px; }
 .opt > * + * { margin-left: 8px; }
 .text { display: flex; flex-direction: column; flex: 1; min-width: 0; }

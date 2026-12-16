@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 // Machine and energy (docs/ux.md §5.3). Printer-scoped fields save to the printer profile; the rest are overridable defaults.
 import { computed } from "vue";
 import { intlLocale, t } from "../../i18n";

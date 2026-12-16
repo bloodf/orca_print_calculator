@@ -3,7 +3,7 @@
 // `?lang=` accepts a language the plugin has, by its code or a regional form of it (en, en-US, pt, pt-BR, es, de, zh, zh-CN, pl, pl_PL, ru, ru_RU,
 // case-insensitive); anything else is ignored. It is applied once the
 // state has loaded, because loading replaces the settings (and with them the language).
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { ref, watch } from "vue";
 import { isLocale, LOCALES, resolveLocale } from "../i18n";
 import { derived, patchDraft, setLanguage, setView, store } from "../state/store";

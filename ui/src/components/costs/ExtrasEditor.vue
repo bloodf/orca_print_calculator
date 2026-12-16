@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Extras rows + "+ Extra" catalog menu (docs/ux.md §5.3). Rows are per-quote; removing a row offers Undo.
-import Button from "primevue/button";
-import InputText from "primevue/inputtext";
-import Menu from "primevue/menu";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
+import InputText from "@orca-plugins/ui-foundation/src/ui/InputText.vue";
+import Menu from "@orca-plugins/ui-foundation/src/ui/Menu.vue";
 import { computed, nextTick, ref } from "vue";
 import { intlLocale, t } from "../../i18n";
 import { money } from "../../format";
@@ -79,7 +79,7 @@ function saveToCatalog(r: QuoteExtra): void {
   showToast({ title: t("extras.saved") });
   void nextTick().then(() => document.getElementById(`xn-${r.key}`)?.focus()); // the pressed button is gone
 }
-// PrimeVue's Menu gives the menu role, arrow/Home/End keys, Esc and focus return; the items are the catalog plus "custom".
+// The foundation's Menu gives the menu role, arrow/Home/End keys, Esc and focus return; the items are the catalog plus "custom".
 type MenuRow = { key: string; label: string; price?: string; custom?: boolean; command: () => void };
 const menuItems = computed<MenuRow[]>(() => [
   // catalog prices are in today's currency: not offered to a quote in another one
@@ -129,7 +129,7 @@ const menuItems = computed<MenuRow[]>(() => [
 .xrow:first-of-type { padding-top: 0; }
 /* Keep blur validation in the label row so the pointer stays over the field it pressed. */
 .xname { grid-column: 1 / -1; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--oui-s2); align-items: center; }
-.xname :deep(.p-inputtext) { grid-column: 1 / -1; width: 100%; }
+.xname :deep(.oui-input) { grid-column: 1 / -1; width: 100%; }
 .xl { display: block; min-height: 24px; line-height: 24px; }
 .bad-text { grid-area: 1 / 2; color: var(--oui-danger); overflow-wrap: anywhere; }
 .xdel { justify-self: end; margin-bottom: 2px; }
@@ -144,7 +144,7 @@ const menuItems = computed<MenuRow[]>(() => [
 .mi.custom { color: var(--oui-primary-text); }
 /* At this width the notice no longer fits beside the list. Reserve space on initial focus. */
 @media (max-width: 543px) and (max-height: 640px) {
-  .xname :deep(.p-inputtext) { scroll-margin-block: 32px min(352px, calc(100vh - 80px)); }
+  .xname :deep(.oui-input) { scroll-margin-block: 32px min(352px, calc(100vh - 80px)); }
 }
 @media (min-width: 1100px) {
   /* In one row, let the error grow below Name without moving its neighbours. */

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 // Sales fee (docs/ux.md §5.3): the selected channel's own fees (channel-scoped, no override dot), then rounding and minimum order.
 import { computed } from "vue";
 import { intlLocale, t } from "../../i18n";

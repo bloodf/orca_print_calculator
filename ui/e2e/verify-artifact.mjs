@@ -27,7 +27,7 @@ const run = async (theme, lang, w, h, dpr, label) => {
   await delay(400);
   if (lang === "pt-BR") { // the language is a select in Settings (one page since 0.5.0); the same path a user takes
     await evaluate(call, `document.getElementById('oui-tab-settings').click(); await new Promise(r => setTimeout(r, 400));
-      const lab = [...document.querySelectorAll('label')].find(l => l.textContent.trim() === 'Language'); const sel = lab?.closest('.sf')?.querySelector('.p-select');
+      const lab = [...document.querySelectorAll('label')].find(l => l.textContent.trim() === 'Language'); const sel = lab?.closest('.sf')?.querySelector('.oui-select');
       if (!sel) throw new Error('no language select'); sel.click(); await new Promise(r => setTimeout(r, 300));
       [...document.querySelectorAll('[role=option]')].find(x => x.textContent.includes('Português')).click(); await new Promise(r => setTimeout(r, 400));
       document.getElementById('oui-tab-calc').click(); await new Promise(r => setTimeout(r, 500));`);
@@ -37,8 +37,8 @@ const run = async (theme, lang, w, h, dpr, label) => {
   const probe = await call("Runtime.evaluate", { allowUnsafeEvalBlockedByCSP: false, returnByValue: true, expression: `(() => { try { new Function("return 1")(); return "ALLOWED"; } catch (e) { return e.name + ": " + e.message.slice(0, 80); } })()` });
   r.steps.cspBlocksEval = probe.exceptionDetails ? "blocked at compile: " + (probe.exceptionDetails.exception?.description ?? "").slice(0, 100) : probe.result.value;
   r.steps.cspMeta = await evaluate(call, `return document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content ?? null;`);
-  r.steps.initial = await evaluate(call, `const root = document.documentElement; const btn = document.querySelector('.p-button-primary, #qa-save'); const cs = btn ? getComputedStyle(btn) : null;
-    return { dark: root.classList.contains('orca-dark'), lang: root.lang, bodyFont: getComputedStyle(document.body).fontSize, primaryBg: cs?.backgroundColor, primaryColor: cs?.color, radius: cs?.borderRadius, overflowX: root.scrollWidth > innerWidth, primeControls: document.querySelectorAll('.p-button, .p-inputtext, .p-select, .p-checkbox, .p-tab').length, legacy: document.querySelectorAll('.btn, .seg-opt, select, textarea').length };`);
+  r.steps.initial = await evaluate(call, `const root = document.documentElement; const btn = document.querySelector('#qa-save, .oui-btn:not([class*="oui-btn-"])'); const cs = btn ? getComputedStyle(btn) : null;
+    return { dark: root.classList.contains('orca-dark'), lang: root.lang, bodyFont: getComputedStyle(document.body).fontSize, primaryBg: cs?.backgroundColor, primaryColor: cs?.color, radius: cs?.borderRadius, overflowX: root.scrollWidth > innerWidth, uiControls: document.querySelectorAll('.oui-btn, .oui-input, .oui-select, .oui-checkbox, .oui-appbar-tab').length, legacy: document.querySelectorAll('.btn, .seg-opt, select, textarea').length };`);
   await call("Page.captureScreenshot", { format: "png" }).then((s) => writeFile(`${out}/${label}-calc.png`, Buffer.from(s.data, "base64")));
   // views through the real tabs
   for (const n of ["quotes", "stock", "settings", "calc"]) {
@@ -50,11 +50,11 @@ const run = async (theme, lang, w, h, dpr, label) => {
     const d = document.querySelector('[role=dialog]'); const opened = !!d && d.getAttribute('aria-modal') === 'true';
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); (d?.querySelector('button[aria-label]'))?.focus(); d?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); await new Promise(r => setTimeout(r, 600));
     return { opened, closed: !document.querySelector('[role=dialog]'), focusBack: document.activeElement === btn };`);
-  // channel select (PrimeVue Select) changes the channel
-  r.steps.select = await evaluate(call, `const c = document.querySelector('#price .p-select, .p-select'); c.click(); await new Promise(r => setTimeout(r, 300)); const opts = [...document.querySelectorAll('[role=option]')]; const labels = opts.map(o => o.textContent.trim()); opts[opts.length - 1].click(); await new Promise(r => setTimeout(r, 400)); return { labels, now: document.querySelector('.p-select [role=combobox]').textContent.trim() };`);
+  // channel select (foundation Select) changes the channel
+  r.steps.select = await evaluate(call, `const c = document.querySelector('#price .oui-select, .oui-select'); c.click(); await new Promise(r => setTimeout(r, 300)); const opts = [...document.querySelectorAll('[role=option]')]; const labels = opts.map(o => o.textContent.trim()); opts[opts.length - 1].click(); await new Promise(r => setTimeout(r, 400)); return { labels, now: document.querySelector('.oui-select [role=combobox]').textContent.trim() };`);
   // save a quote through the real bridge and see the confirmation
   r.steps.save = await evaluate(call, `document.getElementById('qa-save').click(); await new Promise(r => setTimeout(r, 900)); return { text: document.querySelector('.qa')?.textContent.replace(/\\s+/g, ' ').slice(0, 160), toast: !!document.querySelector('.oui-toasts .oui-toast') };`);
-  // extras menu (PrimeVue Menu) adds a custom row
+  // extras menu (foundation Menu) adds a custom row
   r.steps.extras = await evaluate(call, `const sec = document.querySelector('[data-section=extras] .sec-btn'); if (sec.getAttribute('aria-expanded') !== 'true') sec.click(); await new Promise(r => setTimeout(r, 400));
     const toggle = document.querySelector('[data-section=extras] button[aria-haspopup=menu]');
     const closed = () => toggle.getAttribute('aria-expanded') === 'false' && !toggle.hasAttribute('aria-controls');

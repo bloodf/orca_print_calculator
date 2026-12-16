@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- The panel moves to the shared Orca UI foundation 6.0.0 (Tailwind CSS 4 and Reka UI) in place of PrimeVue. No visible change is intended. The page is smaller (about 1.21 MB, from 1.37 MB) and ships the foundation's seven licence notices.
+
 ### Fixed
 
 - A conflicting quote stays open as a draft. **Save as new** assigns a fresh number. Saving from another window preserves unrelated quote changes and rejects conflicting edits or deletes. Retrying a completed save after a lost reply keeps the assigned number.

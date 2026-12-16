@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 // Narrow layout only: a 56px bar at the bottom while #price is off-screen (CalculatorView owns the IntersectionObserver).
 // Contents render only while shown, so at most one price figure is ever in the DOM.
 import { computed } from "vue";

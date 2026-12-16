@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The app bar: mark and name, the project with its printer and the Spoolman state, the four task tabs, then the page actions
 // (import, refresh, help). The state text gives way first; the tabs drop to their own line when the bar is narrow.
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { computed } from "vue";
 import { OuiAppBar, OuiIcon } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 // Why a quote can't be sent yet, field by field (docs/ux.md §6.12). A zero that an older saved quote cannot explain can be
 // confirmed here on purpose; everything else is fixed by reading the slice again. Nothing is changed unless the user presses a button.
 import { computed, nextTick } from "vue";
@@ -59,7 +59,7 @@ ul { list-style: none; padding: 0; display: grid; gap: 2px; }
 /* a sentence that runs to two lines keeps its button whole, on its first line: the text gives way, never the button */
 li { display: flex; align-items: flex-start; gap: var(--oui-s2); min-height: 26px; }
 li > :deep(.oui-icon) { flex: none; margin-top: 6px; }
-li > :deep(.p-button) { flex: none; white-space: nowrap; }
+li > :deep(.oui-btn) { flex: none; white-space: nowrap; }
 .tx { flex: 1 1 auto; min-width: 0; padding-block: 3px; }
 .use { justify-self: start; }
 </style>

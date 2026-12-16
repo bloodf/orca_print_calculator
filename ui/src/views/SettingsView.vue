@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Settings: one page per group, picked from the list (OuiSettingsPages: list beside the page, or list then page when narrow). Nothing here has a Save button: changes are
 // saved as they are made, and the one bar at the bottom says so (or says that saving failed, with Retry).
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { OuiFormSection, OuiIcon, OuiSettingsPages, OuiStatus, type OuiIconData, type OuiTone } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";

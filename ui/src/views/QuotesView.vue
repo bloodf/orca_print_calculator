@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // Saved quotes: search, reopen, duplicate, print, CSV, delete with undo. Frozen snapshots, never recomputed here.
-import Button from "primevue/button";
-import IconField from "primevue/iconfield";
-import InputIcon from "primevue/inputicon";
-import InputText from "primevue/inputtext";
-import Menu from "primevue/menu";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
+import IconField from "@orca-plugins/ui-foundation/src/ui/IconField.vue";
+import InputIcon from "@orca-plugins/ui-foundation/src/ui/InputIcon.vue";
+import InputText from "@orca-plugins/ui-foundation/src/ui/InputText.vue";
+import Menu from "@orca-plugins/ui-foundation/src/ui/Menu.vue";
 import { computed, ref } from "vue";
 import { OuiBanner, OuiEmpty, OuiIcon, OuiPanel, OuiToolbar, type OuiIconData } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
@@ -34,15 +34,15 @@ const shown = computed(() => {
   if (!needle) return sorted.value;
   return sorted.value.filter((x) => [x.title, x.customer, quoteNo(x.no, loc.value), String(x.no)].some((s) => s.toLowerCase().includes(needle)));
 });
-// The row menu is PrimeVue's popup Menu (menu/menuitem roles, arrow keys, Esc, focus back to the trigger); `target` is the row it was opened for.
+// The row menu is the foundation's popup Menu (menu/menuitem roles, arrow keys, Esc, focus back to the trigger); `target` is the row it was opened for.
 const menu = ref<InstanceType<typeof Menu> | null>(null);
 const target = ref<SavedQuote | null>(null);
 const run = (fn: (x: SavedQuote) => unknown): void => { const x = target.value; if (x && currentQuote(x)) void fn(x); };
 const items = computed(() => [
-  { key: "dup", label: t("quotes.duplicate"), icon: I.copy, command: () => run((x) => duplicateQuote(x.id)) },
-  { key: "print", label: t("quote.print"), icon: I.file, command: () => run(printQuote) },
-  { key: "csv", label: t("quote.csv"), icon: I.download, command: () => run((x) => exportQuote("csv", x)) },
-  { key: "del", label: t("quotes.delete"), icon: I.trash, danger: true, command: () => run((x) => deleteQuote(x.id)) },
+  { key: "dup", label: t("quotes.duplicate"), glyph: I.copy, command: () => run((x) => duplicateQuote(x.id)) },
+  { key: "print", label: t("quote.print"), glyph: I.file, command: () => run(printQuote) },
+  { key: "csv", label: t("quote.csv"), glyph: I.download, command: () => run((x) => exportQuote("csv", x)) },
+  { key: "del", label: t("quotes.delete"), glyph: I.trash, danger: true, command: () => run((x) => deleteQuote(x.id)) },
 ]);
 function openMenu(quote: SavedQuote, e: Event): void { target.value = quote; menu.value?.toggle(e); }
 const goCalc = (): void => setView("calc");
@@ -100,7 +100,7 @@ const skipped = computed(() => lead(t("quotes.skipped", { n: store.skippedQuotes
     </OuiPanel>
     <Menu ref="menu" popup :model="items" :aria-label="target ? t('quotes.more', { no: quoteNo(target.no, loc) }) : t('quotes.col.actions')" class="opc-menu">
       <template #item="{ item, props }">
-        <a v-bind="props.action" class="mi" :class="{ danger: (item as { danger?: boolean }).danger }"><OuiIcon :icon="(item as { icon: OuiIconData }).icon" :size="14" /><span>{{ item.label }}</span></a>
+        <a v-bind="props.action" class="mi" :class="{ danger: (item as { danger?: boolean }).danger }"><OuiIcon :icon="(item as { glyph: OuiIconData }).glyph" :size="14" /><span>{{ item.label }}</span></a>
       </template>
     </Menu>
   </main>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The quote's actions, in the price panel's footer: save, print, CSV, and the order total. A blocked print or export is
 // disabled and points at its reason (the incomplete notice, or the line here), which is said once.
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { computed, inject, nextTick, shallowRef, watch } from "vue";
 import { dismissToast, OuiIcon } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";

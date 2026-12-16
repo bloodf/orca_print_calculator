@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Spoolman status chip (docs/ux.md §5.3): dot + text; click depends on state. The text shortens to "Spoolman", then to the dot, as the bar narrows (AppHeader).
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { computed, ref } from "vue";
 import { t } from "../i18n";
 import { fetchSpoolman } from "../state/store";

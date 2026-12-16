@@ -2,7 +2,7 @@
 // The Price panel, the page's hero: the suggested price at its large size in a neutral block (tinted as a warning while the
 // figure is partial, as an error for a loss), profit, margin and break-even; then what the price depends on, where it goes, and the quote's actions.
 // The price itself is announced by the shared live region in App.vue (debounced), so the visible number is not live.
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { computed } from "vue";
 import { OuiIcon, OuiPanel, OuiReadout } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";

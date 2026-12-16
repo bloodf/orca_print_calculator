@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// PrimeVue Select over the user's channels in settings order; channels with no price are suffixed.
-import Select from "primevue/select";
+// The foundation's Select over the user's channels in settings order; channels with no price are suffixed.
+import Select from "@orca-plugins/ui-foundation/src/ui/Select.vue";
 import { computed } from "vue";
 import { t } from "../../i18n";
 import { derived, pricingSettings, result, store } from "../../state/store";

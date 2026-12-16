@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 // Settings › Printers: per printer model watts, price, lifetime (docs/ux.md §5.3 Settings 5).
 // One card per printer instead of a table: the base fields carry their own labels, so cards stay readable at 760px.
 import { computed } from "vue";

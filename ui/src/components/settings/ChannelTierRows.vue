@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 // Fee steps by sale price for one channel (docs/ux.md §5.3 ChannelEditor). Row 0 mirrors the fields above and is read-only.
 import { computed } from "vue";
 import { MAX_TIERS } from "../../engine/channels";

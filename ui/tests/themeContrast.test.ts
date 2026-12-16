@@ -63,7 +63,7 @@ describe("forced colors and checkbox accent", () => {
   test("native controls that remain (none are checkboxes) follow the shared accent", () => {
     expect(readFileSync(new URL("../node_modules/@orca-plugins/ui-foundation/src/base.css", import.meta.url), "utf8")).toMatch(/accent-color:\s*var\(--oui-primary-mark\)/);
   });
-  test("reduced motion lives in the shared base.css (universal, over PrimeVue's runtime styles); app.css keeps no copy", () => {
+  test("reduced motion lives in the shared base.css (universal, over the primitives' own styles); app.css keeps no copy", () => {
     expect(readFileSync(new URL("../node_modules/@orca-plugins/ui-foundation/src/base.css", import.meta.url), "utf8")).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*\.orca-ui \*/);
     expect(css).not.toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\*/);
   });

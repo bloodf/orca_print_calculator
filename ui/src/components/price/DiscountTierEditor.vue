@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 // Volume discount tiers: add (max 6), remove with undo, sorted by quantity on blur, duplicate quantities flagged.
 // Reused by Settings (no defaultValue there, so no override dot).
 import { computed } from "vue";

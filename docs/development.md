@@ -1,6 +1,6 @@
 # Development
 
-The UI is Vue 3 and PrimeVue 5 (the shared Orca UI foundation, the `@orca-plugins/ui-foundation` dependency at the tag pinned in `ui/package.json`: theme, components, icons and the Manrope font) with TypeScript and Vite, built into one offline HTML file. The host is Python 3.12 with no dependencies.
+The UI is Vue 3, Tailwind CSS 4 and Reka UI (the shared Orca UI foundation 6, the `@orca-plugins/ui-foundation` dependency pinned in `ui/package.json`: theme, primitives, components, icons and the Manrope font) with TypeScript and Vite, built into one offline HTML file. The host is Python 3.12 with no dependencies.
 
 ```bash
 pnpm -C ui install

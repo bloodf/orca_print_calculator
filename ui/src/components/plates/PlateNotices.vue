@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // What the whole calculator page needs said, once each, under the app bar: settings that were reset, unreadable files, the open
 // saved quote, Spoolman not answering, plates that may be out of date, where the plates came from, and a quote that is incomplete.
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { computed } from "vue";
 import { OuiBanner } from "@orca-plugins/ui-foundation/src/components";
 import { filesText } from "../../files";

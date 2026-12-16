@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // "Compare channels": only with 2+ channels, collapsed by default, forced open when the selected channel has no price.
 // Prices here are normal text colour. Rows select the channel.
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { computed } from "vue";
 import { t } from "../../i18n";
 import { derived, patchDraft, result } from "../../state/store";

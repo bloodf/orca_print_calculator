@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { onBeforeUnmount, ref, watch } from "vue";
 import { bytes } from "../../format";
 import { t } from "../../i18n";
@@ -42,7 +42,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKey));
 
 <style scoped>
 .import { min-width: 0; display: inline-flex; align-items: center; gap: var(--oui-s1); }
-.import :deep(.p-button:first-child) { max-width: 300px; gap: 6px; }
-.import :deep(.p-button span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.import :deep(.oui-btn:first-child) { max-width: 300px; gap: 6px; }
+.import :deep(.oui-btn span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hidden { display: none; }
 </style>

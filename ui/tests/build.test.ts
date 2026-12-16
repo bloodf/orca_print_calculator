@@ -20,7 +20,7 @@ async function built(): Promise<string> {
   return String(page!.source);
 }
 
-/** 387,010 B before the Vue + PrimeVue migration; 877 kB after (Vue Options API, PrimeVue components, the shared Aura preset). The CI gate uses the same figure. */
+/** 387,010 B before the Vue + PrimeVue migration; 877 kB after it; the foundation 6 primitives replaced PrimeVue (Tailwind CSS 4, Reka UI). The CI gate uses the same figure. */
 // 1,115,000 until 0.6.1; 1,170,000 with Polish (1,146,xxx B). Raised to 1,200,000 for the per-slot spool picker (#18),
 // then to 1,300,000 for the OuiSpool reel renders (16 webp, ~72 kB raw, ~100 kB inline; 1,256,xxx B), then to 1,340,000 for
 // foundation 5.16.0, whose default texts come in all seven languages of the family (1,305,9xx B), then to 1,410,000 for
@@ -51,8 +51,13 @@ describe("built index.html", () => {
     expect(html.includes("Desk organizer")).toBe(false); // a mock fixture string: the dev host is tree-shaken out
     expect(/\bnew Function\(|[^.\w]eval\(/.test(html)).toBe(false); // the CSP has no 'unsafe-eval'
   }, 60_000);
-  test("PrimeVue's Options API path is compiled in (its components are Options API objects)", async () => {
+  test("bundles the foundation's own primitives and nothing of PrimeVue", async () => {
     const html = await built();
-    expect(html.includes("$pcButton")).toBe(true); // PrimeVue's own injection keys are in the bundle: it was bundled, not stubbed
+    expect(html.includes("oui-btn")).toBe(true); // the foundation's Button styles and class are in the bundle: it was bundled, not stubbed
+    for (const left of ["PrimeVue", "$pcButton", "p-license-host", "@primeuix"]) expect(html.includes(left), left).toBe(false);
+  }, 60_000);
+  test("CSS is built for Tailwind CSS 4's floor, so logical properties are not rewritten into :lang() pairs", async () => {
+    const html = await built();
+    expect(html.includes(":lang(ae,")).toBe(false);
   }, 60_000);
 });
