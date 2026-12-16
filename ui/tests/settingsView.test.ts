@@ -26,7 +26,8 @@ beforeEach(async () => {
 });
 afterEach(() => { app?.unmount(); root?.remove(); app = null; root = null; });
 
-const open = async (id: SettingsTab): Promise<void> => { openSettingsTab(id); await flush(); };
+// The page puts focus on the tab's heading one frame after opening it: wait for that, or it closes a list opened in between.
+const open = async (id: SettingsTab): Promise<void> => { openSettingsTab(id); await flush(); await new Promise((r) => requestAnimationFrame(r)); await flush(); };
 const input = (label: string): HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement => {
   const l = [...root!.querySelectorAll("label")].find((x) => x.textContent?.trim() === label);
   if (!l) throw new Error(`no label "${label}"`);

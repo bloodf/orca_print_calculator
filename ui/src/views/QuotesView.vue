@@ -115,7 +115,7 @@ const skipped = computed(() => lead(t("quotes.skipped", { n: store.skippedQuotes
 .what > * { display: block; }
 /* the title opens the quote too (the Open button stays for clarity): it reads as the title it is, underlined on hover */
 .what :deep(.title) { display: block; height: auto; min-height: 0; padding: 0; border: 0; max-width: 100%; color: inherit; font: inherit; line-height: inherit; text-align: start; }
-.what :deep(.title:hover) { background: none; text-decoration: underline; }
+.what :deep(.title:hover) { text-decoration: underline; }
 .what :deep(.title > span) { display: block; }
 .acts { text-align: end; white-space: nowrap; }
 .acts > * + * { margin-inline-start: 4px; }

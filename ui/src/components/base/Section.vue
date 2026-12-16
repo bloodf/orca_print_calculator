@@ -63,7 +63,7 @@ const press = (): void => { if (props.jump) emit("jump"); else emit("update:open
 .sec.box + .sec.box { border-top: 1px solid var(--oui-border); }
 .sec.flush { border-top: 1px solid var(--oui-border); }
 .sec-h { display: flex; align-items: center; }
-.sec-help { flex: none; margin-inline-end: var(--oui-s2); color: var(--oui-muted); }
+.sec-help { flex: none; margin-inline-end: var(--oui-s2); }
 .sec-h :deep(.sec-btn) { flex: 1 1 auto; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--oui-s3); min-width: 0; min-height: 52px; height: auto;
   padding: var(--oui-s2) var(--oui-s2) var(--oui-s2) var(--oui-s4); border: 0; border-radius: 0; text-align: start; color: var(--oui-text); font-weight: 400; }
 .sec.box:not(:has(.sec-help)) .sec-h :deep(.sec-btn) { padding-inline-end: var(--oui-s4); }

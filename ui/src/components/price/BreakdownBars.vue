@@ -112,7 +112,7 @@ const toggle = (id: string): void => { expanded.value = { ...expanded.value, [id
 .amt, .shr { text-align: end; }
 .total { margin-block: 2px; padding-block: 6px; border-block: 1px solid var(--oui-border); }
 .lbl :deep(.exp) { height: auto; min-height: 0; padding: 0; gap: 2px; color: inherit; font: inherit; line-height: inherit; vertical-align: baseline; }
-.lbl :deep(.exp:hover) { background: none; text-decoration: underline; }
+.lbl :deep(.exp:hover) { text-decoration: underline; }
 .chev { display: inline-flex; color: var(--oui-muted); transition: transform var(--oui-fast) var(--oui-ease); }
 .chev.on { transform: rotate(90deg); }
 @media (forced-colors: active) { .seg, .key { background: CanvasText; forced-color-adjust: none; } }

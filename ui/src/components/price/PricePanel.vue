@@ -132,5 +132,5 @@ const hasDetails = computed(() => hero.value.kind === "price" || (result.value.o
 .inc-act { margin-inline-start: auto; }
 .details { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: var(--oui-s4); min-width: 0; }
 .naming { margin-top: var(--oui-s3); padding-top: var(--oui-s3); border-top: 1px solid var(--oui-border); }
-.cur { font-weight: 650; border: 1px solid var(--oui-border); }
+.cur { font-weight: 650; }
 </style>
