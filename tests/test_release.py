@@ -85,8 +85,10 @@ class WheelPackaging(unittest.TestCase):
         di = "orca_print_calculator-%s.dist-info/licenses/" % PROJECT["version"]
         names = set(self.zip.namelist())
         self.assertEqual(self.zip.read(di + "LICENSE"), (ROOT / "LICENSE").read_bytes())
-        # ui-foundation 6's seven notices: what the single file bundles (Vue, Reka UI, Tailwind CSS, tailwind-merge, clsx, Lucide, Manrope)
-        shipped = ("Clsx.txt", "Lucide.txt", "Manrope.txt", "RekaUI.txt", "TailwindCSS.txt", "TailwindMerge.txt", "Vue.txt")
+        # ui-foundation 6's twelve notices: what the single file bundles (Vue, Reka UI and its dependencies Floating UI,
+        # TanStack Virtual, VueUse, aria-hidden and Ohash; Tailwind CSS, tailwind-merge, clsx, Lucide, Manrope)
+        shipped = ("AriaHidden.txt", "Clsx.txt", "FloatingUI.txt", "Lucide.txt", "Manrope.txt", "Ohash.txt", "RekaUI.txt",
+                   "TailwindCSS.txt", "TailwindMerge.txt", "TanStackVirtual.txt", "Vue.txt", "VueUse.txt")
         for name in shipped:
             self.assertIn(di + name, names)
         self.assertEqual(sorted(n[len(di):] for n in names if n.startswith(di) and n.endswith(".txt")), sorted(shipped))

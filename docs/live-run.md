@@ -351,15 +351,15 @@ Record the exact version (`pyproject.toml`) and the SHA-256 of the wheel you ins
 5. Stop Spoolman: the price names the profile prices, and Extras and stock offers Retry. Windows high contrast: focus rings and the current tab are visible.
 6. A quote saved before the flags with a 0 g slot beside a positive one: it asks for "Confirm 0" for that slot (it is no longer read as a stated zero).
 
-## Added by the Vue + PrimeVue migration (not yet run in Orca)
+## Added by the Vue and UI foundation 6 migrations (not yet run in Orca)
 
 Mock screenshots and the production artifact under its CSP were checked in headless Chrome; none of this was run inside Orca's WebView.
 Record the wheel's SHA-256, then check:
 
 1. The plugin opens, every control is styled (buttons, fields, selects, tabs). Switch Orca light/dark: the whole UI, including open menus and dialogs, follows.
 2. Help (`?`): the dialog opens modal, Esc and the close button close it, focus returns to `?`.
-3. Header tabs: arrows move between tabs, Enter/Space switches; Settings groups wrap at narrow widths.
+3. Header tabs: arrows move between tabs and switch the view; in a narrow window the Settings list and page take turns, with a Back button.
 4. Channel select, "+ Extra" menu, a quote's "…" menu, the printer chip power field and the spool picker open, take keyboard input and close with Esc.
 5. Orca zoom 200% and pt-BR: header whole, nothing cut off; Windows high contrast shows focus rings and the current tab.
 6. Save a quote, open it, print: the printed sheet looks as before (the paper sheet keeps its own colours).
-7. The bundle is larger (about 877 kB): note the first-open time compared with the previous release.
+7. Note the first-open time compared with the previous release (CHANGELOG.md gives the page size).

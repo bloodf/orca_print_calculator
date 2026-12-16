@@ -211,34 +211,38 @@ white-space: nowrap`). Numbers in tables are right-aligned; their headers too. U
 
 ## 4. Design tokens (`ui/src/theme.css`)
 
-### 4.0 Vue + PrimeVue (2026-11-11): what supersedes the rest of this section
+### 4.0 Vue + shared UI foundation 6: what supersedes the rest of this section
 
-The UI is Vue 3.5.45 + PrimeVue 5.0.5 + @primeuix/themes 3.1.1 (MIT) with the shared Orca UI foundation 5.0.8 (its Aura-based
-preset and OrcaSlicer palette), the `@orca-plugins/ui-foundation` dependency pinned to a tag of
-github.com/bloodf/orca-ui-foundation. Documentation for PrimeVue is primevue.org for v5 (the 5.0.5 tag). Where §4.1-4.9 below contradict this block, this block wins.
+The UI is Vue 3.5.47 with the shared Orca UI foundation 6.0.0 (`@orca-plugins/ui-foundation`, github.com/bloodf/orca-ui-foundation),
+whose primitives are built on Reka UI 2.12.0 and Tailwind CSS 4.3.5, with tailwind-merge and clsx (exact versions in
+`ui/package.json`). Its `MIGRATION-6.0.md` documents the primitives' API. Where §4.1-4.9 below contradict this block, this block wins.
 
-- **Colour** comes only from the shared palette (`--oui-*`, set on `<html>` by `applyOrcaTheme`). `theme.css` keeps `--opc-*` as
-  aliases of it so layout CSS keeps its names; the host `--orca-*` colours are no longer read. The host still decides light or dark:
-  `src/orcaUi.ts` mirrors `<html data-orca-theme>` onto the palette (and `.orca-dark`) and follows changes. `tests/themeContrast.test.ts`
-  computes the contrast pairs from the foundation's `src/palette.json` through those aliases.
-- **Type and space**: system sans 14 px body, 12 px secondary, 16 px section titles, 20 px view title, 28 px price; 4/8/12/16/24/32 spacing;
-  6 px controls, 12 px panels. The 40 px hero price became 28 px (shared scale).
-- **Controls are PrimeVue**: Button (primary / secondary-outlined / text / icon), InputText, Textarea, Checkbox, RadioButton, Select
-  (channel, per, rounding, failure mode, language), ColorPicker (+ hex field), Tabs (header views, Settings groups), Dialog (help guide),
-  Popover (printer power, Spoolman offline, spool picker), Menu (+ Extra catalog, quote row actions), Listbox (spool picker),
-  Message (alerts, errors, toasts, results), Fieldset (host error details), ProgressBar (import), IconField (search).
-  Wrappers exist only where behaviour is shared: `NumberField` (the engine's locale-aware parse/reject rules; PrimeVue's InputNumber
-  cannot express them, so InputText + InputGroup), `Stepper`, `Segmented` (radio group with arrow keys; SelectButton has no radio
-  semantics), `Section` (disclosure), `Popover` (anchor/open API over PrimeVue's), `Art` (bundled SVG as VNodes, no `v-html`).
-- **Read-only grids** (batch, channel comparison, saved quotes, stock) are semantic `<table class="opc-table">` styled with the tokens;
-  the printable quote sheet is its own paper document. DataTable was measured at about 240 kB minified of the bundle and none of its
-  features (sort, paging, selection) are used.
-- **Focus**: dialogs and overlays hand focus back to the opener, or to the current view title if the opener is gone
-  (`components/base/dialogFocus.ts`). Header tabs use manual activation (arrows move focus, Enter/Space switches); Settings tabs select
-  on focus. Settings groups wrap instead of scrolling at narrow widths or zoom.
-- **Language**: PrimeVue's own strings (dialog close, labels) follow the plugin language, switched at runtime from `App.vue`.
-- **Bundle**: 387,010 B before, 877 kB after (gzip 119.7 kB → 226.7 kB); CI limit 900,000 B then (1,410,000 B now, see docs/release.md "Size limits"). Breakdown and reasons are in the migration report.
-- **Not changed**: engine, store, bridge protocol, Python host, profiles, accounting, Undo draft, completeness rules.
+- **Colour** comes only from the shared palette: `applyOrcaTheme` writes it on `<html>` as `--oui-*`, and the page's own CSS
+  (`ui/src/app.css` and scoped component styles) uses those variables. `theme.css`, the `--opc-*` tokens and the host `--orca-*`
+  colours are no longer used. The host still decides light or dark: `src/orcaUi.ts` mirrors `<html data-orca-theme>` onto the palette
+  (and `.orca-dark`) and follows changes. The accent is lime. `tests/themeContrast.test.ts` checks the contrast pairs against the
+  foundation's `src/palette.json`.
+- **Cascade**: the foundation's styles sit in the cascade layers `orca-host, theme, base, components, utilities`, so the page's own
+  unlayered CSS beats every primitive. `installOrcaUI` moves the element styles OrcaSlicer injects into the lowest layer, `orca-host`.
+- **Type and space**: Manrope, embedded in the page (the system font for Polish and Russian); 13 px body, 12 px secondary,
+  15 px large, 20 px view title; hero price 48 px (22 px in the price bar); 4 px spacing step; 4 px controls, 6 px panels,
+  8 px dialogs.
+- **Controls are the foundation's primitives**: Button (primary / secondary / text / icon), InputText, Textarea, Checkbox, RadioButton,
+  Select, ColorPicker (+ hex field), Dialog (help guide), Popover (printer power, Spoolman offline, spool picker), Menu (+ Extra
+  catalog, quote row actions), Listbox (spool picker), ProgressBar (import), IconField, InputGroup. Shared components give the header
+  and its tabs (`OuiAppBar`), Settings pages (`OuiSettingsPages`), notices (`OuiBanner`), toasts (`OuiToastHost`), panels, hints and
+  empty states. Wrappers exist only where behaviour is shared: `NumberField` (the engine's locale-aware parse/reject rules, over
+  InputText + InputGroup), `Stepper`, `Segmented` (radio group with arrow keys; SelectButton has no radio semantics), `Section`
+  (disclosure), `Popover` (anchor/open API over the foundation's), `Art` (bundled SVG as VNodes, no `v-html`).
+- **Read-only grids** (batch, channel comparison, saved quotes, stock) are semantic `<table class="oui-table">`; the printable quote
+  sheet is its own paper document.
+- **Focus**: the help dialog and the popovers hand focus back to the opener (the dialog falls back to the current view title if the
+  opener is gone, `components/base/dialogFocus.ts`). In the header tabs, arrows and Home/End move focus and select the tab.
+  Settings shows one page beside its list; under 700 px the list and the page take turns, with a Back button.
+- **Language**: the foundation's own texts (dialog close, labels) follow the plugin language, switched at runtime from `App.vue`.
+- **Bundle and browser floor**: one file, at most 1,410,000 B (see docs/release.md "Size limits"). The JavaScript target stays
+  `safari14`, but the CSS targets Tailwind CSS 4's floor, so the page needs Chrome 111, Safari 16.4 or newer. This replaces the
+  Safari 14 `color-mix` fallback of §4.1.
 
 
 ### 4.1 Strategy and `color-mix` fallback
@@ -1968,7 +1972,7 @@ pt-BR, keyboard only for one full pass.
 - [ ] Unknown host values (`seconds`/`grams` null fixture, Bambu fixture) render "—" and a not-counted flag, never `0`.
 - [ ] Import: non-.3mf, > 100 MB, plain project .3mf (no slice data) each give their own message; progress bar moves while reading; cancel works; current plates survive a failed import.
 - [ ] Stale wording says "may be"; every plate card shows "sliced {time}"; first-run checklist shows the permission line.
-- [ ] Bundle (single file) ≤ 1,410,000 B (900,000 B at the Vue + PrimeVue migration, 400,000 B before it; see §4.0 and docs/release.md).
+- [ ] Bundle (single file) ≤ 1,410,000 B (see §4.0 and docs/release.md "Size limits").
 - [ ] `impeccable detect --json ui/src` triaged.
 
 ---

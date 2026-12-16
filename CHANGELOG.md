@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-- The panel moves to the shared Orca UI foundation 6.0.0 (Tailwind CSS 4 and Reka UI) in place of PrimeVue. No visible change is intended. The page is smaller (about 1.21 MB, from 1.37 MB) and ships the foundation's seven licence notices.
+- The panel moves to the shared Orca UI foundation 6.0.0 (Tailwind CSS 4 and Reka UI) in place of PrimeVue. No visible change is intended. It needs a web view with Chrome 111, Safari 16.4 or newer. The page is smaller (1,184,457 bytes, about 1.18 MB, from 1.37 MB) and the plugin ships the foundation's twelve licence notices.
 
 ### Fixed
 
