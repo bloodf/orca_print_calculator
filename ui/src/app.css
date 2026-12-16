@@ -26,7 +26,7 @@ img { max-width: 100%; }
 .oui-btn.icon-btn-sm { width: var(--oui-control-sm); height: var(--oui-control-sm); padding: 0; }
 /* Tall enough for the spool picker whole (search, its own scrolling list, the typed price and its note): at 320 px the note
    was cut at the edge, a second scroll area around the list's own. A short window still scrolls it. */
-.opc-pop { min-width: 240px; max-width: min(360px, calc(100vw - 16px)); max-height: min(440px, calc(100vh - 16px)); overflow-y: auto; }
+.opc-pop { min-width: 240px; max-width: min(360px, calc(100vw - 16px)); max-height: min(440px, calc(100vh - 16px), var(--reka-popover-content-available-height, 100vh)); overflow-y: auto; }
 
 /* ---- motion: transform and opacity only; nothing waits on an animation. Reduced motion is handled by the shared base.css. ---- */
 @keyframes opc-enter { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
