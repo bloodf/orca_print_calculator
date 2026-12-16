@@ -1,39 +1,48 @@
 <script setup lang="ts">
 // Saved quotes: search, reopen, duplicate, print, CSV, delete with undo. Frozen snapshots, never recomputed here.
-import Button from "primevue/button";
-import IconField from "primevue/iconfield";
-import InputIcon from "primevue/inputicon";
-import InputText from "primevue/inputtext";
-import Menu from "primevue/menu";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
+import IconField from "@orca-plugins/ui-foundation/src/ui/IconField.vue";
+import InputIcon from "@orca-plugins/ui-foundation/src/ui/InputIcon.vue";
+import InputText from "@orca-plugins/ui-foundation/src/ui/InputText.vue";
+import Menu from "@orca-plugins/ui-foundation/src/ui/Menu.vue";
 import { computed, ref } from "vue";
 import { OuiBanner, OuiEmpty, OuiIcon, OuiPanel, OuiToolbar, type OuiIconData } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
 import { lead } from "../components/base/lead";
-import { count, date, money, percent, quoteNo } from "../format";
+import { count, date, money, percent, quoteNo, quoteTitle } from "../format";
 import { intlLocale, t } from "../i18n";
 import { exportQuote, exportQuoteList, printQuote } from "../quoteFlow";
-import { deleteQuote, duplicateQuote, openQuote } from "../state/quotes";
+import { currentQuote, deleteQuote, duplicateQuote, openQuote, reloadQuotes, resumableDraft, saveBusy } from "../state/quotes";
 import { setView, store } from "../state/store";
 import type { SavedQuote } from "../state/types";
 import LastExport from "../components/quotes/LastExport.vue";
 
 const q = ref("");
 const loc = computed(() => intlLocale());
-const sorted = computed(() => [...store.quotes].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : b.no - a.no)));
+// An unchanged row keeps its object identity across an optimistic list write.
+const pending = computed(() => store.quotes !== store.confirmedQuotes ? new Map(store.quotes.map((row) => [row.id, row])) : null);
+function unavailable(row: SavedQuote, opening = false): boolean {
+  if (store.quotesNeedReload) return true;
+  if (!pending.value) return false;
+  const proposed = pending.value.get(row.id);
+  // Opening may resume an existing draft. Never pass that draft to a saved-row menu.
+  return proposed !== row && !(opening && proposed && resumableDraft(proposed));
+}
+const sorted = computed(() => [...store.confirmedQuotes].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : b.no - a.no)));
 const shown = computed(() => {
   const needle = q.value.trim().toLowerCase();
   if (!needle) return sorted.value;
   return sorted.value.filter((x) => [x.title, x.customer, quoteNo(x.no, loc.value), String(x.no)].some((s) => s.toLowerCase().includes(needle)));
 });
-// The row menu is PrimeVue's popup Menu (menu/menuitem roles, arrow keys, Esc, focus back to the trigger); `target` is the row it was opened for.
+// The row menu is the foundation's popup Menu (menu/menuitem roles, arrow keys, Esc, focus back to the trigger); `target` is the row it was opened for.
 const menu = ref<InstanceType<typeof Menu> | null>(null);
 const target = ref<SavedQuote | null>(null);
-const run = (fn: (x: SavedQuote) => unknown): void => { const x = target.value; if (x) void fn(x); };
+const run = (fn: (x: SavedQuote) => unknown): void => { const x = target.value; if (x && currentQuote(x)) void fn(x); };
 const items = computed(() => [
-  { key: "dup", label: t("quotes.duplicate"), icon: I.copy, command: () => run((x) => duplicateQuote(x.id)) },
-  { key: "print", label: t("quote.print"), icon: I.file, command: () => run(printQuote) },
-  { key: "csv", label: t("quote.csv"), icon: I.download, command: () => run((x) => exportQuote("csv", x)) },
-  { key: "del", label: t("quotes.delete"), icon: I.trash, danger: true, command: () => run((x) => deleteQuote(x.id)) },
+  { key: "dup", label: t("quotes.duplicate"), glyph: I.copy, command: () => run((x) => duplicateQuote(x.id)) },
+  { key: "print", label: t("quote.print"), glyph: I.file, command: () => run(printQuote) },
+  { key: "csv", label: t("quote.csv"), glyph: I.download, command: () => run((x) => exportQuote("csv", x)) },
+  { key: "del", label: t("quotes.delete"), glyph: I.trash, danger: true, command: () => run((x) => deleteQuote(x.id)) },
 ]);
 function openMenu(quote: SavedQuote, e: Event): void { target.value = quote; menu.value?.toggle(e); }
 const goCalc = (): void => setView("calc");
@@ -42,20 +51,23 @@ const skipped = computed(() => lead(t("quotes.skipped", { n: store.skippedQuotes
 
 <template>
   <main class="oui-page quotes" tabindex="-1">
+    <OuiBanner v-if="store.quotesNeedReload || pending" class="skipped" tone="warn" :title="t(store.quotesNeedReload ? 'quote.reloadFailed' : 'quote.unconfirmed')">
+      <template #actions><Button v-if="!saveBusy" severity="secondary" size="small" type="button" @click="reloadQuotes">{{ t("quote.reload") }}</Button></template>
+    </OuiBanner>
     <OuiBanner :show="store.skippedQuotes > 0" class="skipped" tone="warn" dismissible :dismiss-key="`skipped-quotes:${store.skippedQuotes}`" :close-label="t('common.close')" :title="skipped[0]">{{ skipped[1] }}</OuiBanner>
-    <OuiPanel class="q-panel" :icon="I.receipt" tone="lime" flush :meta="t('quotes.count', { n: store.quotes.length })" aria-labelledby="quotes-title">
+    <OuiPanel class="q-panel" :icon="I.receipt" tone="lime" flush :meta="t('quotes.count', { n: store.confirmedQuotes.length })" aria-labelledby="quotes-title">
       <template #title><span id="quotes-title" tabindex="-1" data-view-title>{{ t("quotes.title") }}</span></template>
-      <OuiToolbar v-if="store.quotes.length" :label="t('quotes.title')" :summary="q.trim() && shown.length ? t('quotes.count', { n: shown.length }) : undefined">
+      <OuiToolbar v-if="store.confirmedQuotes.length" :label="t('quotes.title')" :summary="q.trim() && shown.length ? t('quotes.count', { n: shown.length }) : undefined">
         <IconField class="search">
           <InputIcon><OuiIcon :icon="I.search" :size="14" /></InputIcon>
           <InputText v-model="q" type="search" size="small" :aria-label="t('quotes.search')" :placeholder="t('quotes.search')" fluid />
         </IconField>
         <template v-if="shown.length" #end>
-          <Button severity="secondary" size="small" type="button" :title="t('quotes.exportListHelp')" @click="exportQuoteList(shown)"><OuiIcon :icon="I.download" :size="14" /><span>{{ t("quotes.exportList") }}</span></Button>
+          <Button severity="secondary" size="small" type="button" :disabled="store.quotesNeedReload" :title="t('quotes.exportListHelp')" @click="exportQuoteList(shown)"><OuiIcon :icon="I.download" :size="14" /><span>{{ t("quotes.exportList") }}</span></Button>
         </template>
       </OuiToolbar>
       <LastExport class="last" />
-      <OuiEmpty v-if="!store.quotes.length" :icon="I.receipt" :title="t('empty.quote.title')" :text="t('empty.quote.body')">
+      <OuiEmpty v-if="!store.confirmedQuotes.length" :icon="I.receipt" :title="t('empty.quote.title')" :text="t('empty.quote.body')">
         <template #actions><Button type="button" @click="goCalc"><OuiIcon :icon="I.calculator" :size="14" /><span>{{ t("empty.quote.action") }}</span></Button></template>
       </OuiEmpty>
       <div v-else-if="!shown.length" class="none" role="status"><OuiEmpty compact :icon="I.search" tone="neutral" :title="t('quotes.noMatch', { q: q.trim() })" /></div>
@@ -71,15 +83,15 @@ const skipped = computed(() => lead(t("quotes.skipped", { n: store.skippedQuotes
           <tbody>
             <tr v-for="x in shown" :key="x.id">
               <td class="num no">{{ quoteNo(x.no, loc) }}</td>
-              <td><div class="what"><Button text severity="secondary" type="button" class="title" :title="x.title" data-quote-title @click="openQuote(x.id)"><span class="oui-strong oui-truncate">{{ x.title }}</span></Button><span class="oui-meta oui-truncate cust">{{ x.customer || "—" }}</span></div></td>
+              <td><div class="what"><Button text severity="secondary" type="button" class="title" :disabled="unavailable(x, true)" :title="quoteTitle(x, loc)" data-quote-title @click="openQuote(x.id)"><span class="oui-strong oui-truncate">{{ quoteTitle(x, loc) }}</span></Button><span class="oui-meta oui-truncate cust">{{ x.customer || "—" }}</span></div></td>
               <td class="num opt2">{{ date(x.updatedAt, loc) }}</td>
               <td class="num oui-num opt2">{{ count(x.summary.quantity, loc) }}</td>
               <td class="opt"><span class="oui-chip chan">{{ x.summary.channelName }}</span></td>
               <td class="num oui-num oui-strong">{{ money(x.summary.grandTotal, x.currency, loc) }}</td>
               <td class="num oui-num oui-muted opt">{{ percent(x.summary.marginBp, loc) }}</td>
               <td class="acts">
-                <Button severity="secondary" size="small" type="button" @click="openQuote(x.id)">{{ t("quotes.open") }}</Button>
-                <Button text severity="secondary" type="button" class="icon-btn-sm" :aria-label="t('quotes.more', { no: quoteNo(x.no, loc) })" aria-haspopup="menu" @click="openMenu(x, $event)"><OuiIcon :icon="I.more" /></Button>
+                <Button severity="secondary" size="small" type="button" :disabled="unavailable(x, true)" @click="openQuote(x.id)">{{ t("quotes.open") }}</Button>
+                <Button text severity="secondary" type="button" class="icon-btn-sm" :disabled="unavailable(x)" :aria-label="t('quotes.more', { no: quoteNo(x.no, loc) })" aria-haspopup="menu" @click="openMenu(x, $event)"><OuiIcon :icon="I.more" /></Button>
               </td>
             </tr>
           </tbody>
@@ -88,7 +100,7 @@ const skipped = computed(() => lead(t("quotes.skipped", { n: store.skippedQuotes
     </OuiPanel>
     <Menu ref="menu" popup :model="items" :aria-label="target ? t('quotes.more', { no: quoteNo(target.no, loc) }) : t('quotes.col.actions')" class="opc-menu">
       <template #item="{ item, props }">
-        <a v-bind="props.action" class="mi" :class="{ danger: (item as { danger?: boolean }).danger }"><OuiIcon :icon="(item as { icon: OuiIconData }).icon" :size="14" /><span>{{ item.label }}</span></a>
+        <a v-bind="props.action" class="mi" :class="{ danger: (item as { danger?: boolean }).danger }"><OuiIcon :icon="(item as { glyph: OuiIconData }).glyph" :size="14" /><span>{{ item.label }}</span></a>
       </template>
     </Menu>
   </main>
@@ -103,7 +115,7 @@ const skipped = computed(() => lead(t("quotes.skipped", { n: store.skippedQuotes
 .what > * { display: block; }
 /* the title opens the quote too (the Open button stays for clarity): it reads as the title it is, underlined on hover */
 .what :deep(.title) { display: block; height: auto; min-height: 0; padding: 0; border: 0; max-width: 100%; color: inherit; font: inherit; line-height: inherit; text-align: start; }
-.what :deep(.title:hover) { background: none; text-decoration: underline; }
+.what :deep(.title:hover) { text-decoration: underline; }
 .what :deep(.title > span) { display: block; }
 .acts { text-align: end; white-space: nowrap; }
 .acts > * + * { margin-inline-start: 4px; }

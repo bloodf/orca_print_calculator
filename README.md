@@ -98,11 +98,13 @@ The plugin is on Orca Cloud: [cloud.orcaslicer.com/p/521c07cf6de2](https://cloud
 
 1. Open the **Print Calculator** tab. On the first run, **Set up once** asks for three things: filament prices (connect Spoolman, or skip and use preset prices), the energy price and your hourly rate. If Spooler is installed, it offers the Spoolman address Spooler already uses. **Settings › Connections** shows whether Spooler is running in this OrcaSlicer ("Spooler isn't running in this OrcaSlicer." when it is not) and **Check again** looks once more.
 2. To connect Spoolman later, open **Settings › Connections**, type the **Spoolman address** (for example `http://localhost:7912`) and press **Test connection**. OrcaSlicer asks once whether the plugin may reach that address.
-3. Slice a plate, or use "Slice all". Each plate appears under **Plates**. Press **Refresh** if one is missing, or use **Import sliced file** for a `.gcode.3mf`.
+3. Slice a plate, or use "Slice all". Each plate appears under **Plates**. Press **Refresh** if one is missing, or use **Import sliced file** for a `.gcode.3mf`. Cancelling the import leaves the current plates in place.
 4. Click the filament chips of a plate to see the price per kg of each slot and what priced it. **Change** picks the Spoolman spool loaded in that slot (best matches first), goes back to **Auto**, or lets you type a price per kg.
 5. Open the sections under **Costs** and fill in what applies: **Printer and energy**, **Labor**, **Extras and accessories**, **Shipping**, **Channel fees and tax**.
 6. In **Price**, choose the **Sales channel**, the **Pieces ordered** and the **Markup**. **Where the price goes** splits the price by cost line, fees, tax and profit.
 7. Press **Save quote**. Then **Print quote** for a sheet or a PDF, or **CSV** for a file. Saved quotes are in the **Quotes** tab.
+
+If another window edits or deletes a quote you are working on, your draft stays open. Choose **Save as new** to keep your edits under a new quote number. To see the latest saved version, open **Quotes** and select **Reload quotes** if the list is out of date.
 
 <p align="center">
   <picture>
@@ -130,7 +132,9 @@ Its data folder is under `orca_plugins/plugin_data/` inside OrcaSlicer's data fo
 | File | What it holds |
 |---|---|
 | `settings.json`, `quotes.json` | Your settings and saved quotes. Each file is capped at 16 MiB when saved; if quotes grow past that, delete old ones. |
-| `exports/` | The CSV and HTML files you export. |
+| `quote-number.json` and its `.bak` copy | The next available quote number. Deleting a quote or resetting settings keeps this counter. An interrupted save may skip a number. |
+| `quote-deletions.json` | A hash of each deleted quote ID and a random marker. This keeps another window from bringing back a deleted quote. Only the window that deleted that revision can undo it. Keep this file with your saved quotes when moving or restoring them. |
+| `exports/` | CSV and HTML exports. If a name is taken, the next file gets `-2`, `-3` and so on. **Copy path** uses the new name. |
 | `plugin.log` | A rotating log of 512 kB with one backup. It records plate captures and errors, and never your Spoolman address. |
 
 Prices from the calculator are suggestions. Review them before you quote a customer, and check channel fees against each platform's current fee table.
@@ -150,6 +154,8 @@ Orca Cloud lists a version only after its release is published, so it can be beh
 
 Click the filament chips of a plate, then **Change** on the slot. The list shows your Spoolman spools, the ones with the slot's material and the nearest colour first. Pick the spool that is loaded in that slot, or **Auto**. The pick is remembered for that printer preset and slot number, so four slots that share one filament preset can each have their own spool, and it is still there after a restart. You can also type a price per kg.
 
+A slot without a preset name keeps its manual price or reel selection on that plate only. When you replace the plate, choose again. A sliced file keeps the price and notes of the preset used to slice it.
+
 A picked spool prices the slot with its own price (spool price divided by its initial weight, else the filament price), and the stock note compares the slot's grams with what is left on that spool.
 
 With **Auto**, each slot is matched in this order and the first match wins:
@@ -167,12 +173,16 @@ Each slot says what priced it: "Spoolman spool", "Spoolman filament", "Orca pres
 A slot with no price counts as 0 and the price panel says so. A slot matched to a Spoolman filament that has no price (no priced spool, no filament price) is priced the same way: typed price, then preset price.
 
 Without a picked or linked spool, the price per kg comes from the most recently used spool of the filament that is not archived (spool price divided by initial weight). Without one it comes from the filament price divided by the filament weight.
+
+The displayed price per kg is rounded. The material line uses the original price and weight. A 2 kg spool bought for $16.99 displays $8.50/kg and costs $16.99 if you use it all.
 </details>
 
 <details>
 <summary>How is the suggested price worked out?</summary>
 
 Markup over cost. The suggested price is the lowest price whose profit, after the channel's fees and tax, is at least the markup times the cost. With no fees, 100% sells for twice the cost. A channel with a 20% fee sells a 10.00 cost at 25.00, so 10.00 profit stays after the fee. The "Margin" figures are profit as a share of the price.
+
+Enter markup with up to two decimal places. A minimum order can raise the price past a fee increase. The calculator keeps raising the price until the order earns at least as much profit as it would have earned after your discount and rounding.
 </details>
 
 <details>
@@ -184,19 +194,27 @@ Fees are worked out on the price of one piece and multiplied by the quantity. Th
 <details>
 <summary>What happens when a run makes more pieces than the order needs?</summary>
 
-The spare pieces are their own cost: the cost per piece is the cost of one piece (a run's cost divided by the pieces it makes), and the spares are shown apart, still counted in the order cost and the order profit. Beside the price, "Charging the spare pieces" shows what one piece would sell for if the spares were charged to the pieces sold. Calculation versions: 2 rounds each cost line once on the whole order, 3 measures the markup on cost after fees and tax, 4 prices one piece and shows spares apart, 5 makes the failure rate each part's chance to fail ("Reprint only the failed part" reprints that part alone, "Reprint the whole plate" loses the plate), 6 counts the parts on one print of each plate for a whole-plate failure. Quotes saved earlier keep the numbers they were saved with. "Reprice with the current calculation", in the quote's own notes, applies the current calculation on purpose.
+If a $2 run makes 10 pieces and the customer orders 3 at $0.40 each, the order brings in $1.20. The margin per piece is 50%, but the seven spares cost $1.40 and the order loses $0.80. **Batch pricing** shows the unit margin and the profit on the whole order. "Charging the spare pieces" shows what to charge if the customer pays for the spares too.
+
+Calculation version 2 rounds each cost line once per order. Version 3 uses markup on cost after fees and tax. Version 4 separates the cost of spare pieces. Version 5 treats the failure rate as the chance of losing one part. Choose "Reprint only the failed part" if the other parts can be kept. Choose "Reprint the whole plate" if one failed part ruins the plate. Version 6 counts the parts printed together on each plate. Version 7 uses the full probability of losing a plate, keeps the exact markup and material rate for new prices, and preserves profit across fee increases when applying a minimum. Version 8 checks the net amount again after rounding fees and tax separately. Review the warning when the chance of losing the plate exceeds 95%. Older quotes retain their calculation until you choose **Reprice with current calculation**. An old rounded price per kg stays as saved.
 </details>
 
 <details>
 <summary>Why can't I print or export a quote?</summary>
 
 Something the slice did not report (print time, filament weight or usage, a filament price) is saved as unknown, never as zero. You can save such a draft, but it cannot be exported, printed or sent until it is complete. The list under the price says what is missing.
+
+Slice again if any slot lacks a weight or the reported total disagrees with the slot weights. Correct highlighted fields or press Esc to restore the last valid value. A draft saved during an invalid edit keeps the last valid numbers for review. If you reopen it, check them before choosing **Use last valid values**. Give each discount tier a different starting quantity. While thresholds repeat, the estimate excludes discounts.
 </details>
 
 <details>
 <summary>Will a saved quote change when I change my settings?</summary>
 
 No. A quote keeps its own inputs, plates, prices and currency. Opening it later shows the numbers as saved, even if you changed settings or currency since.
+
+**Use current settings** copies the printer, channel fees and cost defaults into the quote when the currencies agree. Apply them again to take later changes. There is no currency conversion. Printing uses the saved revision, including its number and title. If you left the title blank, the number identifies the quote even when another project is open.
+
+**Try again** retries the same save. If the first request already reached disk, the retry keeps its number.
 </details>
 
 <details>
@@ -208,7 +226,7 @@ Measure a print with a smart plug: kWh divided by print hours, times 1000, is th
 <details>
 <summary>What does the stock warning count?</summary>
 
-For extras, every row of the same item together: per piece (spares included), per plate copy and run, and per order. For filament, the tab notes when a quote prints more of a Spoolman filament than its spools that are not archived have left, counting every plate copy and run. Filament with no remaining weight in Spoolman is not checked. Nothing is deducted automatically.
+The calculator adds up all uses of each extra across pieces (including spares), plate copies, runs and the order. For a chosen or linked reel, only that reel's remaining weight counts. Otherwise it pools the active reels for the filament, after allowing for pinned demand. A saved quote keeps its price source, reel choice and local Spoolman server address so reopening can check today's stock. These details stay out of customer documents. When the server changes or the original inventory cannot be verified, check the reels yourself. Nothing is deducted automatically.
 </details>
 
 <details>

@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import IconField from "primevue/iconfield";
-import InputIcon from "primevue/inputicon";
-import InputText from "primevue/inputtext";
-import Listbox from "primevue/listbox";
+import IconField from "@orca-plugins/ui-foundation/src/ui/IconField.vue";
+import InputIcon from "@orca-plugins/ui-foundation/src/ui/InputIcon.vue";
+import InputText from "@orca-plugins/ui-foundation/src/ui/InputText.vue";
+import Listbox from "@orca-plugins/ui-foundation/src/ui/Listbox.vue";
 import { computed, ref, useId, watch } from "vue";
 import { grams, safeColor } from "../../format";
 import { spoolFraction } from "../../spoolFill";
-import { fitScore, pinnedPrice, pricePerKg } from "../../engine/match";
+import { fitScore, inventoryRate } from "../../engine/match";
 import { t } from "../../i18n";
 import { currency, digits, locale, store } from "../../state/store";
+import { manualOf } from "../../state/derive";
 import type { SlotMatchView } from "../../state/types";
 import { OuiIcon, OuiSpool, OuiSwatch } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
@@ -35,17 +36,17 @@ const flat = computed(() => {
   for (const f of filaments) {
     if (spools.some((s) => s.filamentId === f.id && !s.archived)) continue;
     if (needle && ![f.vendor, f.name, f.material].join(" ").toLowerCase().includes(needle)) continue;
-    const fp = pricePerKg(f, []);
+    const fp = inventoryRate(f, undefined, digits.value);
     opts.push({ id: `fil-${f.id}`, filamentId: f.id, color: safeColor(f.colorHex), score: fitScore(props.match.slot, f) + 0.5,
-      title: [f.vendor, f.name].filter(Boolean).join(" ") || f.material || UNKNOWN, sub: [f.material, fp ? `${kgMoney(fp.pricePerKg)}/kg` : UNKNOWN].filter(Boolean).join(" · ") });
+      title: [f.vendor, f.name].filter(Boolean).join(" ") || f.material || UNKNOWN, sub: [f.material, fp ? `${kgMoney(fp)}/kg` : UNKNOWN].filter(Boolean).join(" · ") });
   }
   for (const s of spools) {
     const f = s.archived ? undefined : filaments.find((x) => x.id === s.filamentId);
     if (!f) continue;
     const hay = [f.vendor, f.name, f.material].join(" ").toLowerCase();
     if (needle && !hay.includes(needle)) continue;
-    const sp = pinnedPrice(f, s);
-    const price = sp ? kgMoney(sp.pricePerKg) : UNKNOWN;
+    const sp = inventoryRate(f, s, digits.value);
+    const price = sp ? kgMoney(sp) : UNKNOWN;
     const left = typeof s.remainingWeight === "number" ? grams(Math.max(0, s.remainingWeight), locale.value) : UNKNOWN;
     opts.push({
       id: `sp-${s.id}`, filamentId: f.id, spoolId: s.id, color: safeColor(f.colorHex), fill: spoolFraction(s), score: fitScore(props.match.slot, f),
@@ -63,7 +64,7 @@ const optId = (p: { filamentId?: number; spoolId?: number }): string => (p.spool
 // The slot's pick, else the older pick for its preset (still in force under Auto), else Auto.
 const selectedId = computed(() => {
   if (chosen.value) return optId(chosen.value);
-  const old = Object.prototype.hasOwnProperty.call(store.settings.slotOverrides, preset.value) ? store.settings.slotOverrides[preset.value] : undefined;
+  const old = preset.value.trim() && Object.prototype.hasOwnProperty.call(store.settings.slotOverrides, preset.value) ? store.settings.slotOverrides[preset.value] : undefined;
   const id = old ? optId(old) : AUTO;
   return flat.value.some((o) => o.id === id) ? id : AUTO;
 });
@@ -76,10 +77,10 @@ const byId = (id: string | null): Opt | undefined => flat.value.find((o) => o.id
 // Enter in the search picks the first result (the best fit); ArrowDown moves into the list.
 function onSearchKey(e: KeyboardEvent): void {
   if (e.key === "Enter") { e.preventDefault(); pick(flat.value[0]); }
-  else if (e.key === "ArrowDown") { e.preventDefault(); list.value?.$el?.querySelector<HTMLElement>(".p-listbox-list")?.focus(); }
+  else if (e.key === "ArrowDown") { e.preventDefault(); list.value?.$el?.querySelector<HTMLElement>(".oui-listbox-list")?.focus(); }
 }
 const lid = `sp-${useId()}`;
-const typed = computed(() => store.settings.manualPrices[preset.value] ?? null);
+const typed = computed(() => manualOf(props.match.slot, store.settings, currency.value) ?? null);
 </script>
 
 <template>
@@ -110,7 +111,7 @@ const typed = computed(() => store.settings.manualPrices[preset.value] ?? null);
       </template>
       <p v-else class="sm oui-muted">{{ store.spoolman.state === "ok" ? t("picker.noPrinter") : t("picker.connect") }}</p>
       <div class="hairline typed">
-        <MoneyField :model-value="typed" :label="t('picker.typePrice')" :digits="digits" :currency="currency" :step="10 ** Math.max(0, digits - 1)" unit="/kg" nullable @update:model-value="(v) => setManualPrice(preset, v)" />
+        <MoneyField :model-value="typed" :label="t('picker.typePrice')" :digits="digits" :currency="currency" :step="10 ** Math.max(0, digits - 1)" unit="/kg" nullable @update:model-value="(v) => setManualPrice(match, v)" />
         <p v-if="match.source === 'none' || match.source === 'preset'" class="sm oui-muted">{{ t("picker.noPresetCost") }}</p>
       </div>
     </div>
@@ -120,7 +121,7 @@ const typed = computed(() => store.settings.manualPrices[preset.value] ?? null);
 <style scoped>
 .picker > * + * { margin-top: 8px; }
 .search { display: block; }
-.list :deep(.p-listbox-option) { padding: 0; }
+.list :deep(.oui-listbox-option) { padding: 0; }
 .opt { display: flex; align-items: center; width: 100%; min-height: 36px; padding: 6px 12px; }
 .opt > * + * { margin-left: 8px; }
 .text { display: flex; flex-direction: column; flex: 1; min-width: 0; }

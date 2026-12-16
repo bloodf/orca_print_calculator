@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Extras and stock: the extras catalog with counts on hand, and a read-only filament summary from Spoolman.
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { computed } from "vue";
 import { materialTone, OuiBanner, OuiEmpty, OuiIcon, OuiPanel, OuiSpool } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";

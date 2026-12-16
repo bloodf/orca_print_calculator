@@ -1,10 +1,14 @@
-// Shop print cost + suggested price. Pure, integer money. Spec: docs/shop/05-cost-engine.md.
-// Units: money = centavos; price/kg = centavos; kwhE4 = R$/kWh x 1e4; mass = mg; time = s;
-// power = W x 10; percentages = basis points (bp). Rounding: half-up via BigInt.
+// Shop print cost and suggested price. All money (including "Cents" and prices/kg) uses the
+// currency's integer minor units. kwhE4 is major units/kWh × 10^(currencyDigits + 2).
+// Mass is milligrams, print time seconds, power tenths of a watt, percentages basis points.
+// Labor uses minutes and rates per hour. Each cost line rounds half-up once via BigInt.
 export const ENGINE_VERSION = 1;
 
+/** Unrounded purchase price per mass, in minor units per milligram. The displayed price/kg is a rounded hint. */
+export type MaterialRate = { minor: number; mg: number };
+type Material = { pricePerKgCents: number; rate?: MaterialRate; gramsMg: number };
 export type EngineInput = {
-  materials: { key: string; label: string; pricePerKgCents: number; gramsMg: number }[];
+  materials: (Material & { key: string; label: string })[];
   printSeconds: number;
   unitsPerPrint: number; // >= 1
   machine: { wattsW10: number; acquisitionCents: number; lifetimeHours: number };
@@ -14,7 +18,8 @@ export type EngineInput = {
   // groups: the failure is the sum over these parts of the run, each with its own rate (a plate's prints and its chance to be
   // lost); their materials and seconds replace the run's for the failure line only. Omitted = the whole run at bp.
   failure: { bp: number; mode: "markup" | "expected_waste" | "plate_waste"; includesMachine: boolean; partsPerPrint?: number;
-    groups?: { bp: number; printSeconds: number; materials: { pricePerKgCents: number; gramsMg: number }[] }[] };
+    plateParts?: number;
+    groups?: { bp: number; plateParts?: number; printSeconds: number; materials: Material[] }[] };
   depreciationEnabled: boolean;
   maintenancePerHourCents: number;
   labor: { perHourCents: number; minutes: number };
@@ -49,9 +54,31 @@ export function mulDivRound(a: number, b: number, c: number): number {
   return out(roundDiv(big(a) * big(b), big(c)));
 }
 
+/** Keep the decimal values the host sent, including fractional minor units. Reduce before storing as safe integers. */
+export function materialRate(price: number | null, grams: number | null, digits: number): MaterialRate | null {
+  if (!price || !grams || price < 0 || grams < 0 || !Number.isFinite(price) || !Number.isFinite(grams)) return null;
+  const decimal = (v: number): [bigint, number] => {
+    const [mantissa, exponent] = String(v).split("e");
+    const [whole, fraction = ""] = mantissa!.split(".");
+    return [BigInt(whole + fraction), Number(exponent ?? 0) - fraction.length];
+  };
+  const [p, pe] = decimal(price), [w, we] = decimal(grams);
+  const shift = pe - we + digits - 3; // price to minor units, grams to milligrams
+  const n = p * 10n ** BigInt(Math.max(0, shift)), d = w * 10n ** BigInt(Math.max(0, -shift));
+  let a = n, b = d;
+  while (b) [a, b] = [b, a % b];
+  const minor = Number(n / a), mg = Number(d / a);
+  if (![minor, mg, Number(roundDiv(n * 1_000_000n, d))].every(Number.isSafeInteger)) return null;
+  return { minor, mg };
+}
+export const minorPerKg = (r: MaterialRate): number => mulDivRound(r.minor, 1_000_000, r.mg);
+
 // Exact fractions [numerator, denominator] so each line rounds once.
 type Q = [bigint, bigint];
 const q = (a: number, b: number, c = 1): Q => [big(a) * big(b), big(c)];
+const materialCost = (m: Material): Q => m.rate === undefined
+  ? q(m.pricePerKgCents, m.gramsMg, 1_000_000)
+  : q(nat(m.rate.minor, "purchase price", 1), m.gramsMg, nat(m.rate.mg, "purchase mass", 1));
 const add = (x: Q, y: Q): Q => [x[0] * y[1] + y[0] * x[1], x[1] * y[1]];
 const perUnit = (x: Q, u: number) => out(roundDiv(x[0], x[1] * big(u)));
 
@@ -72,26 +99,33 @@ function runFractions(i: EngineInput) {
   });
   i.materials.forEach((m) => { nat(m.pricePerKgCents, `${m.key} pricePerKgCents`); nat(m.gramsMg, `${m.key} gramsMg`); });
 
-  const materialQ = i.materials.map((m) => ({ key: m.key, q: q(m.pricePerKgCents, m.gramsMg, 1_000_000) }));
+  const materialQ = i.materials.map((m) => ({ key: m.key, q: materialCost(m) }));
   const filament = materialQ.reduce<Q>((s, m) => add(s, m.q), [0n, 1n]);
   const energy: Q = [big(wattsW10) * big(sec) * big(i.kwhE4), 3_600_000_000n];
   // ponytail: lifetimeHours = 0 means no depreciation
   const depreciation: Q = i.depreciationEnabled && lifetimeHours > 0 ? q(acquisitionCents, sec, 3600 * lifetimeHours) : [0n, 1n];
   const maintenance = q(i.maintenancePerHourCents, sec, 3600);
   /** What a failure of these materials and seconds loses (filament, energy, and wear when it counts). */
-  const baseOf = (mats: { pricePerKgCents: number; gramsMg: number }[], s: number): Q => {
-    let b = add(mats.reduce<Q>((x, m) => add(x, q(m.pricePerKgCents, m.gramsMg, 1_000_000)), [0n, 1n]), [big(wattsW10) * big(s) * big(i.kwhE4), 3_600_000_000n]);
+  const baseOf = (mats: Material[], s: number): Q => {
+    let b = add(mats.reduce<Q>((x, m) => add(x, materialCost(m)), [0n, 1n]), [big(wattsW10) * big(s) * big(i.kwhE4), 3_600_000_000n]);
     if (i.failure.includesMachine) b = add(add(b, i.depreciationEnabled && lifetimeHours > 0 ? q(acquisitionCents, s, 3600 * lifetimeHours) : [0n, 1n]), q(i.maintenancePerHourCents, s, 3600));
     return b;
   };
-  const failureOf = (base: Q, rawBp: number): Q => {
+  const failureOf = (base: Q, rawBp: number, plateParts?: number): Q => {
+    if (plateParts !== undefined) {
+      // Whole plate, independent parts. Expected extra prints = (1 - success) / success.
+      // Bound powers from malformed files before allocating them. The editor allows 999 parts.
+      if (nat(plateParts, "plateParts", 1) > 10_000 || rawBp === 10000) return bad("plate failure out of range");
+      const success = big(10000 - rawBp) ** big(plateParts);
+      return [base[0] * (10000n ** big(plateParts) - success), base[1] * success];
+    }
     const bp = i.failure.mode !== "markup" ? Math.min(rawBp, 9500) : rawBp; // expected_waste caps p at 95%
     return i.failure.mode === "markup" ? [base[0] * big(bp), base[1] * 10000n * big(parts)] : [base[0] * big(bp), base[1] * big(10000 - bp) * big(parts)];
   };
   const groups = i.failure.groups;
   groups?.forEach((g) => { nat(g.bp, "failure group bp"); if (g.bp > 10000) bad("failure group bp must be <= 10000"); nat(g.printSeconds, "failure group printSeconds"); g.materials.forEach((m) => { nat(m.pricePerKgCents, "failure group price"); nat(m.gramsMg, "failure group grams"); }); });
-  const failure: Q = groups ? groups.reduce<Q>((x, g) => add(x, failureOf(baseOf(g.materials, nat(g.printSeconds, "s")), g.bp)), [0n, 1n])
-    : failureOf(baseOf(i.materials, sec), i.failure.bp);
+  const failure: Q = groups ? groups.reduce<Q>((x, g) => add(x, failureOf(baseOf(g.materials, nat(g.printSeconds, "s")), g.bp, g.plateParts)), [0n, 1n])
+    : failureOf(baseOf(i.materials, sec), i.failure.bp, i.failure.plateParts);
   const labor = q(i.labor.perHourCents, i.labor.minutes, 60);
   const fixed = q(i.fixedCostPerPrintHourCents, sec, 3600);
   return { u, materialQ, qs: { filament, energy, depreciation, maintenance, failure, labor, fixed } as Record<Exclude<LineId, "extras">, Q> };
@@ -158,13 +192,15 @@ export function feeFor(c: ChannelInput, priceCents: number) {
 }
 const netAt = (c: ChannelInput, p: number) => p - feeFor(c, p).totalCents;
 
-/** Prices from `fromCents` through `untilCents` net less than the last price of the tier below. */
-export function deadZones(c: ChannelInput): { fromCents: number; untilCents: number }[] {
+/** Adjacent fee jumps must recover the previous high net. Older quotes compared only with the preceding tier. */
+export function deadZones(c: ChannelInput, carry = true): { fromCents: number; untilCents: number }[] {
   checkChannel(c);
   const zones: { fromCents: number; untilCents: number }[] = [];
+  let ref = -Infinity;
   c.tiers.forEach((t, k) => {
     if (k === 0) return;
-    const lo = t.minPriceCents, ref = netAt(c, lo - 1);
+    const lo = t.minPriceCents;
+    ref = Math.max(carry ? ref : -Infinity, netAt(c, lo - 1));
     if (netAt(c, lo) >= ref) return;
     const hi = c.tiers[k + 1]?.minPriceCents ?? Infinity;
     let p = lo + 1; while (p < hi && netAt(c, p) < ref) p++; // ponytail: linear scan, fine for cents-scale bands
@@ -181,9 +217,8 @@ export function marginAt(c: ChannelInput, unitCostCents: number, priceCents: num
 }
 
 /** Lowest price (cents) outside dead zones whose margin >= targetMarginBp; null if none. */
-export function suggestPrice(c: ChannelInput, unitCostCents: number, targetMarginBp: number): number | null {
+export function suggestPrice(c: ChannelInput, unitCostCents: number, targetMarginBp: number, zones = deadZones(c)): number | null {
   checkChannel(c); nat(unitCostCents, "unitCostCents"); nat(targetMarginBp, "targetMarginBp");
-  const zones = deadZones(c);
   const ok = (p: number) => (netAt(c, p) - unitCostCents) * 10000 >= targetMarginBp * p && !inZone(zones, p);
   for (const [k, t] of c.tiers.entries()) {
     const hi = c.tiers[k + 1]?.minPriceCents ?? Infinity;
@@ -202,4 +237,4 @@ export function suggestPrice(c: ChannelInput, unitCostCents: number, targetMargi
   return null;
 }
 
-export const breakEven = (c: ChannelInput, unitCostCents: number) => suggestPrice(c, unitCostCents, 0);
+export const breakEven = (c: ChannelInput, unitCostCents: number, zones?: ReturnType<typeof deadZones>) => suggestPrice(c, unitCostCents, 0, zones);

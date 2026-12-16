@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { grams, safeColor } from "../../format";
 import { spoolFraction } from "../../spoolFill";
@@ -11,16 +11,17 @@ import { OuiIcon, OuiSpool } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
 import SpoolPicker from "./SpoolPicker.vue";
 import { takePick, pickRequest } from "./pickRequest";
-import { clearSlot, presetName, hasSlotChoice, onFallback, perKg, pricedByText, viaText } from "./slots";
+import { clearSlot, hideInventory, presetName, hasSlotChoice, onFallback, perKg, pricedByText, viaText } from "./slots";
 
 const props = defineProps<{ match: SlotMatchView }>();
 const emit = defineEmits<{ change: []; useAuto: [] }>();
 const anchor = ref<HTMLElement | null>(null);
 const open = ref(false);
 const frozen = computed(() => !!store.draft.frozenPlates);
-const filament = computed(() => store.spoolman.data.filaments.find((f) => f.id === props.match.filamentId));
+const filament = computed(() => hideInventory(props.match) ? undefined : store.spoolman.data.filaments.find((f) => f.id === props.match.filamentId));
 // The Spoolman spool pricing this slot, drawn as a reel as full as it is. A filament or preset price has no spool to show.
-const spool = computed(() => (props.match.spoolId === null ? undefined : store.spoolman.data.spools.find((s) => s.id === props.match.spoolId)));
+const spool = computed(() => (hideInventory(props.match) || props.match.spoolId === null ? undefined :
+  store.spoolman.data.spools.find((s) => s.id === props.match.spoolId && s.filamentId === props.match.filamentId && !s.archived)));
 const filamentName = computed(() => (filament.value ? [filament.value.vendor, filament.value.name].filter(Boolean).join(" ") : ""));
 const g = computed(() => (props.match.slot.grams === null ? null : grams(props.match.slot.grams, locale.value)));
 const showReset = computed(() => !frozen.value && hasSlotChoice(props.match));
@@ -35,12 +36,12 @@ function useAuto(): void { clearSlot(props.match); emit("useAuto"); }
 </script>
 
 <template>
-  <div class="mrow" tabindex="-1" role="group" :aria-label="`${match.slot.n} ${presetName(match.slot.preset)}`">
+  <div class="mrow" tabindex="-1" role="group" :aria-label="`${match.slot.n} ${presetName(match.slot.preset) || match.slot.material || ''}`">
     <span class="n num oui-muted">{{ match.slot.n }}</span>
     <span class="who">
       <OuiSpool v-if="spool" :color="safeColor(filament?.colorHex)" :fraction="spoolFraction(spool)" :size="32" />
       <span class="names">
-        <span class="preset oui-truncate" :title="presetName(match.slot.preset)">{{ presetName(match.slot.preset) }}</span>
+        <span class="preset oui-truncate" :title="presetName(match.slot.preset) || match.slot.material || ''">{{ presetName(match.slot.preset) || match.slot.material }}</span>
         <span v-if="filamentName" class="oui-meta oui-truncate">{{ filamentName }}</span>
         <span v-if="match.pickGone !== undefined && !frozen" class="sm oui-muted">{{ t(match.pickGone.kind === "spool" ? "match.pickGone" : "match.pickGoneFilament") }}</span>
         <span v-else-if="hint" class="sm oui-muted hint">{{ t("match.fallbackHint") }}</span>
@@ -52,7 +53,7 @@ function useAuto(): void { clearSlot(props.match); emit("useAuto"); }
     </span>
     <span class="price">
       <template v-if="match.pricePerKg !== null">
-        <span class="num">{{ perKg(match.pricePerKg) }}</span>
+        <span class="num">{{ perKg(match.pricePerKg, match.rate) }}</span>
         <span class="oui-meta" data-priced-by>{{ pricedByText(match) }}</span>
         <span v-if="viaText(match)" class="oui-meta">{{ viaText(match) }}</span>
       </template>

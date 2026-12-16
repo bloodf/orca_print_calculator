@@ -178,6 +178,11 @@ relaunch, open the Quotes view.
 
 See: the quote reopens identical; price, margin and break-even match a hand calculation.
 
+Also try a blank title with another project open. Check the quote number in the list and sheet. Switch
+the shop currency after applying settings to the quote. Its labor, printer and channel amounts must stay
+in the saved currency. Check a quote pinned to a nearly empty reel with another full reel of the same
+filament. Verify that the first reel still triggers a shortage after reopening.
+
 ### 14. Print and PDF
 
 Do: open the quote, Print.
@@ -185,6 +190,9 @@ Do: open the quote, Print.
 See: the native macOS print dialog (with Save as PDF) opens and the PDF content is the quote only, not the whole
 tab. If nothing opens, `window.print()` is not reaching the webview.
 Confirms: Q8 (`window.print()`).
+
+With a numbered preview open, slice a different plate. Verify that the sheet and its PDF keep the original
+number, amount and line items. Close the preview to review the pending slice.
 
 ### 15. CSV and HTML export
 
@@ -196,12 +204,19 @@ plugin does not request.
 Log: none for a successful write.
 Confirms: Q8 (export path, no extra grant for writing under the data dir).
 
+Change the quote list filter and export a second list in the same minute. Check that both files survive
+and that Copy path identifies the second file. In a test draft, enter duplicate discount quantities and
+an invalid fee. Printing and export must remain unavailable after collapsing and reopening the section.
+
 ### 16. Import an exported `.gcode.3mf`
 
 Do: in Orca, File, Export, Export all sliced file, save a `.gcode.3mf`. Start a new project (so nothing is
 captured), open the tab, import that file with the file picker.
 
 See: the same plate numbers as the live slice. Note how long a large file takes and whether the page freezes.
+
+Cancel while the file is being read, then import another file. The initial file must never replace the
+second one. On a multi-material file with unnamed presets, enter one price. Only that slot should change.
 Log: `imported <n> plate(s)`. A failure shows `cmd import_sliced failed: <code>` (`too_big` over 100 MB,
 `not_zip`, `no_slice_info`, `bad_b64`).
 Confirms: Q9; checklist C11 (`project_settings.config` JSON lists, `slice_info` filament ids start at 1).
@@ -336,15 +351,15 @@ Record the exact version (`pyproject.toml`) and the SHA-256 of the wheel you ins
 5. Stop Spoolman: the price names the profile prices, and Extras and stock offers Retry. Windows high contrast: focus rings and the current tab are visible.
 6. A quote saved before the flags with a 0 g slot beside a positive one: it asks for "Confirm 0" for that slot (it is no longer read as a stated zero).
 
-## Added by the Vue + PrimeVue migration (not yet run in Orca)
+## Added by the Vue and UI foundation 6 migrations (not yet run in Orca)
 
 Mock screenshots and the production artifact under its CSP were checked in headless Chrome; none of this was run inside Orca's WebView.
 Record the wheel's SHA-256, then check:
 
 1. The plugin opens, every control is styled (buttons, fields, selects, tabs). Switch Orca light/dark: the whole UI, including open menus and dialogs, follows.
 2. Help (`?`): the dialog opens modal, Esc and the close button close it, focus returns to `?`.
-3. Header tabs: arrows move between tabs, Enter/Space switches; Settings groups wrap at narrow widths.
+3. Header tabs: arrows move between tabs and switch the view; in a narrow window the Settings list and page take turns, with a Back button.
 4. Channel select, "+ Extra" menu, a quote's "…" menu, the printer chip power field and the spool picker open, take keyboard input and close with Esc.
 5. Orca zoom 200% and pt-BR: header whole, nothing cut off; Windows high contrast shows focus rings and the current tab.
 6. Save a quote, open it, print: the printed sheet looks as before (the paper sheet keeps its own colours).
-7. The bundle is larger (about 877 kB): note the first-open time compared with the previous release.
+7. Note the first-open time compared with the previous release (CHANGELOG.md gives the page size).

@@ -169,7 +169,8 @@ class Gcode(unittest.TestCase):
         # "1,5" is two slots (Orca vectors use commas); nan/inf/negative are unknown, never a number
         self.assertEqual([s["grams"] for s in parsed["slots"]], [1.0, 5.0])
         self.assertEqual([s["mm"] for s in parsed["slots"]], [None, None])
-        self.assertEqual(parsed["consumption"], "known")
+        self.assertEqual(parsed["consumption"], "missing")  # the negative total contradicts the split
+        self.assertEqual(core.parse_gcode("", tail.replace("= -2", "= 6"))["consumption"], "known")
 
     def test_none_and_unicode_input(self):
         parsed = core.parse_gcode(None, "; printer_model =   \n; filament_notes = \"Ç\\n日\"\n")

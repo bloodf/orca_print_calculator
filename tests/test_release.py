@@ -85,8 +85,15 @@ class WheelPackaging(unittest.TestCase):
         di = "orca_print_calculator-%s.dist-info/licenses/" % PROJECT["version"]
         names = set(self.zip.namelist())
         self.assertEqual(self.zip.read(di + "LICENSE"), (ROOT / "LICENSE").read_bytes())
-        for name in ("Vue.txt", "PrimeVue.txt", "PrimeUIX.txt", "Lucide.txt", "Manrope.txt"):
+        # ui-foundation 6's twelve notices: what the single file bundles (Vue, Reka UI and its dependencies Floating UI,
+        # TanStack Virtual, VueUse, aria-hidden and Ohash; Tailwind CSS, tailwind-merge, clsx, Lucide, Manrope)
+        shipped = ("AriaHidden.txt", "Clsx.txt", "FloatingUI.txt", "Lucide.txt", "Manrope.txt", "Ohash.txt", "RekaUI.txt",
+                   "TailwindCSS.txt", "TailwindMerge.txt", "TanStackVirtual.txt", "Vue.txt", "VueUse.txt")
+        for name in shipped:
             self.assertIn(di + name, names)
+        self.assertEqual(sorted(n[len(di):] for n in names if n.startswith(di) and n.endswith(".txt")), sorted(shipped))
+        for name in ("PrimeVue.txt", "PrimeUIX.txt"):  # PrimeVue is no longer in the page
+            self.assertNotIn(di + name, names)
 
     def test_icon_is_shipped_for_an_offline_start(self):
         """OrcaSlicer may ask for the tab icon only at load, before an Orca Cloud install started offline has a
@@ -118,7 +125,7 @@ class WheelPackaging(unittest.TestCase):
 
     def test_page_is_offline(self):
         page = self.zip.read("orca_print_calculator/app.html").decode("utf-8")
-        # A real @import is followed by a quote or url(; PrimeVue 5's style sanitizer only names "@import\s+" in a regex.
+        # A real @import is followed by a quote or url(; a library may only name "@import\s+" in a regex.
         self.assertIsNone(re.search(r"<script[^>]+src=|<link[^>]+href=.?https?:|@import\s*(?:url\(|['\"])|url\(https?:|\bnew Function\b|\beval\(", page))
 
 

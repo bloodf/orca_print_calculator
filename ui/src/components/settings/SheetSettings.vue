@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // Settings › Quote sheet: logo, company details, payment, footer, accent, validity and numbering, with a live sample beside the form.
-import Button from "primevue/button";
-import Checkbox from "primevue/checkbox";
-import ColorPicker from "primevue/colorpicker";
-import InputText from "primevue/inputtext";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
+import Checkbox from "@orca-plugins/ui-foundation/src/ui/Checkbox.vue";
+import ColorPicker from "@orca-plugins/ui-foundation/src/ui/ColorPicker.vue";
+import InputText from "@orca-plugins/ui-foundation/src/ui/InputText.vue";
 import { computed, ref } from "vue";
 import { t } from "../../i18n";
 import { logoFromFile } from "../../logoFile";

@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 // Flags under the price: only true flags render, bad first (docs/ux.md §6.12). Tone is icon + sr text, never colour alone.
 import { computed } from "vue";
 import { t } from "../../i18n";
 import { derived, liveCurrency, store } from "../../state/store";
 import { requestPick } from "../plates/pickRequest";
 import { canPickSpool } from "../plates/slots";
-import { invalidFields } from "../../state/invalid";
+import { hasInvalidFields } from "../../state/invalid";
 import { OuiIcon } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
 import { filamentShortages } from "../../state/extrasDemand";
@@ -17,7 +17,7 @@ import { editChannelFees, focusSelector, m, pct } from "./priceState";
 const currencyFrom = computed(() => (!store.draft.frozenPlates && store.settings.defaultsCurrency && store.settings.defaultsCurrency !== liveCurrency.value ? store.settings.defaultsCurrency : null));
 // Stock is read only from a Spoolman that answered: an offline one keeps no filament list.
 const short = computed(() => (store.spoolman.state === "ok" ? filamentShortages(derived.value.quoteInput, derived.value.slotMatches, store.spoolman.data) : []));
-const flags = computed(() => buildFlags(derived.value, { m, pct }, { invalid: Object.keys(invalidFields).length > 0, currencyFrom: currencyFrom.value, short: short.value, spoolman: store.spoolman.state === "ok" && canPickSpool(), frozen: !!store.draft.frozenPlates }));
+const flags = computed(() => buildFlags(derived.value, { m, pct }, { invalid: hasInvalidFields.value, currencyFrom: currencyFrom.value, short: short.value, spoolman: store.spoolman.state === "ok" && canPickSpool(), frozen: !!store.draft.frozenPlates }));
 
 // Field and chip ids are a contract with the cost and plate sections: #field-<key>, #chip-<plateIndex>-<slotN>.
 const FIELD: Record<NonNullable<FlagAction["item"]>, { id: string; section: string }> = {

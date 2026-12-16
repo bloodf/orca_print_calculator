@@ -5,7 +5,7 @@ import { nextTick, toRaw, type App } from "vue";
 
 vi.mock("../src/bridge", async (orig) => ({ ...(await orig<typeof import("../src/bridge")>()), call: vi.fn(async () => ({})) }));
 import PlateNotices from "../src/components/plates/PlateNotices.vue";
-import { setLocale } from "../src/i18n";
+import { setLocale, t } from "../src/i18n";
 import { exportText, isDirty } from "../src/quoteFlow";
 import { hasUnsavedWork } from "../src/state/dirty";
 import { confirmGap, closeQuote, openQuote, saveQuote, useCurrentSlice } from "../src/state/quotes";
@@ -144,6 +144,9 @@ describe("using the current slice on an open quote", () => {
     store.quotes = [old];
     clearToasts();
     openQuote(old.id);
+    // Replacing the list with the legacy fixture changed the live draft's completeness.
+    expect(undoToast()?.title).toBe(t("draft.undoOpen"));
+    clearToasts();
     confirmGap({ kind: "grams", plate: 1, slot: 1 });
     patchDraft({ customer: "Dora" });
     const live = toRaw(store.plates);

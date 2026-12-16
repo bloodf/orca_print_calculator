@@ -27,8 +27,8 @@ The other plugins of this family publish the same way.
 - **Each Python module under 150,000 B.** Orca Cloud's review reads every Python source and refuses one over
   150 kB (Spooler's `i18n.py` hit it). `scripts/build.py` stops when a `.py` in the wheel reaches
   `PY_FILE_CAP` (150,000 B), and `tests/test_release.py` checks the sources and the shipped wheel.
-- **The page under 1,410,000 B.** `app.html` is one file of about 1.39 MB and is not under the 150 kB rule: 0.14.2
-  shipped it and passed review. The limit is WebView2's: keep it under 90% of its 1.5 MiB page
+- **The page under 1,410,000 B.** `app.html` is one file of about 1.18 MB and is not under the 150 kB rule (0.14.2
+  shipped a 1.39 MB page and passed review). The limit is WebView2's: keep it under 90% of its 1.5 MiB page
   (`ui/tests/build.test.ts`, the "Bundle size gate" step in both workflows).
 
 ## Prerequisites (outside the repository)

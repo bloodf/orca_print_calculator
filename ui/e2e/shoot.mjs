@@ -11,11 +11,11 @@ const click = (sel, text) => `const els = [...document.querySelectorAll(${JSON.s
 // widths: wide 1280x900, narrow 720x900, zoom200 = 640x450 css px at DPR 2 (a 1280 px window at 200% zoom)
 const VIEWPORTS = { w1280: [1280, 900, 1], w720: [720, 900, 1], z200: [640, 450, 2], t1280: [1280, 720, 1], w1900: [1900, 1000, 1], n420: [420, 800, 1], dock: [380, 700, 1] };
 // One scroll owner per view: a box that scrolls inside another scrolling box, or inside a page that scrolls itself, is a scroll in a
-// scroll. Popovers, menus and dialogs (position: fixed, or a PrimeVue overlay on the body) and boxes marked data-scroll-ok (a bounded
+// scroll. Popovers, menus and dialogs (position: fixed, or an overlay portaled into the body) and boxes marked data-scroll-ok (a bounded
 // list meant to scroll on its own) are left out.
 const NEST = `(() => { const scrolls = e => { const s = getComputedStyle(e); return /auto|scroll/.test(s.overflowY) && e.clientHeight > 0 && e.scrollHeight > e.clientHeight + 1; };
   const name = e => e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\\s+/).slice(0, 2).join('.') : '');
-  const fixed = e => { if (e.closest('.p-popover, .p-dialog, .p-select-overlay, .p-menu-overlay')) return true; for (let a = e; a; a = a.parentElement) if (getComputedStyle(a).position === 'fixed') return true; return false; };
+  const fixed = e => { if (e.closest('[data-oui-overlay]')) return true; for (let a = e; a; a = a.parentElement) if (getComputedStyle(a).position === 'fixed') return true; return false; };
   const all = [...document.querySelectorAll('body *')].filter(scrolls); const page = document.documentElement.scrollHeight > innerHeight + 1;
   return all.filter(e => !e.closest('[data-scroll-ok]') && !fixed(e)).flatMap(e => { const up = all.filter(a => a !== e && a.contains(e));
     return up.length ? [name(e) + ' in ' + up.map(name).join(' > ')] : page ? [name(e) + ' in the scrolling page'] : []; }); })()`;
@@ -24,7 +24,7 @@ const RUNS = [
   { n: "calc-unknown", q: "state=unknown", ready: "document.querySelector('[data-gaps]')" },
   { n: "calc-impossible", q: "state=impossible", ready: "document.querySelector('[data-testid=hero-impossible]')" },
   { n: "calc-firstrun", q: "state=firstRun", ready: "document.querySelector('.fr')" },
-  { n: "calc-empty", q: "state=empty", ready: "document.querySelector('.p-button')" },
+  { n: "calc-empty", q: "state=empty", ready: "document.querySelector('.oui-btn')" },
   { n: "calc-saved", q: "state=savedQuote", ready: "document.querySelector('[data-quote-banner]')" },
   { n: "calc-undo", q: "state=savedQuote&act=closeDirty", ready: "document.querySelector('.oui-toasts .oui-toast')" },
   { n: "calc-offline", q: "state=offline", ready: "document.querySelector('[data-spoolman-offline]')" },
@@ -37,7 +37,7 @@ const RUNS = [
   { n: "settings-sheet", q: "state=ok&view=settings", ready: "document.querySelector('#settings-sheet')", steps: [`document.getElementById('settings-sheet').scrollIntoView({ block: 'start' }); await new Promise(r => setTimeout(r, 450)); return true;`] }, // Settings is one page since 0.5.0
   { n: "dialog-help", q: "state=ok", ready: "document.querySelector('[data-testid=help-open]')", steps: [click("[data-testid=help-open]")] },
   { n: "popover-printer", q: "state=ok", ready: "document.querySelector('header .chip')", steps: [click("header [aria-haspopup=dialog].chip")] },
-  { n: "menu-extras", q: "state=ok", ready: "document.querySelector('[data-section=extras]')", steps: [`const b = document.querySelector('[data-section=extras] .sec-btn'); if (b.getAttribute('aria-expanded') !== 'true') b.click(); await new Promise(r => setTimeout(r, 400)); return true;`, click("[aria-controls=extras-menu]")] },
+  { n: "menu-extras", q: "state=ok", ready: "document.querySelector('[data-section=extras]')", steps: [`const b = document.querySelector('[data-section=extras] .sec-btn'); if (b.getAttribute('aria-expanded') !== 'true') b.click(); await new Promise(r => setTimeout(r, 400)); return true;`, click("[data-section=extras] button[aria-haspopup=menu]")] },
   { n: "picker-spool", q: "state=ok", ready: "document.querySelector('.card .chip')", steps: [click(".card .chip"), click(".mrow .actions button")] },
 ];
 const SETS = [["light", "pt-BR", "w1280"], ["dark", "en", "w1280"], ["light", "en", "w720"], ["dark", "pt-BR", "w720"], ["light", "pt-BR", "z200"], ["dark", "en", "z200"], ["dark", "en", "t1280"], ["light", "en", "w1900"], ["dark", "en", "n420"], ["light", "en", "dock"]];
@@ -57,10 +57,10 @@ async function shoot({ call, events }, { run, theme, lang, vp, id }) {
     for (const s of run.steps ?? []) { try { await evaluate(call, s); } catch (e) { if (!run.soft) throw e; note += " step:" + String(e.message).slice(0, 60); } }
     await delay(350);
   } catch (e) { status = "FAIL"; note = String(e.message).slice(0, 160); }
-  const m = await evaluate(call, `const cs = (e) => e ? getComputedStyle(e) : null; const btn = document.querySelector('.p-button'); const root = document.documentElement;
+  const m = await evaluate(call, `const cs = (e) => e ? getComputedStyle(e) : null; const btn = document.querySelector('.oui-btn'); const root = document.documentElement;
     return { nested: ${NEST}, overflowX: root.scrollWidth > innerWidth, scrollWidth: root.scrollWidth, innerWidth, dark: root.classList.contains('orca-dark'), lang: root.lang,
       bodyFont: cs(document.body).fontSize, btnRadius: btn ? cs(btn).borderRadius : null, btnBg: btn ? cs(btn).backgroundColor : null, pv: document.querySelectorAll('[class*=p-]').length,
-      clipped: [...document.querySelectorAll('header *, .p-tab, .p-button')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1); }).map(e => (e.className?.toString?.() ?? '').slice(0, 40)).slice(0, 5) };`);
+      clipped: [...document.querySelectorAll('header *, .oui-appbar-tab, .oui-btn')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1); }).map(e => (e.className?.toString?.() ?? '').slice(0, 40)).slice(0, 5) };`);
   const problems = problemsSince(events, before);
   const shot = await call("Page.captureScreenshot", { format: "png" });
   await writeFile(`${out}/${id}.png`, Buffer.from(shot.data, "base64"));

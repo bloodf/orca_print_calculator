@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Printer chip + average-power popover (docs/ux.md §5.3). Saves to settings.printers[model].watts; "Use suggested" clears it.
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { computed, ref } from "vue";
 import { intlLocale, t } from "../i18n";
 import { watts as fmtWatts } from "../format";

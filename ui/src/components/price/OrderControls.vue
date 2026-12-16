@@ -5,15 +5,15 @@ import { t } from "../../i18n";
 import MarkupField from "../base/MarkupField.vue";
 import Stepper from "../base/Stepper.vue";
 import { LEGACY_CALC, PIECE_CALC } from "../../engine/quote";
-import { derived, patchDraft, result, store } from "../../state/store";
+import { derived, patchDraft, pricingSettings, result, store } from "../../state/store";
+import { markupTarget } from "../../state/markup";
 import { m } from "./priceState";
 import { useDefault } from "../costs/shared";
 import ChannelSelect from "./ChannelSelect.vue";
 
-const multi = computed(() => (store.draft.frozenInput?.channels ?? store.settings.channels).length >= 2); // an open quote keeps its own channels
+const multi = computed(() => (store.draft.frozenInput?.channels ?? pricingSettings.value.channels).length >= 2); // an open quote keeps its own channels
 const spare = computed(() => (result.value.ok ? result.value.sparePieces : 0));
-// How the three quantities compose, from the engine's own numbers: pieces ordered = runs x pieces per run (spare pieces are the
-// rounding up), and every run prints each included plate once per copy. Nothing is recomputed here.
+// The engine rounds up to complete runs. Only the pieces ordered contribute to sales.
 const run = computed(() => {
   const r = result.value;
   if (!r.ok) return null;
@@ -22,7 +22,9 @@ const run = computed(() => {
   const per = store.draft.unitsPerSet;
   const multiCopy = plates.some((p) => p.copies > 1);
   if (store.draft.quantity === 1 && per === 1 && !multiCopy) return null;
-  return { summary: t("qty.summary", { pieces: t("qty.pieces", { n: store.draft.quantity }), runs: t("qty.runs", { n: r.runs }), per: t("qty.pieces", { n: per }) }), plates: multiCopy ? t("qty.platesPerRun", { n: perRun }) : "" };
+  const pieces = (n: number) => t("qty.pieces", { n });
+  const summary = t("qty.summary", { pieces: pieces(store.draft.quantity), produced: pieces(r.piecesPrinted), runs: t("qty.runs", { n: r.runs }), per: pieces(per) });
+  return { summary: r.sparePieces ? summary : `${summary} ${t("price.spare", { n: 0 })}`, plates: multiCopy ? t("qty.platesPerRun", { n: perRun }) : "" };
 });
 // calc 4: the spares are a cost of their own, and the price that would charge them to the pieces sold is shown beside the real one
 const spareText = computed(() => {
@@ -31,8 +33,9 @@ const spareText = computed(() => {
   const ch = r.channelsWithSpares.find((c) => c.id === derived.value.selectedChannelId);
   return { why: t("price.spareCost", { set: store.draft.unitsPerSet, n: r.sparePieces, amount: m(r.spareCost) }), price: ch?.ok ? t("price.withSpares", { price: m(ch.price) }) : "" };
 });
-const margin = useDefault("targetMarginBp"); // same set/reset (toast + Undo) as every section field
-const onMargin = (v: number | null): void => { if (v !== null) margin.set(v); };
+const markup = useDefault("targetMarkupBp"), margin = useDefault("targetMarginBp");
+const original = computed(() => markupTarget(store.draft.frozenDefaults ?? store.settings.defaults));
+const reset = () => store.draft.overrides.targetMarkupBp === undefined ? margin.reset() : markup.reset();
 </script>
 
 <template>
@@ -52,8 +55,8 @@ const onMargin = (v: number | null): void => { if (v !== null) margin.set(v); };
       <span v-else-if="spare > 0 && !spareText" class="num oc-spare">{{ t("price.spare", { n: spare }) }}. {{ t('price.spareWhy', { set: store.draft.unitsPerSet, n: spare }) }}</span>
     </p>
     <MarkupField
-      id="price-margin" class="oc-markup" :model-value="derived.defaults.targetMarginBp" :label="t('field.margin')" :helper="t('field.marginHelp')"
-      :default-value="margin.base.value" @update:model-value="onMargin" @reset="margin.reset"
+      id="price-margin" class="oc-markup" :model-value="markupTarget(derived.defaults)" :label="t('field.margin')" :helper="t('field.marginHelp')"
+      :default-value="original" @update:model-value="markup.set" @reset="reset"
     />
   </div>
 </template>

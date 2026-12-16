@@ -1,6 +1,6 @@
 # Development
 
-The UI is Vue 3 and PrimeVue 5 (the shared Orca UI foundation, the `@orca-plugins/ui-foundation` dependency at the tag pinned in `ui/package.json`: theme, components, icons and the Manrope font) with TypeScript and Vite, built into one offline HTML file. The host is Python 3.12 with no dependencies.
+The UI is Vue 3, Tailwind CSS 4 and Reka UI (the shared Orca UI foundation 6, the `@orca-plugins/ui-foundation` dependency pinned in `ui/package.json`: theme, primitives, components, icons and the Manrope font) with TypeScript and Vite, built into one offline HTML file. The host is Python 3.12 with no dependencies.
 
 ```bash
 pnpm -C ui install
@@ -16,6 +16,26 @@ scripts/dev-install.sh               # build and copy into OrcaSlicer (macOS)
 ```
 
 `scripts/gen_contract.py` runs the real Python host against a fake `orca` module and writes the messages it exchanges to `tests/contract/*.json`. The UI tests replay those files through the real bridge and store, so the two sides cannot drift apart; `--check` fails when the committed files are stale. `scripts/dev_host.py` runs the same host behind a JSON-lines pipe, for browser smoke tests without OrcaSlicer.
+
+## Offline page checks
+
+Build the wheel first. For a fake-host run in the shared workspace, build the mock into its own empty output directory.
+Set `wrapper` to the workspace's `_agents/chrome-run.sh`. The shared Chrome launcher supplies
+`--use-mock-keychain --password-store=basic` and creates a disposable profile.
+
+```bash
+export WORKERS=1
+export HOSTMOCK_OUT="$PWD/dist/audit-hostmock"
+pnpm -C ui exec vite build --config e2e/hostmock.config.mjs
+"$wrapper" orca_print_calculator node ui/e2e/verify-artifact.mjs ui/dist/index.html "$HOSTMOCK_OUT/hostmock.js" dist/artifact-check
+"$wrapper" orca_print_calculator node ui/e2e/verify-batch.mjs ui/dist/index.html "$HOSTMOCK_OUT/hostmock.js"
+```
+
+The second check reads the browser accessibility tree in all seven languages on both sides of the batch table breakpoints. It tests
+a three-piece order that needs a ten-piece run, then an exact multiple. The order loses money in the first
+case while the unit margin stays positive. Both compact and full layouts must expose the cost and total.
+These checks use the packaged HTML with its content security policy. Native print dialogs and screen
+reader speech still need a host walkthrough.
 
 ## A local build in OrcaSlicer (macOS)
 

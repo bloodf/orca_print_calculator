@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Labelled text input or textarea for settings (name, shop, footer, currency code). Emits on every input; the store debounces the save.
-import InputText from "primevue/inputtext";
-import Textarea from "primevue/textarea";
+import InputText from "@orca-plugins/ui-foundation/src/ui/InputText.vue";
+import Textarea from "@orca-plugins/ui-foundation/src/ui/Textarea.vue";
 import { useId } from "vue";
 import { OuiHint } from "@orca-plugins/ui-foundation/src/components";
 const props = withDefaults(
@@ -30,8 +30,8 @@ const onInput = (e: Event): void => {
 .tf.sm { max-width: 128px; }
 .tf.md { max-width: 220px; }
 .tf-head { display: flex; align-items: center; gap: 4px; min-height: 24px; }
-.tf :deep(.p-inputtext), .tf :deep(.p-textarea) { width: 100%; }
-.tf :deep(.p-textarea) { resize: vertical; line-height: 1.4; }
+.tf :deep(.oui-input), .tf :deep(.oui-textarea) { width: 100%; }
+.tf :deep(.oui-textarea) { resize: vertical; line-height: 1.4; }
 .tf-help { margin-top: 2px; color: var(--oui-muted); }
 .tf-help.bad { color: var(--oui-danger); }
 </style>

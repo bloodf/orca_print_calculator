@@ -14,15 +14,18 @@ const bytesOf = async (file: Blob, start: number, end: number): Promise<DataView
 type Member = { name: Uint8Array; head: DataView; data: Uint8Array };
 
 /** Members in KEEP, read from `file`'s central directory; null when it isn't a zip the page can read (zip64, damaged). */
-async function members(file: Blob): Promise<Member[] | null> {
+async function members(file: Blob, signal?: AbortSignal): Promise<Member[] | null> {
+  if (signal?.aborted) return null;
   const tailStart = Math.max(0, file.size - (EOCD_MIN + 0xffff));
   const tail = await bytesOf(file, tailStart, file.size);
+  if (signal?.aborted) return null;
   let at = tail.byteLength - EOCD_MIN;
   while (at >= 0 && tail.getUint32(at, true) !== EOCD) at--;
   if (at < 0) return null;
   const count = tail.getUint16(at + 10, true), size = tail.getUint32(at + 12, true), offset = tail.getUint32(at + 16, true);
   if (count === 0xffff || size === 0xffffffff || offset === 0xffffffff || offset + size > file.size) return null; // zip64: the host refuses it too
   const dir = await bytesOf(file, offset, offset + size);
+  if (signal?.aborted) return null;
   const out: Member[] = [];
   for (let p = 0, i = 0; i < count; i++) {
     if (p + CEN_MIN > dir.byteLength || dir.getUint32(p, true) !== CEN) return null;
@@ -32,10 +35,10 @@ async function members(file: Blob): Promise<Member[] | null> {
       const csize = dir.getUint32(p + 20, true), local = dir.getUint32(p + 42, true);
       if (csize > MEMBER_CAP || local === 0xffffffff) return null;
       const lh = await bytesOf(file, local, local + LOC_MIN);
-      if (lh.byteLength < LOC_MIN || lh.getUint32(0, true) !== LOC) return null;
+      if (signal?.aborted || lh.byteLength < LOC_MIN || lh.getUint32(0, true) !== LOC) return null;
       const start = local + LOC_MIN + lh.getUint16(26, true) + lh.getUint16(28, true);
       const data = new Uint8Array(await file.slice(start, start + csize).arrayBuffer());
-      if (data.byteLength !== csize) return null;
+      if (signal?.aborted || data.byteLength !== csize) return null;
       out.push({ name: name.slice(), head: new DataView(dir.buffer.slice(dir.byteOffset + p, dir.byteOffset + p + CEN_MIN)), data });
     }
     p += CEN_MIN + nameLen + extraLen + commentLen;
@@ -44,9 +47,9 @@ async function members(file: Blob): Promise<Member[] | null> {
 }
 
 /** A zip of `file`'s KEEP members (compressed bytes copied as they are), or null: then the caller sends the file itself. */
-export async function slimZip(file: Blob): Promise<Uint8Array | null> {
-  const found = await members(file).catch(() => null);
-  if (!found) return null;
+export async function slimZip(file: Blob, signal?: AbortSignal): Promise<Uint8Array | null> {
+  const found = await members(file, signal).catch(() => null);
+  if (signal?.aborted || !found) return null;
   const parts: Uint8Array[] = [], central: Uint8Array[] = [];
   let offset = 0;
   for (const { name, head, data } of found) {

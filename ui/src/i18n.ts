@@ -3,21 +3,17 @@
 // `_many`); a form the language does not have reads `_other`.
 // A key missing in a language falls back to en; missing in en renders the key (warns once in dev).
 import { reactive } from "vue";
-import { de } from "./i18n/de";
-import { es } from "./i18n/es";
-import { column } from "./i18n/messages";
-import { pl } from "./i18n/pl";
-import { ru } from "./i18n/ru";
-import { zhCN } from "./i18n/zh-CN";
-
-const en = column(0);
+import catalog from "./i18n/catalog";
 
 export const LOCALES = ["en", "pt-BR", "es", "de", "zh-CN", "pl", "ru"] as const;
 export type Locale = (typeof LOCALES)[number];
 export type Lang = "auto" | Locale;
 export type Params = Record<string, string | number>;
 
-const dicts: Record<Locale, Record<string, string>> = { en, "pt-BR": column(1), es, de, "zh-CN": zhCN, pl, ru };
+const dicts = Object.fromEntries(catalog.columns.map(([lang, values, extra]) => [
+  lang, { ...Object.fromEntries(values.map((v, j) => [catalog.keys[j], v])), ...extra },
+]));
+const en = dicts.en;
 /** BCP 47 tag each language formats numbers, money and dates with. */
 const INTL: Record<Locale, string> = { en: "en-US", "pt-BR": "pt-BR", es: "es", de: "de-DE", "zh-CN": "zh-CN", pl: "pl-PL", ru: "ru-RU" };
 /** Language part of an OrcaSlicer code ("zh_CN", "pt_BR", "pl_PL", "de") or a browser tag ("es-MX"). Traditional Chinese reads the Simplified text. */

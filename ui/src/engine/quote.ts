@@ -20,12 +20,12 @@
 // Fees: channel fees apply to the item price only. Customer-paid shipping is passed through with no
 // channel fee, outside the margin base (grandTotal = orderTotal + shipping). A minimum order raises the
 // per-piece price to ceil(minOrder / quantity) and re-prices it through the channel's fees.
-import { computeCost, computeRunsCost, mulDivRound, type CostBreakdown, type EngineInput } from "./costs";
-import { markupOf } from "../state/markup";
-import { PRETTY_MODES, priceChannel, type ChannelOk, type ChannelQuote, type DiscountTier, type PrettyMode, type QuoteChannel } from "./quotePricing";
+import { computeCost, computeRunsCost, mulDivRound, type CostBreakdown, type EngineInput, type MaterialRate } from "./costs";
+import { MAX_MARKUP_BP, markupTarget } from "../state/markup";
+import { duplicateThresholds, PRETTY_MODES, priceChannel, type ChannelOk, type ChannelQuote, type DiscountTier, type PrettyMode, type QuoteChannel } from "./quotePricing";
 
 export type { ChannelOk, ChannelQuote, DiscountTier, PrettyMode, QuoteChannel } from "./quotePricing";
-export type QuoteSlot = { n: number; gramsMg: number; pricePerKgMinor: number; label: string; key: string };
+export type QuoteSlot = { n: number; gramsMg: number; pricePerKgMinor: number; rate?: MaterialRate; label: string; key: string };
 export type QuotePlate = { index: number; name?: string; seconds: number; include: boolean; copies: number; slots: QuoteSlot[] };
 /** `catalogKey`: the catalog item this row came from (optional: rows saved without it are matched by name). */
 export type QuoteExtra = { key: string; label: string; unitMinor: number; qtyE3: number; per: "piece" | "plate" | "order"; catalogKey?: string };
@@ -33,7 +33,11 @@ export type QuoteExtra = { key: string; label: string; unitMinor: number; qtyE3:
  * 1 = per-piece rounded lines × pieces (quotes saved before versions existed), 2 = exact order cost,
  * 3 = exact order cost and markup measured on cost after channel fees and tax (1 and 2 aim for a margin on the gross price).
  */
-export const CALC_VERSION = 6;
+/** Exact whole-plate waste, direct markup input and profit-preserving minimums. */
+export const PRECISE_CALC = 7;
+/** First version to check tier recovery through separate fee and tax rounding dips. */
+export const TIER_RECOVERY_CALC = 8;
+export const CALC_VERSION = TIER_RECOVERY_CALC;
 export const LEGACY_CALC = 1;
 /** First version that rounds each cost line once on the whole order. */
 export const EXACT_COST_CALC = 2;
@@ -63,13 +67,14 @@ export type QuoteInput = {
   shipping: { mode: "absorbed" | "customer"; minor: number };
   channels: QuoteChannel[];
   targetMarginBp: number;
+  targetMarkupBp?: number;
   discountTiers: DiscountTier[];
   pretty: PrettyMode;
   minOrderMinor: number;
 };
 export type ProblemCode =
   | "not_integer" | "negative" | "quantity_min" | "units_per_set_min" | "copies_min" | "no_plates"
-  | "discount_range" | "invalid_option" | "material_price_conflict" | "engine_range" | "overflow";
+  | "discount_range" | "duplicate_tier" | "invalid_option" | "material_price_conflict" | "engine_range" | "overflow";
 export type Problem = { code: ProblemCode; path: string };
 export type QuoteLine = { id: string; perPiece: number; perOrder: number; detail?: { key: string; minor: number }[] };
 /** One plate copy, i.e. one set's worth of that plate (not per piece when unitsPerSet > 1). pieceMinor: this plate's share of one piece (totalMinor / unitsPerSet). */
@@ -130,11 +135,17 @@ function ruleProblems(i: QuoteInput): Problem[] {
   at(i.unitsPerSet !== undefined && i.unitsPerSet < 1, "units_per_set_min", "unitsPerSet");
   at(!i.plates.some((x) => x.include), "no_plates", "plates");
   i.plates.forEach((x, k) => at(x.include && x.copies < 1, "copies_min", `plates.${k}.copies`));
+  i.plates.forEach((x, k) => x.slots.forEach(({ rate }, j) => {
+    if (rate !== undefined) at(!Number.isSafeInteger(rate?.minor) || rate.minor < 1 || !Number.isSafeInteger(rate.mg) || rate.mg < 1, "invalid_option", `plates.${k}.slots.${j}.rate`);
+  }));
+  const duplicates = duplicateThresholds(i.discountTiers);
   i.discountTiers.forEach((t, k) => {
+    at(duplicates.has(t.minQty), "duplicate_tier", `discountTiers.${k}.minQty`);
     at(t.minQty < 1, "quantity_min", `discountTiers.${k}.minQty`);
     at(t.discountBp >= 10000, "discount_range", `discountTiers.${k}.discountBp`);
   });
-  at(i.calc !== undefined && ![LEGACY_CALC, EXACT_COST_CALC, MARKUP_CALC, PIECE_CALC, PART_RATE_CALC, PLATE_PARTS_CALC].includes(i.calc), "invalid_option", "calc");
+  at(i.calc !== undefined && ![LEGACY_CALC, EXACT_COST_CALC, MARKUP_CALC, PIECE_CALC, PART_RATE_CALC, PLATE_PARTS_CALC, PRECISE_CALC, TIER_RECOVERY_CALC].includes(i.calc), "invalid_option", "calc");
+  at(i.targetMarkupBp !== undefined && (!Number.isSafeInteger(i.targetMarkupBp) || i.targetMarkupBp > MAX_MARKUP_BP), "invalid_option", "targetMarkupBp");
   at(!PRETTY_MODES.includes(i.pretty), "invalid_option", "pretty");
   at(i.shipping.mode !== "absorbed" && i.shipping.mode !== "customer", "invalid_option", "shipping.mode");
   i.extras.forEach((e, k) => at(!["piece", "plate", "order"].includes(e.per), "invalid_option", `extras.${k}.per`));
@@ -148,9 +159,11 @@ function mergeMaterials(plates: QuotePlate[]): { materials: EngineInput["materia
   const problems: Problem[] = [];
   plates.forEach((pl, k) => pl.include && pl.slots.forEach((s, j) => {
     const prev = merged.get(s.key);
-    if (prev && prev.pricePerKgCents !== s.pricePerKgMinor) problems.push({ code: "material_price_conflict", path: `plates.${k}.slots.${j}.pricePerKgMinor` });
+    if (prev && (prev.pricePerKgCents !== s.pricePerKgMinor || prev.rate?.minor !== s.rate?.minor || prev.rate?.mg !== s.rate?.mg)) {
+      problems.push({ code: "material_price_conflict", path: `plates.${k}.slots.${j}.pricePerKgMinor` });
+    }
     const gramsMg = (prev?.gramsMg ?? 0) + s.gramsMg * pl.copies;
-    merged.set(s.key, { key: s.key, label: prev?.label ?? s.label, pricePerKgCents: s.pricePerKgMinor, gramsMg });
+    merged.set(s.key, { key: s.key, label: prev?.label ?? s.label, pricePerKgCents: s.pricePerKgMinor, rate: s.rate, gramsMg });
   }));
   return { materials: [...merged.values()], problems };
 }
@@ -163,6 +176,7 @@ const engineExtras = (extras: QuoteExtra[], plateCopies: number): EngineInput["e
 const isPiece = (i: QuoteInput) => (i.calc ?? LEGACY_CALC) >= PIECE_CALC;
 /** Chance (bp, rounded) that a plate of `n` parts loses at least one when each fails at `bp`: 1 − (1 − p)^n. */
 export function plateFailBp(bp: number, n: number): number {
+  if (n > 100_000) return bp > 0 ? 10000 : 0; // even 1 bp rounds to 100% by then
   const den = 10000n ** BigInt(n);
   const ok = (BigInt(10000 - bp) ** BigInt(n)) * 10000n;
   return 10000 - Number((2n * ok + den) / (2n * den));
@@ -175,19 +189,30 @@ export function plateFailBp(bp: number, n: number): number {
 // Calc 6: a whole-plate failure loses one print of a plate, which holds pieces per run ÷ its copies parts (rounded, at least 1).
 // ponytail: copies that do not divide the pieces per run round the part count; a per-plate count field would make it exact
 const partsOn = (i: QuoteInput, pl: QuotePlate) => Math.max(1, Math.round((i.unitsPerSet ?? 1) / pl.copies));
+/** Highest failure probability on an included plate. The old estimator stopped at 95%. */
+export function plateRisk(i: QuoteInput): number {
+  const calc = i.calc ?? LEGACY_CALC, f = i.costs?.failure;
+  if (f?.mode !== "plate_waste" || calc < PART_RATE_CALC || !Number.isSafeInteger(f.bp) || f.bp <= 0) return 0;
+  const parts = i.plates.reduce((n, p) => p.include ? Math.max(n, calc < PLATE_PARTS_CALC ? i.unitsPerSet ?? 1 : partsOn(i, p)) : n, 0);
+  return Number.isSafeInteger(parts) && parts > 0 ? plateFailBp(Math.min(f.bp, 10000), parts) : 0;
+}
 /** `plate`: costs for one print of that plate (plate rows); none: the whole run. */
 const engineCosts = (i: QuoteInput, labor = true, plate?: QuotePlate): QuoteCosts => {
   const f = i.costs.failure, n = i.unitsPerSet ?? 1, calc = i.calc ?? LEGACY_CALC;
   const parts = f.mode === "expected_waste" && calc === PIECE_CALC ? n : 1;
   const perPlate = f.mode === "plate_waste" && calc >= PLATE_PARTS_CALC;
-  const bp = f.mode !== "plate_waste" || calc < PART_RATE_CALC ? f.bp : plateFailBp(Math.min(f.bp, 10000), perPlate && plate ? partsOn(i, plate) : n);
+  const rate = (p?: QuotePlate) => {
+    if (f.mode !== "plate_waste" || calc < PART_RATE_CALC) return { bp: f.bp };
+    const count = perPlate && p ? partsOn(i, p) : n;
+    return calc >= PRECISE_CALC ? { bp: f.bp, plateParts: count } : { bp: plateFailBp(Math.min(f.bp, 10000), count) };
+  };
   const groups = perPlate && !plate ? i.plates.filter((p) => p.include).map((p) => ({
-    bp: plateFailBp(Math.min(f.bp, 10000), partsOn(i, p)), printSeconds: p.seconds * p.copies,
-    materials: p.slots.map((s) => ({ pricePerKgCents: s.pricePerKgMinor, gramsMg: s.gramsMg * p.copies })),
+    ...rate(p), printSeconds: p.seconds * p.copies,
+    materials: p.slots.map((s) => ({ pricePerKgCents: s.pricePerKgMinor, rate: s.rate, gramsMg: s.gramsMg * p.copies })),
   })) : null;
   return {
     ...i.costs, ...(labor ? {} : { labor: { ...i.costs.labor, minutes: 0 } }),
-    failure: { bp, mode: f.mode, includesMachine: f.includesMachine, ...(parts > 1 ? { partsPerPrint: parts } : {}), ...(groups ? { groups } : {}) },
+    failure: { ...rate(plate), mode: f.mode, includesMachine: f.includesMachine, ...(parts > 1 ? { partsPerPrint: parts } : {}), ...(groups ? { groups } : {}) },
   };
 };
 
@@ -195,7 +220,7 @@ const engineCosts = (i: QuoteInput, labor = true, plate?: QuotePlate): QuoteCost
 // Each row rounds its own lines, so Σ rows × copies may differ from the project total by a few minor
 // units; the single project computeCost is authoritative for every price and total.
 const plateRow = (i: QuoteInput, pl: QuotePlate): PlateRow => {
-  const materials = pl.slots.map((s) => ({ key: s.key, label: s.label, pricePerKgCents: s.pricePerKgMinor, gramsMg: s.gramsMg }));
+  const materials = pl.slots.map((s) => ({ key: s.key, label: s.label, pricePerKgCents: s.pricePerKgMinor, rate: s.rate, gramsMg: s.gramsMg }));
   const unitMinor = computeCost({ ...engineCosts(i, !isPiece(i), pl), materials, printSeconds: pl.seconds, unitsPerPrint: 1, extras: engineExtras(i.extras.filter((e) => e.per === "plate"), 1), quantity: 1 }).unitCostCents;
   const gramsMg = pl.slots.reduce((s, x) => s + x.gramsMg, 0);
   return { index: pl.index, ...(pl.name === undefined ? {} : { name: pl.name }), include: pl.include, copies: pl.copies, seconds: pl.seconds, gramsMg, unitMinor, totalMinor: unitMinor * pl.copies, pieceMinor: mulDivRound(unitMinor, pl.copies, i.unitsPerSet ?? 1) };
@@ -248,8 +273,9 @@ function atQuantity(i: QuoteInput, { project: p, engine }: Built, q: number) {
   const withSparesCost = unitCostAtQuantity + ceilDiv(spareCost, q);
   const ctx = {
     quantity: q, unitCostAtQuantity, orderCost, orderPrintSeconds: p.printSeconds * runs, targetMarginBp: i.targetMarginBp,
-    // The stored margin is the markup field's value converted; markupOf gives back the markup the field shows.
-    ...((i.calc ?? LEGACY_CALC) >= MARKUP_CALC ? { targetMarkupBp: markupOf(i.targetMarginBp) } : {}),
+    ...((i.calc ?? LEGACY_CALC) >= MARKUP_CALC ? { targetMarkupBp: markupTarget(i) } : {}),
+    legacyMinimum: (i.calc ?? LEGACY_CALC) < PRECISE_CALC,
+    legacyRecovery: (i.calc ?? LEGACY_CALC) < TIER_RECOVERY_CALC,
     discountTiers: i.discountTiers, pretty: i.pretty, minOrderMinor: i.minOrderMinor,
     customerShippingMinor: i.shipping.mode === "customer" ? i.shipping.minor : 0,
   };

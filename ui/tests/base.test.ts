@@ -157,7 +157,7 @@ describe("toasts", () => {
 
 const settle = async (): Promise<void> => { for (let i = 0; i < 6; i++) { await nextTick(); await new Promise((r) => setTimeout(r, 50)); } };
 
-describe("Popover (PrimeVue overlay behind the anchor/open API)", () => {
+describe("Popover (the foundation's overlay behind the anchor/open API)", () => {
   test("focuses first field, closes on Escape and outside click, returns focus to the anchor", async () => {
     const anchor = document.createElement("button");
     document.body.appendChild(anchor);
@@ -175,7 +175,8 @@ describe("Popover (PrimeVue overlay behind the anchor/open API)", () => {
     await vi.waitFor(() => expect(document.querySelector("[role=dialog]")).toBeNull(), { timeout: 3000 });
     open.value = true; await settle();
     expect(document.querySelector("[role=dialog]")).not.toBeNull();
-    document.body.click(); // outside click
+    document.body.dispatchEvent(new Event("pointerdown", { bubbles: true })); // outside press (the overlay dismisses on the press, not on the click)
+    document.body.click();
     await settle();
     expect(open.value).toBe(false);
     anchor.remove();

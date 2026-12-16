@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // What the quote is called and who it is for: title, customer, and a note for the customer behind "Add a note".
-import Button from "primevue/button";
-import InputText from "primevue/inputtext";
-import Textarea from "primevue/textarea";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
+import InputText from "@orca-plugins/ui-foundation/src/ui/InputText.vue";
+import Textarea from "@orca-plugins/ui-foundation/src/ui/Textarea.vue";
 import { computed, nextTick, ref } from "vue";
 import { OuiIcon } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
@@ -22,7 +22,7 @@ const onInput = (key: "title" | "customer" | "note", e: Event): void => patchDra
   <div class="qf">
     <div class="oui-field">
       <label for="qa-title">{{ t("quote.title") }}</label>
-      <InputText id="qa-title" type="text" :model-value="draft.title" :placeholder="store.host.projectName ?? ''" fluid @input="onInput('title', $event)" />
+      <InputText id="qa-title" type="text" :model-value="draft.title" fluid @input="onInput('title', $event)" />
     </div>
     <div class="oui-field">
       <label for="qa-customer">{{ t("quote.customer") }}</label>

@@ -54,6 +54,96 @@ class TwoWindows(unittest.TestCase):
         self.assertEqual(got, {"qa": 1, "qb": 2})
         self.assertEqual({q["id"]: q["no"] for q in res["quotes"]}, got)  # the window shows the number it got
 
+    def test_stale_create_after_delete_never_reissues_a_number_and_undo_keeps_it(self):
+        initial = {"sheet": {"nextNo": 1}}
+        self.settings(self.a, initial, {})
+        a, b = self.load(self.a, self.b)
+        first = self.quotes(self.a, [quote("a", 1)], a["quotes"])["quotes"]
+        self.settings(self.a, {"sheet": {"nextNo": 2}}, initial)
+        path = self.h.cmd_export_file(self.a, {"name": "quote-0001.csv", "text": "First"}, 1)["path"]
+        self.quotes(self.a, [], first)
+        second = self.quotes(self.b, [quote("b", b["settings"]["sheet"]["nextNo"])], b["quotes"])["quotes"]
+        self.assertEqual(second, [quote("b", 2)])
+        self.assertEqual(self.quotes(self.b, [quote("b", 1)], [])["quotes"], second)  # reply lost
+        restored = self.quotes(self.a, first, [])["quotes"]
+        self.assertEqual(restored, first + second)
+        other = self.h.cmd_export_file(self.b, {"name": "quote-0001.csv", "text": "Second"}, 1)["path"]
+        self.assertNotEqual(path, other)
+        self.assertEqual((Path(path).read_text(), Path(other).read_text()), ("First", "Second"))
+
+    def test_host_counter_survives_deletes_settings_reset_and_process_restart(self):
+        self.settings(self.a, {"sheet": {"nextNo": 37}}, {})
+        rows = self.quotes(self.a, [quote("first", 1)], [])["quotes"]
+        self.assertEqual(rows, [quote("first", 37)])
+        self.quotes(self.a, [], rows)
+        self.settings(self.a, {"sheet": {"nextNo": 1}}, {"sheet": {"nextNo": 37}})
+        self.assertEqual(self.quotes(self.h.Host("t"), [quote("second", 1)], [])["quotes"], [quote("second", 38)])
+
+    def test_missing_counter_is_seeded_from_quarantine_even_on_delete(self):
+        damaged = [{"no": 70, "broken": True}, quote("old", 2)]
+        (self.store / "quotes.json").write_text(json.dumps(damaged))
+        self.quotes(self.a, [], damaged)
+        self.assertEqual(self.quotes(self.b, [quote("next", 1)], [])["quotes"], [quote("next", 71)])
+
+    def test_crash_between_reservation_and_publication_can_only_leave_a_gap(self):
+        core = self.h.core
+        write = core.save_json
+        def stopped(path, data):
+            if Path(path).name == core.QUOTES_FILE:
+                raise core.CoreError("io", "lost power")
+            write(path, data)
+        with mock.patch.object(core, "save_json", side_effect=stopped):
+            with self.assertRaises(core.CoreError):
+                self.quotes(self.a, [quote("reserved", 1)], [])
+        self.assertFalse((self.store / core.QUOTES_FILE).exists())
+        self.assertEqual(self.quotes(self.b, [quote("other", 1)], [])["quotes"], [quote("other", 2)])
+
+    def test_damaged_number_copy_is_repaired_without_rewinding_and_both_damaged_refuse_save(self):
+        core = self.h.core
+        rows = self.quotes(self.a, [quote("first", 5)], [])["quotes"]
+        self.quotes(self.a, [], rows)
+        counter = self.store / core.QUOTE_NUMBER_FILE
+        counter.write_text("oops")
+        self.assertEqual(self.quotes(self.b, [quote("next", 1)], [])["quotes"], [quote("next", 6)])
+        self.assertEqual(self.disk(core.QUOTE_NUMBER_FILE), 7)
+        counter.write_text("1" + " " * 128 + "2")
+        (self.store / (core.QUOTE_NUMBER_FILE + core.BAK_SUFFIX)).write_text("null")
+        with self.assertRaises(core.CoreError) as error:
+            self.quotes(self.a, [quote("no", 1)], [])
+        self.assertEqual(error.exception.code, "unreadable")
+        self.assertEqual(self.disk(core.QUOTES_FILE), [quote("next", 6)])
+
+    def test_simultaneous_exports_never_replace_a_file_and_stay_within_name_limit(self):
+        self.load(self.a, self.b)
+        paths, failed = [], []
+        def export(i):
+            try:
+                payload = {"name": "x" * 100 + ".csv", "text": str(i)}
+                path = Path(self.h.cmd_export_file((self.a, self.b)[i % 2], payload, 1)["path"])
+                paths.append((path, str(i)))
+            except Exception as exc:  # pragma: no cover - reported below
+                failed.append(exc)
+        threads = [threading.Thread(target=export, args=(i,)) for i in range(6)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(failed, [])
+        self.assertEqual(len({path for path, _ in paths}), 6)
+        for path, text in paths:
+            self.assertLessEqual(len(path.name), self.h.core.EXPORT_NAME_MAX)
+            self.assertEqual(path.read_text(), text)
+
+    def test_same_minute_and_symlink_collisions_return_actual_filename(self):
+        self.load(self.a, self.b)
+        name = "quotes-2026-12-14-0915.csv"
+        write = self.h.core.write_export
+        first = Path(write(self.store, name, "filtered A"))
+        first.with_name(first.stem + "-2.csv").symlink_to(first.with_name("missing.csv"))
+        other = Path(write(self.store, name, "filtered B"))
+        self.assertEqual(other.name, first.stem + "-3.csv")
+        self.assertEqual((first.read_text(), other.read_text()), ("filtered A", "filtered B"))
+
     def test_delete_in_one_window_is_not_undone_by_the_other(self):
         seen = self.quotes(self.a, [quote("q1", 1), quote("q2", 2)], [])["quotes"]
         self.quotes(self.a, [quote("q1", 1)], seen)

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { breakEven, computeCost, deadZones, feeFor, marginAt, suggestPrice, type ChannelInput, type EngineInput } from "../src/engine/costs";
 import { DEFAULT_CHANNELS, toChannelInput } from "../src/engine/channels";
-import { computeQuote, type QuoteChannel, type QuoteInput, type QuoteOk, type ChannelOk } from "../src/engine/quote";
+import { CALC_VERSION, computeQuote, type QuoteChannel, type QuoteInput, type QuoteOk, type ChannelOk } from "../src/engine/quote";
 import { prettyUp } from "../src/engine/quotePricing";
 
 const costs: QuoteInput["costs"] = {
@@ -341,6 +341,44 @@ const zero: QuoteInput["costs"] = {
 const co = (c: number, over: Partial<QuoteInput> = {}): QuoteInput => ({
   ...base, costs: zero, plates: [plate(1, [], 3600)], extras: [{ key: "c", label: "c", unitMinor: c, qtyE3: 1000, per: "piece" }], ...over,
 });
+
+describe("calc 8: separately rounded fees can undo a tier recovery", () => {
+  const price = (bp: number, start: number, fixed: number, minOrderMinor: number, calc = CALC_VERSION) => {
+    const tiers = [0, start].map((p) => ({ minPriceCents: p, pctBp: bp, fixedCents: p ? fixed : 0, shippingCents: 0 }));
+    return ch(ok(co(889, { calc, channels: [{ ...flat, tiers, taxBp: bp }], quantity: 1, targetMarkupBp: 10000, minOrderMinor })));
+  };
+  test("keep the first equality, skip the next dip, and retain saved calc 7 prices", () => {
+    // At 20.99 and 21.00 the fee and tax each go from 1.15 to 1.16. Net falls from 17.80 to 17.79.
+    const at = (min: number, calc = CALC_VERSION) => price(550, 2001, 89, min, calc);
+    expect([2000, 2001, 2098, 2099, 2100, 2101].map((p) => at(p).price)).toEqual([2000, 2099, 2099, 2099, 2101, 2101]);
+    expect(at(2100)).toMatchObject({ price: 2101, net: 1780, flags: { deadZoneJumped: true }, deadZones: [
+      { fromCents: 2001, untilCents: 2098 }, { fromCents: 2100, untilCents: 2100 },
+    ] });
+    expect(at(2100, 8)).toEqual(at(2100));
+    expect(at(2100, 7)).toMatchObject({ price: 2100, net: 1779, deadZones: [{ fromCents: 2001, untilCents: 2098 }] });
+  });
+  test("the previous tier's best net can precede its last price", () => {
+    // Net at 20.98 is 18.64, at 20.99 only 18.63. The extra cent at 21.00 delays recovery to 21.01.
+    expect(price(560, 2100, 1, 2100)).toMatchObject({ price: 2101, net: 1864 });
+    expect(price(560, 2100, 1, 2100, 7)).toMatchObject({ price: 2100, net: 1863 });
+  });
+  test("at 90% combined fees the last peak can be several units back", () => {
+    const tiers = [0, 379].map((p) => ({ minPriceCents: p, pctBp: 175, fixedCents: p ? 1 : 0, shippingCents: 0 }));
+    const i = co(12, { calc: CALC_VERSION, channels: [{ ...flat, tiers, taxBp: 8825 }], quantity: 1, targetMarkupBp: 10000, minOrderMinor: 379 });
+    // 371 nets 38, 372..378 net 37. The second tier first nets 38 at 388.
+    expect(ch(ok(i))).toMatchObject({ price: 388, net: 38, deadZones: [{ fromCents: 379, untilCents: 387 }] });
+  });
+  test("a later one-unit dip still counts against the 50,000-unit zone limit", () => {
+    const at = (fixed: number) => {
+      const tiers = [[0, 0, 1000], [6, 24999, 4000], [50014, fixed, 1000]].map(
+        ([minPriceCents, fixedCents, pctBp]) => ({ minPriceCents, fixedCents, pctBp, shippingCents: 0 }));
+      return ok(co(1, { calc: CALC_VERSION, channels: [{ ...flat, tiers, taxBp: 1000 }], quantity: 1, targetMarkupBp: 10000, minOrderMinor: 6 })).channels[0];
+    };
+    expect(at(40003)).toMatchObject({ price: 50006, deadZones: [{ fromCents: 6, untilCents: 50005 }] });
+    expect(at(40004)).toMatchObject({ ok: false, problem: "search_bound_exceeded" }); // 50015 is also below the earlier high
+  });
+});
+
 const one = (pctBp: number, fixedCents = 0): QuoteChannel => ({ id: "one", name: "one", tiers: [{ minPriceCents: 0, pctBp, fixedCents, shippingCents: 0 }], taxBp: 0, surchargeCents: 0 });
 const preset = (id: string): QuoteChannel => {
   const d = DEFAULT_CHANNELS.find((c) => c.id === id)!;

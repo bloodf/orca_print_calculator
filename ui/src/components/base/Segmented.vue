@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="V extends string">
-// A radio group of PrimeVue buttons: one choice, roving tabindex, arrows and Home/End (PrimeVue's SelectButton is a row of
+// A radio group of the foundation's buttons: one choice, roving tabindex, arrows and Home/End (the foundation's SelectButton is a row of
 // toggle buttons with no radio semantics or arrow keys, so the group behaviour lives here).
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { ref } from "vue";
 import { OuiIcon, type OuiIconData } from "@orca-plugins/ui-foundation/src/components";
 

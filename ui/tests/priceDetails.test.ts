@@ -157,11 +157,17 @@ describe("batch table", () => {
   test("rows: current quantity is marked, tiers come first, no tier row for a plain quantity", async () => {
     withTier(1000);
     const el = await show(BatchTable);
-    const qs = [...el.querySelectorAll<HTMLElement>("tbody tr")].map((r) => r.dataset.q);
-    expect(qs).toEqual(["10"]);
+    const quantities = () => [...el.querySelectorAll("tbody")].map((body) => {
+      const row = body.querySelector<HTMLElement>("tr[data-q]")!;
+      const button = row.querySelector(".qbtn")!;
+      expect(body.querySelectorAll("tr")).toHaveLength(button.hasAttribute("aria-describedby") ? 2 : 1);
+      expect(body.querySelector("dl")?.id ?? null).toBe(button.getAttribute("aria-describedby"));
+      return row.dataset.q;
+    });
+    expect(quantities()).toEqual(["10"]);
     expect(el.querySelector("tr.cur")?.textContent).toContain("current");
     store.draft = { ...store.draft, quantity: 3 }; await nextTick();
-    expect([...el.querySelectorAll<HTMLElement>("tbody tr")].map((r) => r.dataset.q)).toEqual(["3", "10"]);
+    expect(quantities()).toEqual(["3", "10"]);
     el.querySelector<HTMLButtonElement>("tr[data-q='10'] .qbtn")!.click(); await nextTick();
     expect(store.draft.quantity).toBe(10);
   });

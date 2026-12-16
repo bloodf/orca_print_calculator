@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { computed } from "vue";
 import { grams, safeColor } from "../../format";
 import { t } from "../../i18n";

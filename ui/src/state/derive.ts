@@ -1,18 +1,21 @@
 // Pure host + settings + draft -> engine input -> result mapping (docs/ux.md §5.1). No Vue, no store: unit-tested directly.
 import { toChannelInput, type ChannelDef } from "../engine/channels";
 import { currencyDigits, kwhE4 } from "../engine/money";
+import { materialRate, minorPerKg } from "../engine/costs";
 import { decimalString } from "../format";
-import { matchSlot, type SpoolmanFilament, type SpoolmanSpool } from "../engine/match";
+import { inventoryRate, matchSlot, type SpoolmanFilament } from "../engine/match";
 import { resolveWatts, type ResolvedWatts } from "../engine/printerMatch";
-import { CALC_VERSION, computeQuote, type ChannelQuote, type QuoteChannel, type QuoteInput, type QuotePlate, type QuoteResult, type QuoteSlot } from "../engine/quote";
+import { CALC_VERSION, type ChannelQuote, type QuoteChannel, type QuoteInput, type QuotePlate, type QuoteResult, type QuoteSlot } from "../engine/quote";
+import { draftEstimate } from "./validate";
 import { snapshotGaps } from "./completeness";
-import { presetFor } from "./markup";
-import { sameServer } from "./server";
-import type { Defaults, Draft, HostInfo, HostPlate, HostSlot, NotCounted, PlateSnapshot, Settings, SlotMatchView, SlotSpool, SpoolerInfo } from "./types";
+import { marginOf, markupTarget, presetFor } from "./markup";
+import { inventoryServer, sameServer } from "./server";
+import type { Defaults, Draft, HostInfo, HostPlate, HostSlot, NotCounted, PlateSnapshot, Settings, SlotMatchView, SlotSpool, SpoolerInfo, SpoolmanSpoolRow } from "./types";
 
 export type DeriveInput = {
   settings: Settings; draft: Draft; plates: readonly HostPlate[]; host: HostInfo;
-  spoolman: { filaments: readonly SpoolmanFilament[]; spools: readonly SpoolmanSpool[] };
+  spoolman: { filaments: readonly SpoolmanFilament[]; spools: readonly SpoolmanSpoolRow[] };
+  inventoryReady?: boolean;
   spooler: SpoolerInfo; currency: string;
 };
 export type Derived = {
@@ -38,6 +41,7 @@ export function defaultsFromInput(input: QuoteInput, digits: number): Defaults {
     depreciationEnabled: c.depreciationEnabled, maintenancePerHourMinor: c.maintenancePerHourCents, fixedPerPrintHourMinor: c.fixedCostPerPrintHourCents,
     laborPerHourMinor: c.labor.perHourCents === 0 ? null : c.labor.perHourCents, laborMinutes: c.labor.minutes, setupMinutes: input.setup.minutes,
     targetMarginBp: input.targetMarginBp, pretty: input.pretty, minOrderMinor: input.minOrderMinor,
+    ...(input.targetMarkupBp === undefined ? {} : { targetMarkupBp: input.targetMarkupBp }),
     shipping: ship, discountTiers: input.discountTiers.map((t) => ({ ...t })),
   };
 }
@@ -45,6 +49,7 @@ export function defaultsFromInput(input: QuoteInput, digits: number): Defaults {
 export function defaultsDiff(value: Defaults, base: Defaults): Draft["overrides"] {
   const o: Record<string, unknown> = {};
   for (const k of Object.keys(value) as (keyof Defaults)[]) if (JSON.stringify(value[k]) !== JSON.stringify(base[k])) o[k] = value[k];
+  if (base.targetMarkupBp !== undefined && value.targetMarkupBp === undefined) o.targetMarkupBp = markupTarget(value);
   return o as Draft["overrides"];
 }
 /** Draft overrides win over the defaults (§7.2). */
@@ -80,10 +85,20 @@ export function pruneSlotSpools(
   return Object.fromEntries(picks.filter(([, p]) => ok(p)));
 }
 
-function viewOf(plateIndex: number, slot: HostSlot, i: DeriveInput): SlotMatchView {
+export function manualOf(slot: HostSlot, settings: Settings, currency: string): number | undefined {
+  if (!slot.preset.trim()) return slot.manual?.currency === currency ? slot.manual.minor : undefined;
+  return Object.prototype.hasOwnProperty.call(settings.manualPrices, slot.preset) ? settings.manualPrices[slot.preset] : undefined;
+}
+
+export function pickOf(slot: HostSlot, settings: Settings, host: HostInfo): SlotSpool | undefined {
+  return slot.preset.trim() ? slotSpoolFor(settings.slotSpools, slotSpoolKey(host.printerPreset, slot.n), slot.preset)
+    : sameServer(slot.pick?.server, settings.spoolman.url) ? slot.pick : undefined;
+}
+
+function viewOf(plateIndex: number, slot: HostSlot, i: DeriveInput, row: number, digits: number): SlotMatchView {
   // Spooler's preset links name ids on its own Spoolman: on another server they would point at unrelated filaments.
   const spooler = sameServer(i.spooler?.url, i.settings.spoolman.url) ? i.spooler : null;
-  const assigned = slotSpoolFor(i.settings.slotSpools, slotSpoolKey(i.host.printerPreset, slot.n), slot.preset);
+  const assigned = pickOf(slot, i.settings, i.host);
   const m = matchSlot(
     { n: slot.n, preset: slot.preset, costPerKg: slot.costPerKg, notes: slot.notes, material: slot.material, color: slot.color },
     {
@@ -92,16 +107,21 @@ function viewOf(plateIndex: number, slot: HostSlot, i: DeriveInput): SlotMatchVi
       assigned,
     },
   );
-  const manual = i.settings.manualPrices[slot.preset];
+  const manual = manualOf(slot, i.settings, i.currency);
   // Spoolman's own price wins; a match that found no Spoolman price is priced like an unmatched slot (typed, then preset).
   const fromSpoolman = m.priceSource === "spool" || m.priceSource === "filament";
   if (!fromSpoolman && typeof manual === "number" && manual > 0) {
-    const pricePerKg = manual / 10 ** safeDigits(i.currency);
-    return { plateIndex, slot, key: slotKey("manual", null, null, slot.preset), source: "manual", filamentId: m.filamentId, spoolId: m.spoolId, pricePerKg, priceSource: "manual", spoolPinned: m.spoolPinned };
+    const pricePerKg = manual / 10 ** digits;
+    const key = slot.preset.trim() ? slotKey("manual", null, null, slot.preset) : `local:${plateIndex}:${row}`;
+    return { plateIndex, slot, key, source: "manual", filamentId: m.filamentId, spoolId: m.spoolId, pricePerKg, priceSource: "manual", spoolPinned: m.spoolPinned };
   }
   // The engine merges slots by key and needs one price per key: a preset-priced match is keyed by its preset, not the filament.
   const keySource = fromSpoolman ? m.source : m.priceSource === "preset" ? "preset" : "none";
-  return { plateIndex, slot, key: slotKey(keySource, m.filamentId, m.spoolId, slot.preset, m.pricePerKg), source: m.source, filamentId: m.filamentId, spoolId: m.spoolId, pricePerKg: m.pricePerKg, priceSource: m.priceSource, spoolPinned: m.spoolPinned,
+  const f = fromSpoolman && i.spoolman.filaments.find((x) => x.id === m.filamentId);
+  const spool = m.priceSource === "spool" ? i.spoolman.spools.find((x) => x.id === m.spoolId) : undefined;
+  const rate = f ? inventoryRate(f, spool, digits) : materialRate(m.pricePerKg, 1000, digits);
+  return { plateIndex, slot, key: slotKey(keySource, m.filamentId, m.spoolId, slot.preset, m.pricePerKg), source: m.source, filamentId: m.filamentId, spoolId: m.spoolId,
+    pricePerKg: rate ? minorPerKg(rate) / 10 ** digits : null, rate: rate ?? undefined, priceSource: m.priceSource, spoolPinned: m.spoolPinned,
     ...(assigned && m.source !== "assigned" && i.spoolman.filaments.length
       ? { pickGone: assigned.spoolId === undefined ? { kind: "filament" as const, id: assigned.filamentId } : { kind: "spool" as const, id: assigned.spoolId } } : {}) };
 }
@@ -109,20 +129,31 @@ function viewOf(plateIndex: number, slot: HostSlot, i: DeriveInput): SlotMatchVi
 const toQuoteSlot = (v: SlotMatchView, digits: number): QuoteSlot => ({
   n: v.slot.n, label: v.slot.preset, key: v.key,
   gramsMg: v.slot.grams === null ? 0 : Math.round(v.slot.grams * 1000),
-  pricePerKgMinor: v.pricePerKg === null ? 0 : Math.round(v.pricePerKg * 10 ** digits),
+  pricePerKgMinor: v.rate ? minorPerKg(v.rate) : v.pricePerKg === null ? 0 : Math.round(v.pricePerKg * 10 ** digits),
+  // A reduced denominator dividing 1 kg needs no extra snapshot data: the integer price/kg is already exact.
+  ...(v.rate && 1_000_000 % v.rate.mg !== 0 ? { rate: v.rate } : {}),
 });
 
+/** Stock is live, even when price is frozen. A spool id alone does not say whether stock was pinned. */
+function verifiedStock(s: Pick<PlateSnapshot["slots"][number], "filamentId" | "spoolId" | "spoolPinned">, i: DeriveInput): boolean {
+  if (s.spoolPinned === undefined || !i.spoolman.filaments.some((f) => f.id === s.filamentId)) return false;
+  const stock = i.spoolman.spools.filter((r) => !r.archived && r.filamentId === s.filamentId && (!s.spoolPinned || r.id === s.spoolId));
+  return stock.length > 0 && stock.every((r) => Number.isFinite(r.remainingWeight));
+}
+
 /** Frozen plates (saved quote): the snapshot already holds engine slots; make render views from them. */
-function frozenViews(p: PlateSnapshot, digits: number): SlotMatchView[] {
+function frozenViews(p: PlateSnapshot, digits: number, i: DeriveInput, server: string | undefined): SlotMatchView[] {
   const gaps = snapshotGaps(p);
+  const connected = i.inventoryReady !== false && !!server && p.server === server;
   const unknown = (kind: "grams" | "price", n: number) => gaps.some((g) => g.kind === kind && "slot" in g && g.slot === n);
   return p.slots.map((s) => ({
     plateIndex: p.index,
     // an unknown weight or price stays null (never 0 g / free) so reopening and duplicating cannot turn it into a number
-    slot: { n: s.n, preset: s.label, grams: unknown("grams", s.n) ? null : s.gramsMg / 1000, color: s.color, costPerKg: null, notes: "", material: null },
-    key: s.key, source: s.source, filamentId: s.filamentId ?? null, spoolId: null,
-    pricePerKg: unknown("price", s.n) ? null : s.pricePerKgMinor / 10 ** digits,
-    priceSource: s.source === "manual" ? "manual" : s.source === "preset" ? "preset" : s.source === "none" ? null : "filament",
+    slot: { n: s.n, preset: s.label, grams: unknown("grams", s.n) ? null : s.gramsMg / 1000, color: s.color, costPerKg: null, notes: "", material: s.material ?? null },
+    key: s.key, source: s.source, filamentId: s.filamentId ?? null, spoolId: s.spoolId ?? null, spoolPinned: s.spoolPinned,
+    stockUnverified: s.filamentId != null && (!connected || !verifiedStock(s, i)),
+    pricePerKg: unknown("price", s.n) ? null : s.pricePerKgMinor / 10 ** digits, rate: s.rate,
+    priceSource: s.priceSource ?? (s.source === "manual" || s.source === "preset" ? s.source : null),
   }));
 }
 
@@ -195,6 +226,7 @@ export function deriveQuote(i: DeriveInput): Derived {
   const fi = i.draft.frozenInput ?? null; // a saved quote is open: its own numbers, not today's settings
   const defaults = effectiveDefaults(i.draft.frozenDefaults ?? i.settings.defaults, i.draft.overrides);
   const frozen = i.draft.frozenPlates;
+  const server = inventoryServer(i.settings.spoolman.url);
   const slotMatches: Record<number, SlotMatchView[]> = {};
   const qPlates: QuotePlate[] = [];
   const snapshots: PlateSnapshot[] = [];
@@ -202,20 +234,30 @@ export function deriveQuote(i: DeriveInput): Derived {
 
   if (frozen) {
     for (const p of frozen) {
-      slotMatches[p.index] = frozenViews(p, digits);
-      qPlates.push({ index: p.index, name: p.name ?? undefined, seconds: p.seconds, include: ctl(p.index).include, copies: ctl(p.index).copies, slots: p.slots.map(({ n, label, key, gramsMg, pricePerKgMinor }) => ({ n, label, key, gramsMg, pricePerKgMinor })) }); // same key order as toQuoteSlot
+      slotMatches[p.index] = frozenViews(p, digits, i, server);
+      qPlates.push({ index: p.index, name: p.name ?? undefined, seconds: p.seconds, include: ctl(p.index).include, copies: ctl(p.index).copies,
+        slots: p.slots.map(({ n, label, key, gramsMg, pricePerKgMinor, rate }) => ({ n, label, key, gramsMg, pricePerKgMinor, ...(rate ? { rate } : {}) })) }); // same key order as toQuoteSlot
       snapshots.push(p);
     }
   } else {
     for (const p of i.plates) {
-      const views = p.slots.map((s) => viewOf(p.index, s, i));
+      const views = p.slots.map((s, row) => {
+        const v = viewOf(p.index, s, i, row, digits);
+        return v.filamentId !== null && (i.inventoryReady === false || !verifiedStock(v, i)) ? { ...v, stockUnverified: true } : v;
+      });
       slotMatches[p.index] = views;
       const slots = views.map((v) => toQuoteSlot(v, digits));
       const seconds = p.seconds ?? 0;
       qPlates.push({ index: p.index, name: p.name ?? undefined, seconds, include: ctl(p.index).include, copies: ctl(p.index).copies, slots });
       snapshots.push({
         index: p.index, name: p.name, seconds, secondsKnown: p.seconds !== null, consumption: p.consumption ?? (p.slots.length ? "known" : "missing"),
-        slots: slots.map((s, k) => ({ ...s, color: p.slots[k]?.color ?? null, source: views[k]?.source ?? "none", filamentId: views[k]?.filamentId ?? null, gramsKnown: p.slots[k]?.grams != null, priceKnown: views[k]?.pricePerKg != null })),
+        ...(server && views.some((v) => v.filamentId !== null) ? { server } : {}),
+        slots: slots.map((s, k) => {
+          const v = views[k]!;
+          return { ...s, color: v.slot.color, material: v.slot.material, source: v.source, priceSource: v.priceSource,
+            filamentId: v.filamentId, spoolId: v.spoolId, spoolPinned: v.spoolPinned,
+            gramsKnown: v.slot.grams !== null, priceKnown: v.pricePerKg !== null };
+        }),
       });
     }
   }
@@ -229,13 +271,14 @@ export function deriveQuote(i: DeriveInput): Derived {
   const labor = setupRate(defaults);
 
   const quoteInput: QuoteInput = {
-    // A saved quote keeps the calculation version it was priced with (none = 1): only an explicit reprice moves it.
-    ...(fi ? (fi.calc === undefined ? {} : { calc: fi.calc }) : { calc: CALC_VERSION }),
+    ...calculationOf(i.draft),
     plates: qPlates, unitsPerSet: i.draft.unitsPerSet, quantity: i.draft.quantity,
     costs: fi ? { ...costsOf(i, defaults, digits, printer.watts), machine: fi.costs.machine } : costsOf(i, defaults, digits, printer.watts),
     setup: { ratePerHourMinor: labor, minutes: defaults.setupMinutes },
     extras: i.draft.extras, shipping: shippingOf(defaults.shipping),
-    channels: list, targetMarginBp: defaults.targetMarginBp, discountTiers: i.draft.discountTiers,
+    channels: list, targetMarginBp: defaults.targetMarkupBp === undefined ? defaults.targetMarginBp : marginOf(defaults.targetMarkupBp),
+    ...(defaults.targetMarkupBp === undefined ? {} : { targetMarkupBp: defaults.targetMarkupBp }),
+    discountTiers: i.draft.discountTiers,
     pretty: defaults.pretty, minOrderMinor: defaults.minOrderMinor,
   };
   const result = run(quoteInput);
@@ -245,6 +288,13 @@ export function deriveQuote(i: DeriveInput): Derived {
     notCounted: notCountedOf(i, defaults, snapshots, fi), skippedChannels: skipped,
     fieldErrors: result.ok ? {} : Object.fromEntries(result.problems.map((p) => [p.path, p.code])),
   };
+}
+
+/** Only new drafts default to today's calculation. An unstamped saved input stays unstamped (version 1). */
+export function calculationOf(draft: Draft): Pick<QuoteInput, "calc"> {
+  const input = draft.frozenInput ?? draft.calculation;
+  if (!input) return { calc: CALC_VERSION };
+  return input.calc === undefined ? {} : { calc: input.calc };
 }
 
 /** What the panels see when deriving the quote itself threw (a corrupted value somewhere): an error state, never a blank price. */
@@ -260,7 +310,7 @@ const setupRate = (x: Defaults): number => x.laborPerHourMinor ?? 0; // setup is
 
 function run(input: QuoteInput): QuoteResult {
   try {
-    return computeQuote(input);
+    return draftEstimate(input);
   } catch {
     return { ok: false, problems: [{ code: "engine_range", path: "" }] };
   }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import ProgressBar from "primevue/progressbar";
+import ProgressBar from "@orca-plugins/ui-foundation/src/ui/ProgressBar.vue";
 import { computed } from "vue";
 import { duration, grams } from "../../format";
 import { t } from "../../i18n";
@@ -40,7 +40,7 @@ const units = computed(() => t("plates.unitsPerSet", { n: store.draft.unitsPerSe
     <OuiEmpty v-if="plates.length === 0" :image="art" :title="store.host.projectName ? t('empty.plate.title') : t('empty.project.title')" :text="t('empty.plate.body')">
       <template #actions><ImportButton /></template>
     </OuiEmpty>
-    <div v-else class="grid">
+    <div v-else class="plate-list">
       <PlateCard
         v-for="p in plates" :key="p.index" :plate="p" :row="rows.find((r) => r.index === p.index) ?? null" :matches="slotMatches[p.index] ?? []"
         :include="ctl(p.index).include" :copies="ctl(p.index).copies" :stale="'stale' in p && p.stale" :frozen="frozen"
@@ -59,7 +59,7 @@ const units = computed(() => t("plates.unitsPerSet", { n: store.draft.unitsPerSe
 
 <style scoped>
 .plates :deep(.bar) { height: 4px; border-radius: 0; }
-.grid { container: plates / inline-size; }
-.grid > :deep(.card + .card) { border-top: 1px solid var(--oui-border); }
+.plate-list { container: plates / inline-size; }
+.plate-list > :deep(.card + .card) { border-top: 1px solid var(--oui-border); }
 .units { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oui-s2); }
 </style>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // Settings › Connections: what is connected (Spoolman, Spooler), then Spoolman's address with Test connection (spoolman_fetch)
 // and Spooler's offer of its own address (docs/ux.md §5.3 Settings 1).
-import Button from "primevue/button";
-import InputText from "primevue/inputtext";
-import Select from "primevue/select";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
+import InputText from "@orca-plugins/ui-foundation/src/ui/InputText.vue";
+import Select from "@orca-plugins/ui-foundation/src/ui/Select.vue";
 import { computed, ref } from "vue";
 import { errorCode } from "../../bridge";
 import { spoolmanFetch } from "../../spoolmanFetch";
@@ -79,6 +79,6 @@ async function runTest(): Promise<void> {
 .stack > * + * { margin-top: var(--oui-s3); }
 .lbl { display: block; min-height: 24px; line-height: 24px; }
 .url-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-column-gap: 8px; align-items: center; }
-.url-row :deep(.p-inputtext) { width: 100%; }
+.url-row :deep(.oui-input) { width: 100%; }
 .bad { color: var(--oui-danger); margin-top: 2px; }
 </style>

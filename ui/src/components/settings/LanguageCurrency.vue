@@ -4,7 +4,7 @@ import { computed, ref, watch } from "vue";
 import { t } from "../../i18n";
 import { liveCurrency as currency, patchSettings, setLanguage, store } from "../../state/store";
 import type { Lang } from "../../state/types";
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { OuiBanner } from "@orca-plugins/ui-foundation/src/components";
 import { lead } from "../base/lead";
 import SelectField from "../costs/SelectField.vue";

@@ -1,4 +1,4 @@
-// The mounted page in Spanish, German, Simplified Chinese, Polish and Russian: every tab, the help dialog (PrimeVue's own strings), the quote
+// The mounted page in Spanish, German, Simplified Chinese, Polish and Russian: every tab, the help dialog (the foundation's own strings), the quote
 // sheet and its HTML export, and the sentences built from parts. Driven through the real bridge by the dev mock host.
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { h, nextTick, type App as VueApp } from "vue";
@@ -15,7 +15,7 @@ import { ru } from "../src/i18n/ru";
 import { zhCN } from "../src/i18n/zh-CN";
 import { createMockHost } from "../src/mock/host";
 import { buildScenario, type ScenarioName } from "../src/mock/scenarios";
-import { createOrcaApp, primeLocale } from "../src/orcaUi";
+import { createOrcaApp, uiLocale } from "../src/orcaUi";
 import { sampleSheetModel, sheetHtml } from "../src/quoteExport";
 import { setLanguage, store } from "../src/state/store";
 import { clearToasts } from "@orca-plugins/ui-foundation/src/components/toast";
@@ -103,11 +103,11 @@ describe.each(LANGS)("the page in %s", (lang) => {
     await tick(50);
     const select = [...document.querySelectorAll<HTMLElement>("[role=combobox]")].find((c) => c.textContent?.trim() === d[`lang.${lang === "zh-CN" ? "zh" : lang}`]);
     expect(select, "the select shows the chosen language").toBeDefined();
-    select!.closest<HTMLElement>(".p-select")!.click();
+    select!.closest<HTMLElement>(".oui-select")!.click();
     await tick(50);
     expect([...document.querySelectorAll("[role=option]")].map((o) => o.textContent?.trim())).toEqual([d["lang.auto"], "English", "Português (Brasil)", "Español", "Deutsch", "简体中文", "Polski", "Русский"]);
   });
-  test("the help dialog and PrimeVue's own strings follow", async () => {
+  test("the help dialog and the foundation's own strings follow", async () => {
     await boot("ok");
     setLanguage(lang);
     await tick(50);
@@ -116,7 +116,7 @@ describe.each(LANGS)("the page in %s", (lang) => {
     const dialog = document.querySelector("[role=dialog]")!;
     expect(dialog.textContent).toContain(d["help.title"]);
     expect(dialog.textContent).toContain(d["help.plates.body"]);
-    expect(dialog.querySelector(`button[aria-label="${primeLocale(lang)!.aria!.close}"]`)).not.toBeNull();
+    expect(dialog.querySelector(`button[aria-label="${uiLocale(lang).aria.close}"]`)).not.toBeNull();
     expect(dialog.querySelector('button[aria-label="Close"]')).toBeNull();
     expect(leftovers(lang)).toEqual([]);
   });
@@ -141,16 +141,16 @@ describe.each(LANGS)("the page in %s", (lang) => {
   });
 });
 
-describe("PrimeVue's own strings", () => {
+describe("the foundation's own strings", () => {
   // They come from ui-foundation (the plugin dropped its own tables in 0.15.0): every shipped language but English needs a set.
   test.each(LOCALES.filter((l) => l !== "en"))("%s has a translated set", (lang) => {
-    const p = primeLocale(lang);
+    const p = uiLocale(lang);
     expect(p, lang).toBeDefined();
-    for (const k of ["accept", "reject", "cancel", "emptyMessage", "emptyFilterMessage", "emptySearchMessage"] as const) expect(p![k], `${lang} ${k}`).toBeTruthy();
-    for (const v of Object.values(p!.aria)) expect(v, lang).toBeTruthy();
-    expect(p!.aria.close, lang).not.toBe("Close");
+    for (const k of ["accept", "reject", "cancel", "emptyMessage", "emptyFilterMessage", "emptySearchMessage"] as const) expect(p[k], `${lang} ${k}`).toBeTruthy();
+    for (const v of Object.values(p.aria)) expect(v, lang).toBeTruthy();
+    expect(p.aria.close, lang).not.toBe("Close");
   });
-  test("English keeps PrimeVue's built-in texts", () => expect(primeLocale("en")).toBeUndefined());
+  test("English has the built-in texts", () => expect(uiLocale("en").aria.close).toBe("Close"));
 });
 
 describe("OrcaSlicer's language is followed while the setting is Auto", () => {

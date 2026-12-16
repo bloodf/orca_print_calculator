@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 // An address as selectable text plus a "Copy link" button. URLs never render as links (docs/ux.md §7.10).
 import { onBeforeUnmount, ref } from "vue";
 import { copyText } from "../../clipboard";

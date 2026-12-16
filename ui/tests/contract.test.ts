@@ -7,6 +7,7 @@ import { failText } from "../src/hostError";
 import { errorText, importFile, importState } from "../src/components/plates/importFlow";
 import { spoolmanErrorMessage } from "../src/components/settings/spoolmanError";
 import { setLocale, t } from "../src/i18n";
+import * as ids from "../src/ids";
 import { plates } from "../src/mock/fixtures";
 import { createMockHost } from "../src/mock/host";
 import { SCENARIO_NAMES } from "../src/mock/scenarios";
@@ -27,7 +28,7 @@ const file = (rel: string): unknown => {
   return JSON.parse(JSON.stringify(v));
 };
 const load = (name: string): Step[] => file(`${name}.json`) as Step[];
-const SCENARIOS = ["first_run", "saved_spooler", "slice_single", "slice_all", "slice_bambu", "slice_no_consumption", "spoolman", "import_sliced", "export_misc", "unreadable_quotes"] as const;
+const SCENARIOS = ["first_run", "saved_spooler", "slice_single", "slice_all", "slice_bambu", "slice_no_consumption", "slice_integrity", "spoolman", "import_sliced", "export_misc", "unreadable_quotes"] as const;
 const inputSettings = (): Settings => file("inputs/settings.json") as Settings;
 const inputQuotes = (): SavedQuote[] => file("inputs/quotes.json") as SavedQuote[];
 
@@ -367,16 +368,20 @@ describe("import and export flows with real host answers", () => {
     }
   });
   test("export: a saved quote goes out as export_file {name, text}; the host path is shown; bad_name fails cleanly", async () => {
-    const misc = load("export_misc"); // save_quotes {} -> export_file {path} -> export_file bad_name
+    const misc = load("export_misc"); // save_quotes {quotes} -> export_file {path} -> export_file bad_name
     const r = await boot(load("saved_spooler"), misc);
     const live = load("slice_single");
     installedEmit(live, live.length - 1);
     S.patchDraft({ title: "Desk organizer", customer: "Ana Souza" });
+    const key = vi.spyOn(ids, "newKey").mockReturnValueOnce("q-export");
     const saving = saveQuote();
     await settle();
+    key.mockRestore();
     const rec = await saving;
     expect(r.sent.filter((m) => m.cmd === "save_quotes").map((m) => Object.keys(m.args as Msg))).toEqual([["quotes", "base"]]);
     expect(rec).not.toBeNull();
+    expect(rec).toMatchObject({ id: "q-export", no: 42 });
+    expect((r.sent.find((m) => m.cmd === "save_quotes")!.args as { quotes: SavedQuote[] }).quotes.map((q) => q.id)).toEqual(["q-a", "q-export"]);
     clearToasts();
     const p = exportQuote("csv", rec);
     await settle();
@@ -384,6 +389,7 @@ describe("import and export flows with real host answers", () => {
     const sent = last(r.sent.filter((m) => m.cmd === "export_file"));
     expect(Object.keys(sent.args as Msg).sort()).toEqual(["name", "text"]);
     expect((sent.args as { name: string }).name).toMatch(/^quote-\d{4}\.csv$/);
+    expect((sent.args as { name: string }).name).toBe("quote-0042.csv");
     expect(toasts.list[0]!.title).toBe(t("export.saved", { path: "/orca-data/orca_plugins/plugin_data/orca_print_calculator/exports/quote-0042.csv" }));
     clearToasts();
     const q = exportQuote("csv", rec);

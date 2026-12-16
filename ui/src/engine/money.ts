@@ -67,11 +67,22 @@ function splitLocale(s: string, locale: string): [string, string] | null {
   return lone && !/^[1-9]\d{0,2}\.\d{3}$/.test(s) ? [lone[1] as string, lone[2] as string] : null;
 }
 
-/** Digits of `text` as [whole, fraction], or null on garbage / negatives. */
+/** An explicit plus is safe. Signs, units and arbitrary words must never disappear in cleanup. */
 function split(text: string, digits: number, locale?: string): [string, string] | null {
-  if (/[-(]/.test(text)) return null;
-  const s = text.trim().replace(/^[^\d.,]+|[^\d.,]+$/g, "");
+  const s = text.trim().replace(/^\+/, "");
   return locale ? splitLocale(s, locale) : splitDecimal(s, digits);
+}
+
+const commonCodes = "USD CAD AUD BRL EUR GBP CHF PLN RUB CNY JPY KWD KRW INR MXN COP IDR VND".split(" ");
+function currencyMark(mark: string, locale?: string, currency?: string): boolean {
+  if (!currency) {
+    const intl = Intl as typeof Intl & { supportedValuesOf?: (key: "currency") => string[] };
+    return /^(?:\p{Sc}|R\$|US\$|CN¥|zł)$/u.test(mark) || (intl.supportedValuesOf?.("currency") ?? commonCodes).includes(mark);
+  }
+  if (mark === currency) return true;
+  if (!/^[A-Z]{3}$/.test(currency)) return false;
+  const parts = new Intl.NumberFormat(locale, { style: "currency", currency }).formatToParts(1);
+  return parts.some((p) => p.type === "currency" && p.value === mark);
 }
 
 /** round(whole.fraction * scale), half-up, BigInt; null when unsafe. */
@@ -86,15 +97,20 @@ function scaleHalfUp([whole, fraction]: [string, string], scale: number): number
  * and on more fraction digits than the currency has ("1.234" at 2 digits): that is ambiguous between a
  * thousands group and a typo, and silently rounding it turns normal input into a value 1000x off.
  */
-export function parseMoney(text: string, digits: number, locale?: string): number | null {
-  const parts = split(text, digits, locale);
+export function parseMoney(text: string, digits: number, locale?: string, currency?: string): number | null {
+  if (/[-−﹣－‒–—()]/u.test(text)) return null;
+  const match = text.trim().replace(/^\+/, "").match(/^([^\d.,]*)([\d.,](?:.*[\d.,])?)([^\d.,]*)$/u);
+  if (!match) return null;
+  const before = match[1]!.trim(), after = match[3]!.trim();
+  if ((before && after) || ((before || after) && !currencyMark(before || after, locale, currency))) return null;
+  const parts = split(match[2]!, digits, locale);
   return parts && parts[1].length <= digits ? scaleHalfUp(parts, 10 ** digits) : null;
 }
 
 /** Parse a non-money number to an integer at `scale` (percent->bp 100, hours->s 3600, W->W10 10, g->mg 1000, qty->E3 1000). */
-export function parseScaled(text: string, scale: number, locale?: string): number | null {
-  const parts = split(text, 2, locale);
-  return parts && scaleHalfUp(parts, scale);
+export function parseScaled(text: string, scale: number, locale?: string, maxDecimals = Infinity): number | null {
+  const parts = split(scale === 100 ? text.trim().replace(/%$/, "") : text, 2, locale);
+  return parts && parts[1].length <= maxDecimals ? scaleHalfUp(parts, scale) : null;
 }
 
 export function formatMoney(minor: number, currency: string, locale: string): string {

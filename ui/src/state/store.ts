@@ -1,6 +1,6 @@
 // The one reactive store (docs/ux.md §5.1, §7). Plain Vue reactive + computed; every update replaces, never mutates.
 // Quote actions live in state/quotes.ts.
-import { computed, reactive, watch } from "vue";
+import { computed, reactive, shallowReactive, watch } from "vue";
 import { autoRefresh, cleanEvery, userBusy } from "../autorefresh";
 import { call, errorCode, on, ready, type HostEvent, type PlatesEvent, type ReadError } from "../bridge";
 import { filesText } from "../files";
@@ -9,6 +9,7 @@ import { currentLocale, intlLocale, setLocale, t, type Lang, type Locale } from 
 import { defaultSettings, keepPlateControls, mergeSettings, newDraft, resetNames, shiftPlateControls } from "./defaults";
 import { deriveQuote, failedDerive, pruneSlotSpools, safeDigits } from "./derive";
 import { changeDraft } from "./draftUndo";
+import { revisionOf, settleReadReceipt, stable } from "./dirty";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
 import { parseQuotes } from "./validate";
 import { spoolmanFetch } from "../spoolmanFetch";
@@ -20,11 +21,13 @@ const EMPTY_HOST: HostInfo = { projectName: null, printerModel: null, printerVen
 const FIRST_CURRENCY: Partial<Record<Locale, string>> = { "pt-BR": "BRL", de: "EUR", "zh-CN": "CNY", pl: "PLN", ru: "RUB" };
 export const guessCurrency = (): string => FIRST_CURRENCY[currentLocale()] ?? "USD";
 
+const initialQuotes: SavedQuote[] = [];
 export const store = reactive({
   status: "loading" as Status,
   error: null as string | null,
   view: "calc" as View,
   preview: false,
+  previewQuote: null as SavedQuote | null,
   host: EMPTY_HOST,
   plates: [] as HostPlate[],
   /** A live slice that arrived while imported or saved plates are on screen (shown as "New slice" with "Use it"). */
@@ -32,7 +35,10 @@ export const store = reactive({
   /** The last slice whose G-code the host couldn't read: a banner until a later plates event comes without one. */
   readError: null as ReadError | null,
   settings: defaultSettings(null, "Direct"),
-  quotes: [] as SavedQuote[],
+  /** The write queue retains unacknowledged edits for a safe retry. Show only the last confirmed list. */
+  quotes: initialQuotes,
+  confirmedQuotes: initialQuotes,
+  quotesNeedReload: false,
   /** Rows of quotes.json that could not be read: counted for a notice, and written back untouched on every save. */
   skippedQuotes: 0,
   /** Settings from the file that were invalid and reset to built-ins: shown once, then dismissed. */
@@ -62,6 +68,17 @@ export const store = reactive({
 // A saved quote that is open keeps its own currency; otherwise Spoolman, the saved setting, then the host locale.
 export const currency = computed(() => store.draft.currency ?? store.spoolman.data.currency ?? store.settings.currency ?? guessCurrency());
 export const liveCurrency = computed(() => store.spoolman.data.currency ?? store.settings.currency ?? guessCurrency());
+export const canApplySettings = computed(() => currency.value === liveCurrency.value
+  && (!store.settings.defaultsCurrency || store.settings.defaultsCurrency === liveCurrency.value));
+export const pricingSettings = computed(() => store.draft.applied ? { ...store.settings, ...store.draft.applied.settings } : store.settings);
+export const pricingHost = computed(() => store.draft.applied ? { ...store.host, ...store.draft.applied.printer } : store.host);
+/** A coherent saved snapshot stays usable across currency switches. Live values require matching units. */
+export const currencyConflict = computed(() => {
+  const d = store.draft;
+  if (d.applied) return d.applied.currency !== currency.value;
+  if (d.frozenInput) return false;
+  return !canApplySettings.value || (!!d.sliceCurrency && d.sliceCurrency !== currency.value);
+});
 export const currencySource = computed<"spoolman" | "settings">(() => (store.spoolman.data.currency ? "spoolman" : "settings"));
 export const digits = computed(() => safeDigits(currency.value));
 /** Settings and the catalog edit the shop's own amounts: always in today's currency, never an open saved quote's. */
@@ -69,7 +86,7 @@ export const liveDigits = computed(() => safeDigits(liveCurrency.value));
 export const locale = computed(() => intlLocale()); // intlLocale() reads the reactive i18n state, so this follows language changes
 export const derived = computed(() => {
   try {
-    return deriveQuote({ settings: store.settings, draft: store.draft, plates: store.plates, host: store.host, spoolman: store.spoolman.data, spooler: store.spooler, currency: currency.value });
+    return deriveQuote({ settings: pricingSettings.value, draft: store.draft, plates: store.plates, host: pricingHost.value, spoolman: store.spoolman.data, inventoryReady: store.spoolman.state === "ok", spooler: store.spooler, currency: currency.value });
   } catch (e) {
     console.error("derive", e);
     return failedDerive(currency.value, store.draft, defaultSettings(null, "Direct").defaults);
@@ -157,6 +174,15 @@ export const finishOnboarding = (): void => patchSettings({ onboarded: true, ...
 
 // ---- draft ----
 export const patchDraft = (patch: Partial<Draft>): void => { store.draft = { ...store.draft, ...patch }; };
+/** Explicit changes in the calculator update both the applied copy and the shop profile. Settings edits stay local to the shop. */
+export function patchPricing(patch: (s: Settings) => Partial<Pick<Settings, "printers" | "channels">>): void {
+  const { applied } = store.draft;
+  if (applied) {
+    if (!canApplySettings.value || currencyConflict.value) return;
+    patchDraft({ applied: { ...applied, settings: { ...applied.settings, ...patch(pricingSettings.value) } } });
+  }
+  patchSettings(patch);
+}
 export const setPlateControl = (index: number, patch: Partial<{ include: boolean; copies: number }>): void => {
   const cur = store.draft.plates[index] ?? { include: true, copies: 1 };
   patchDraft({ plates: { ...store.draft.plates, [index]: { ...cur, ...patch } } });
@@ -178,10 +204,15 @@ export function setView(view: View): void {
   if (saveTimer) void flushSettings(true); // quiet: leaving a view is not a user-visible save; nothing pending means nothing to save, and no "Saved" flash on entry
   store.view = view;
 }
-export const resetDraft = (): void => { store.draft = newDraft(store.settings); store.pendingPlates = null; };
+export function closePreview(): void {
+  store.preview = false;
+  store.previewQuote = null;
+}
+export const resetDraft = (): void => { closePreview(); store.draft = newDraft(store.settings, store.host.projectName); store.pendingPlates = null; };
 
 // ---- plates ----
 export function setPlates(plates: HostPlate[], deleted?: number): void {
+  if (store.preview && store.previewQuote && plates.length) { store.pendingPlates = plates; return; }
   store.plates = plates;
   store.pendingPlates = null;
   const shifted = deleted === undefined ? store.draft : { ...store.draft, plates: shiftPlateControls(store.draft.plates, deleted) };
@@ -204,7 +235,7 @@ function onPlates(data: unknown): void {
   store.readError = Array.isArray(d) ? null : d.readError ?? null;
   // imported or saved plates stay until the user opts in; an empty list (project closed) is nothing to offer, and neither is
   // a slice that couldn't be read (the list is the one already offered or shown)
-  if (plateOrigin.value !== "live") { if (!store.readError) store.pendingPlates = plates.length ? plates : null; }
+  if (plateOrigin.value !== "live" || store.pendingPlates) { if (!store.readError) store.pendingPlates = plates.length ? plates : null; }
   else setPlates(plates, Array.isArray(d) ? undefined : d.deleted);
 }
 function onHost(data: unknown): void {
@@ -300,7 +331,7 @@ function armBusy(): void {
 }
 /** Each file as this page last took it from the host (a get_state it applied, or its own save): sent with every save
  * as the merge base, so the host keeps what other windows saved meanwhile and only this page's own changes win. */
-export const seen: { settings: unknown; quotes: unknown } = { settings: null, quotes: null };
+export const seen = shallowReactive<{ settings: unknown; quotes: unknown }>({ settings: null, quotes: null });
 const namesOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 const unreadableOf = (s: HostState): string[] => namesOf(s.unreadable);
 /** A damaged store file the host set aside: restored from its last good copy, or started from defaults. Never silent. */
@@ -310,13 +341,27 @@ export function noteDamaged(s: HostState): void {
   if (reset.length) showToast({ title: t("host.reset", { files: filesText(reset) }), tone: "warn" });
 }
 
-/** Read again the files the host could not read yet (its storage folder was not available when the page loaded),
- * without touching the working quote or the plates. `all`: after a refused save, every file. Returns true when
- * nothing wanted is left unread. */
-export async function recoverState(all = false): Promise<boolean> {
+/** Keep the parsed list, held rows and exact host base together. Never leave a superseded numbered sheet open. */
+export function acceptQuotes(raw: unknown[] | null, parsed = parseQuotes(raw)): void {
+  seen.quotes = JSON.parse(JSON.stringify(raw));
+  store.quotes = store.confirmedQuotes = parsed.quotes;
+  store.quarantined = parsed.bad;
+  store.skippedQuotes = parsed.bad.length;
+  store.quotesNeedReload = false;
+  settleReadReceipt();
+  const sheet = store.previewQuote;
+  if (sheet && stable(sheet) !== revisionOf(parsed.quotes, sheet.id)) closePreview();
+}
+
+let quoteRead = 0;
+/** Read unloaded files, all files after a refused settings save, or just quotes. Only an exact receipt can bind the active draft. Keep live plates.
+ * A quote conflict must not also reset the user's settings, language or connection. */
+export async function recoverState(scope: boolean | "quotes" = false): Promise<boolean> {
   if (store.status !== "ready") return false;
-  const wanted = all ? ["settings", "quotes"] : store.unloaded;
+  const wanted = scope === "quotes" ? ["quotes"] : scope ? ["settings", "quotes"] : store.unloaded;
   if (!wanted.length) return true;
+  const before = store.quotes;
+  const read = wanted.includes("quotes") ? ++quoteRead : 0;
   let s: HostState;
   try {
     s = await call("get_state", {});
@@ -324,8 +369,12 @@ export async function recoverState(all = false): Promise<boolean> {
     console.error("get_state", errorCode(e));
     return false;
   }
+  if (!s) return false;
   noteDamaged(s);
   const still = unreadableOf(s);
+  // An earlier read can still be in flight when a conflict rolls the list back and requests a fresh one.
+  const superseded = read !== 0 && (read !== quoteRead || before !== store.quotes);
+  if (superseded && !wanted.includes("settings")) return false;
   if (wanted.includes("settings") && !still.includes("settings")) {
     const { settings, reset } = settingsFrom(s);
     if (settings) {
@@ -339,17 +388,27 @@ export async function recoverState(all = false): Promise<boolean> {
       spoolmanMoved(url);
     } else still.push("settings");
   }
-  if (wanted.includes("quotes") && !still.includes("quotes")) {
-    const parsed = quotesFrom(s);
-    if (parsed) { store.quotes = parsed.quotes; store.quarantined = parsed.bad; store.skippedQuotes = parsed.bad.length; seen.quotes = JSON.parse(JSON.stringify(s.quotes)); }
+  if (read && !superseded && !still.includes("quotes")) {
+    const parsed = s.quotes === null || Array.isArray(s.quotes) ? quotesFrom(s) : null;
+    if (parsed) acceptQuotes(s.quotes, parsed);
     else still.push("quotes");
   }
-  store.unreadable = still;
-  store.unloaded = namesOf(s.unloaded);
-  takeBusy(s);
+  if (scope === "quotes" || superseded) {
+    const file = superseded ? "settings" : "quotes";
+    const replace = (was: string[], now: string[]) => [...was.filter((n) => n !== file), ...now.filter((n) => n === file)];
+    store.unreadable = replace(store.unreadable, still);
+    store.unloaded = replace(store.unloaded, namesOf(s.unloaded));
+    store.busy = replace(store.busy, namesOf(s.busy));
+    store.noLock = replace(store.noLock, namesOf(s.noLock));
+    armBusy();
+  } else {
+    store.unreadable = still;
+    store.unloaded = namesOf(s.unloaded);
+    takeBusy(s);
+  }
   // As at boot: a number is never reused, whichever of the two files arrived now.
   store.settings = { ...store.settings, sheet: { ...store.settings.sheet, nextNo: freshNextNo(store.settings.sheet.nextNo, store.quotes) } };
-  return !wanted.some((n) => still.includes(n));
+  return !superseded && !wanted.some((n) => still.includes(n));
 }
 
 const freshNextNo = (nextNo: number, quotes: readonly SavedQuote[]): number => Math.max(nextNo, ...quotes.map((q) => q.no + 1));
@@ -394,16 +453,13 @@ function applyState(s: HostState): void {
   const nextNo = freshNextNo(merged.sheet.nextNo, quotes);
   store.settings = { ...merged, sheet: { ...merged.sheet, nextNo } };
   setLocale(store.settings.language, store.host.appLanguage);
-  store.quotes = quotes;
-  store.quarantined = bad;
-  store.skippedQuotes = bad.length;
+  acceptQuotes(s.quotes ?? null, { quotes, bad });
   seen.settings = fromFile.settings ? JSON.parse(JSON.stringify(store.settings)) : null; // as shown (normalized)
-  seen.quotes = JSON.parse(JSON.stringify(s.quotes ?? null));
   store.spooler = s.spooler ?? null;
   store.spoolerLooked = s.spoolerLooked ?? [];
   store.spoolerState = s.spoolerState ?? "";
   store.plates = s.plates ?? [];
-  store.draft = newDraft(store.settings);
+  store.draft = newDraft(store.settings, store.host.projectName);
   store.pendingPlates = null;
   store.spoolman = { state: "unset", data: NO_SPOOLMAN_DATA, error: null };
   dataUrl = null;

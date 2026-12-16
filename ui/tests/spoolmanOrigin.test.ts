@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("../src/bridge", async (orig) => ({ ...(await orig<typeof import("../src/bridge")>()), call: vi.fn() }));
-import { call } from "../src/bridge";
+import { BridgeError, call } from "../src/bridge";
 import { openQuote } from "../src/state/quotes";
 import { currency, currencySource, fetchSpoolman, patchSettings, slotMatches, store } from "../src/state/store";
 import { spoolman } from "../src/mock/fixtures";
@@ -123,6 +123,28 @@ describe("F04: Spoolman origin", () => {
     expect(store.spoolman.state).toBe("offline");
     expect(store.spoolman.data.filaments).toEqual([]);
     expect(store.spoolman.data.currency).toBe("EUR");
+  });
+
+  test("an ambiguous inventory cannot reprice a saved quote or erase the linked spool", async () => {
+    load("savedQuote");
+    openQuote(store.quotes[0]!.id);
+    await connect(A, eur());
+    const first = store.spoolman.data.spools[0]!;
+    const picks = { T3: { spoolId: first.id, filamentId: first.filamentId } };
+    store.settings.slotSpools = picks;
+    const saved = JSON.stringify([store.draft.frozenPlates, store.draft.currency, store.quotes]);
+    const read = fetchSpoolman(true);
+    await flush();
+    answers.get(A)!.reject(new BridgeError("bad_json"));
+    expect(await read).toBe(false);
+    expect(store.spoolman).toEqual({ state: "offline", error: "bad_json", data: { currency: "EUR", spools: [], filaments: [] } });
+    expect(store.settings.slotSpools).toEqual(picks);
+    expect(JSON.stringify([store.draft.frozenPlates, store.draft.currency, store.quotes])).toBe(saved);
+    await connect(A, eur());
+    expect(store.spoolman.state).toBe("ok");
+    expect(store.spoolman.data.spools[0]).toEqual(first);
+    expect(store.settings.slotSpools).toEqual(picks);
+    expect(JSON.stringify([store.draft.frozenPlates, store.draft.currency, store.quotes])).toBe(saved);
   });
 
   test("a saved quote keeps its own currency and prices while the connection changes", async () => {

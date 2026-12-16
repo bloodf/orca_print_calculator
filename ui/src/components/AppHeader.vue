@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The app bar: mark and name, the project with its printer and the Spoolman state, the four task tabs, then the page actions
 // (import, refresh, help). The state text gives way first; the tabs drop to their own line when the bar is narrow.
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { computed } from "vue";
 import { OuiAppBar, OuiIcon } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
@@ -20,7 +20,7 @@ const props = defineProps<{ view: View }>();
 const emit = defineEmits<{ "update:view": [value: View] }>();
 const tabs = computed(() => [
   { value: "calc", label: t("nav.calc"), icon: I.calculator },
-  { value: "quotes", label: t("nav.quotes"), icon: I.receipt, ...(store.quotes.length ? { count: store.quotes.length } : {}) },
+  { value: "quotes", label: t("nav.quotes"), icon: I.receipt, ...(store.confirmedQuotes.length ? { count: store.confirmedQuotes.length } : {}) },
   { value: "stock", label: t("nav.stock"), icon: I.boxes },
   { value: "settings", label: t("nav.settings"), icon: I.settings },
 ]);

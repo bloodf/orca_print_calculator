@@ -1,19 +1,19 @@
-// Vue + PrimeVue bootstrap shared by main.ts, the dev harness and the tests: one place installs the shared Orca preset,
-// keeps the PrimeVue locale in step with the plugin language, and mirrors the host theme onto the shared palette tokens.
+// Vue bootstrap shared by main.ts, the dev harness and the tests: one place installs the shared Orca UI (language and accent)
+// and mirrors the host theme onto the shared palette tokens.
 import { createApp as createVueApp, type App, type Component } from "vue";
 import { applyOrcaTheme, installOrcaUI } from "@orca-plugins/ui-foundation/src";
 import { currentLocale } from "./i18n";
 
 export function createOrcaApp(root: Component, props?: Record<string, unknown> | null): App {
   const app = createVueApp(root, props);
-  installOrcaUI(app, currentLocale() === "pt-BR" ? "pt-BR" : "en", "lime"); // App.vue sets PrimeVue's strings for every language
+  installOrcaUI(app, currentLocale() === "pt-BR" ? "pt-BR" : "en", "lime"); // App.vue switches the foundation's texts for every language
   if (typeof document !== "undefined") document.body.classList.add("orca-ui");
   return app;
 }
 
-/** PrimeVue's own strings (dialog close, table labels, ...) for a plugin language, from ui-foundation, which carries every
- * language of the family. `undefined` keeps the built-in English. */
-export { primeLocale } from "@orca-plugins/ui-foundation/src";
+/** The primitives' own strings (dialog close, empty lists, ...) for a plugin language, from ui-foundation, which carries every
+ * language of the family. */
+export { uiLocale } from "@orca-plugins/ui-foundation/src";
 
 const hostTheme = (): "light" | "dark" => (document.documentElement.getAttribute("data-orca-theme") === "dark" ? "dark" : "light");
 

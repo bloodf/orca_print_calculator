@@ -141,7 +141,7 @@ describe("chips, rows and picker", () => {
     await mount(PlateList);
     root.querySelector<HTMLButtonElement>(".chip")!.click(); await flush();
     root.querySelector<HTMLButtonElement>(".mrow .actions button")!.click(); await settle();
-    const opts = document.querySelectorAll<HTMLElement>(".p-listbox-option");
+    const opts = document.querySelectorAll<HTMLElement>(".oui-listbox-option");
     expect(opts.length).toBeGreaterThan(3);
     // Owner rule: no Spoolman ids ("#9", "spool 9") in what the picker shows.
     for (const o of opts) expect(o.textContent ?? "").not.toMatch(/#\d|spool \d/i);
@@ -163,8 +163,8 @@ describe("chips, rows and picker", () => {
     await mount(PlateList);
     root.querySelector<HTMLButtonElement>(".chip")!.click(); await flush();
     root.querySelector<HTMLButtonElement>(".mrow .actions button")!.click(); await settle();
-    expect(document.querySelector(".p-listbox-option[aria-selected='true'] [data-spool='9']")).not.toBeNull();
-    document.querySelector<HTMLElement>(".p-listbox-option .opt")!.click(); await settle();
+    expect(document.querySelector(".oui-listbox-option[aria-selected='true'] [data-spool='9']")).not.toBeNull();
+    document.querySelector<HTMLElement>(".oui-listbox-option .opt")!.click(); await settle();
     expect(store.settings.slotSpools).toEqual({ "Other printer#1": { filamentId: 1, spoolId: 1 } });
     expect(store.settings.slotOverrides).toEqual({ "Generic PETG (#12)": { filamentId: 13 } });
   });
@@ -176,7 +176,7 @@ describe("chips, rows and picker", () => {
     root.querySelector<HTMLButtonElement>(".chip")!.click(); await flush();
     expect(root.querySelectorAll(".mrow")[1]?.textContent).toContain("The picked spool is archived or deleted in Spoolman");
     root.querySelector<HTMLButtonElement>(".mrow .actions button")!.click(); await settle();
-    const bare = [...document.querySelectorAll<HTMLElement>(".p-listbox-option")].find((o) => o.textContent?.includes("Bare PLA"))!;
+    const bare = [...document.querySelectorAll<HTMLElement>(".oui-listbox-option")].find((o) => o.textContent?.includes("Bare PLA"))!;
     bare.click(); await settle();
     expect(store.settings.slotSpools).toEqual({ "Snapmaker U1 (0.4 nozzle)#1": { filamentId: 30, preset: "Generic PLA @U1" } }); // #2's dead pick pruned
     expect(root.querySelector(".mrow")?.textContent).toContain("R$50.00/kg");
@@ -187,7 +187,7 @@ describe("chips, rows and picker", () => {
     await mount(PlateList);
     root.querySelector<HTMLButtonElement>(".chip")!.click(); await flush();
     root.querySelector<HTMLButtonElement>(".mrow .actions button")!.click(); await settle();
-    expect(document.querySelector(".p-listbox-option[aria-selected='true'] [data-spool='4']")).not.toBeNull();
+    expect(document.querySelector(".oui-listbox-option[aria-selected='true'] [data-spool='4']")).not.toBeNull();
   });
   test("no printer preset: the picker offers no spools, nothing is stored, the hint is hidden", async () => {
     seed("ok", false);
@@ -227,7 +227,7 @@ describe("chips, rows and picker", () => {
     root.querySelector<HTMLButtonElement>(".mrow .actions button")!.click(); await settle();
     const input = document.querySelector<HTMLInputElement>("[role=dialog] input[type=text]")!;
     input.value = "polyterra"; input.dispatchEvent(new Event("input")); await settle();
-    expect([...document.querySelectorAll<HTMLElement>(".p-listbox-option .opt")].map((o) => o.dataset.spool)).toEqual(["2", "10"]);
+    expect([...document.querySelectorAll<HTMLElement>(".oui-listbox-option .opt")].map((o) => o.dataset.spool)).toEqual(["2", "10"]);
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await settle();
     expect(Object.values(store.settings.slotSpools)[0]).toEqual({ filamentId: 2, spoolId: 2, preset: "Generic PLA @U1" });
   });

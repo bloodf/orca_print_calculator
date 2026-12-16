@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 // Sales fee (docs/ux.md §5.3): the selected channel's own fees (channel-scoped, no override dot), then rounding and minimum order.
 import { computed } from "vue";
 import { intlLocale, t } from "../../i18n";
 import { money, percent } from "../../format";
 import { PRETTY_MODES } from "../../engine/quotePricing";
-import { currency, derived, digits, patchSettings, selected, store } from "../../state/store";
+import { currency, derived, digits, patchPricing, pricingSettings, selected, store } from "../../state/store";
 import type { ChannelDef, OverridableKey, PrettyMode } from "../../state/types";
 import MoneyField from "../base/MoneyField.vue";
 import PercentField from "../base/PercentField.vue";
@@ -23,10 +23,11 @@ const { open, set: setOpen } = useOpen("sales", () => !store.settings.onboarded)
 
 // An open saved quote shows (read-only) the channel it was priced with, even if that channel was edited or deleted since.
 const frozen = computed(() => !!store.draft.frozenInput);
+const locked = computed(() => frozen.value || (!!store.draft.applied && foreignCurrency.value));
 const channel = computed<ChannelDef | undefined>(() => {
   const id = derived.value.selectedChannelId;
   const fi = store.draft.frozenInput;
-  if (!fi) return store.settings.channels.find((c) => c.id === id);
+  if (!fi) return pricingSettings.value.channels.find((c) => c.id === id);
   const c = fi.channels.find((x) => x.id === id);
   return c && { id: c.id, name: c.name, taxBp: c.taxBp, surchargeMinor: c.surchargeCents, tiers: c.tiers.map((t) => ({ minMinor: t.minPriceCents, pctBp: t.pctBp, fixedMinor: t.fixedCents, shippingMinor: t.shippingCents })) };
 });
@@ -37,7 +38,7 @@ const bad = computed(() => hasProblem("pretty", "minOrderMinor") || (!!channel.v
 
 function editChannel(f: (c: ChannelDef) => ChannelDef): void {
   const id = channel.value?.id;
-  if (id && !frozen.value) patchSettings((s) => ({ channels: s.channels.map((c) => (c.id === id ? f(c) : c)) }));
+  if (id && !locked.value) patchPricing((s) => ({ channels: s.channels.map((c) => (c.id === id ? f(c) : c)) }));
 }
 const setFee = (pctBp: number | null) => editChannel((c) => ({ ...c, tiers: c.tiers.map((x, i) => (i === 0 ? { ...x, pctBp: pctBp ?? 0 } : x)) }));
 const setFixed = (fixedMinor: number | null) => !foreignCurrency.value && editChannel((c) => ({ ...c, tiers: c.tiers.map((x, i) => (i === 0 ? { ...x, fixedMinor: fixedMinor ?? 0 } : x)) }));
@@ -57,11 +58,11 @@ const amount = computed(() => (charges.value ? m(charges.value.fees + charges.va
 
 <template>
   <Section id="sales" help="sales" :icon="I.store" tone="teal" :amount="amount" :title="t('section.sales')" :summary="summary" :open="open" :overridden="hasOverride(KEYS)" :invalid="bad" @update:open="setOpen">
-    <FrozenNote v-if="frozen" />
+    <FrozenNote />
     <div v-if="channel && tier && single" class="form-grid">
-      <PercentField :model-value="tier.pctBp" :label="t('field.fee')" :max="9000 - channel.taxBp" :step="50" :helper="t('field.feeHelp')" :readonly="frozen" @update:model-value="setFee" />
-      <MoneyField :model-value="tier.fixedMinor" :label="t('field.fixedFee')" :digits="digits" :currency="currency" :step="10 ** digits" :helper="saved" :readonly="frozen || foreignCurrency" @update:model-value="setFixed" />
-      <PercentField :model-value="channel.taxBp" :label="t('field.tax')" :max="9000 - tier.pctBp" :step="50" :helper="t('field.taxHelp')" :readonly="frozen" @update:model-value="setTax" />
+      <PercentField :model-value="tier.pctBp" :label="t('field.fee')" :max="9000 - channel.taxBp" :step="50" :helper="t('field.feeHelp')" :readonly="locked" @update:model-value="setFee" />
+      <MoneyField :model-value="tier.fixedMinor" :label="t('field.fixedFee')" :digits="digits" :currency="currency" :step="10 ** digits" :helper="saved" :readonly="locked || foreignCurrency" @update:model-value="setFixed" />
+      <PercentField :model-value="channel.taxBp" :label="t('field.tax')" :max="9000 - tier.pctBp" :step="50" :helper="t('field.taxHelp')" :readonly="locked" @update:model-value="setTax" />
     </div>
     <div v-else-if="channel" class="steps row">
       <span class="sm">{{ t("channel.steps", { n: channel.tiers.length }) }}</span>

@@ -37,13 +37,13 @@ export function demandByItem(extras: readonly QuoteExtra[], catalog: readonly Ca
 
 export type FilamentShort = { filamentId: number; name: string; needG: number; haveG: number; /** Set when a picked or linked spool is short: only its own weight counts. */ spoolId?: number };
 type StockPlate = { index: number; include: boolean; copies: number; slots: { n: number; gramsMg: number }[] };
-type StockView = Pick<SlotMatchView, "filamentId"> & Partial<Pick<SlotMatchView, "spoolId" | "spoolPinned">> & { slot: Pick<HostSlot, "n"> };
+type StockView = Pick<SlotMatchView, "filamentId" | "stockUnverified"> & Partial<Pick<SlotMatchView, "spoolId" | "spoolPinned">> & { slot: Pick<HostSlot, "n"> };
 
 /**
  * Spoolman filaments this quote prints more of than their spools hold: every included plate copy, every run, summed per
  * filament, against the remaining weight of its spools that are not archived. A slot tied to one spool (picked, or linked
- * by Spooler or `orca_filament_preset`) is judged against that spool alone. A filament or spool with no known remaining
- * weight is not judged. Read-only, like the extras check.
+ * by Spooler or `orca_filament_preset`) is judged against that spool alone. A shortage is certain only if every spool
+ * in the comparison has a known remaining weight. Read-only, like the extras check.
  */
 export function filamentShortages(
   input: { plates: StockPlate[]; quantity: number; unitsPerSet?: number },
@@ -56,7 +56,7 @@ export function filamentShortages(
     if (!p.include) continue;
     for (const v of matches[p.index] ?? []) {
       const s = v.filamentId === null ? undefined : p.slots.find((x) => x.n === v.slot.n);
-      if (!s || v.filamentId === null) continue;
+      if (!s || v.filamentId === null || v.stockUnverified) continue;
       const spoolId = v.spoolPinned && typeof v.spoolId === "number" ? v.spoolId : undefined;
       const key = spoolId === undefined ? `f${v.filamentId}` : `s${spoolId}`;
       const row = need.get(key) ?? { filamentId: v.filamentId, ...(spoolId === undefined ? {} : { spoolId }), mg: 0 };
@@ -72,11 +72,12 @@ export function filamentShortages(
   const out: FilamentShort[] = [];
   for (const { filamentId: id, spoolId, mg } of need.values()) {
     const left = data.spools.filter((s) => (spoolId === undefined ? s.filamentId === id : s.id === spoolId) && !s.archived)
-      .map((s) => (spoolId === undefined ? spare(s) : s.remainingWeight)).filter(known);
+      .map((s) => (spoolId === undefined ? spare(s) : s.remainingWeight));
+    if (!left.length || !left.every(known)) continue;
     const haveG = left.reduce((a, b) => a + b, 0);
     const fil = data.filaments.find((f) => f.id === id);
     const name = [fil?.vendor, fil?.name].filter(Boolean).join(" ") || fil?.material || "—";
-    if (left.length && mg > Math.round(haveG * 1000)) out.push({ filamentId: id, name, needG: mg / 1000, haveG, ...(spoolId === undefined ? {} : { spoolId }) });
+    if (mg > Math.round(haveG * 1000)) out.push({ filamentId: id, name, needG: mg / 1000, haveG, ...(spoolId === undefined ? {} : { spoolId }) });
   }
   return out;
 }

@@ -20,7 +20,8 @@ describe("section headers show per-piece cost", () => {
   test("machine, labor, extras, shipping and sales summaries (collapsed)", () => {
     seed();
     const machine = mount(MachineSection);
-    expect(machine.querySelector("#machine-body")).toBeNull();
+    expect(machine.querySelector<HTMLElement>("#machine-body")?.hidden).toBe(true);
+    expect(machine.querySelector("#machine-body input")).toBeNull();
     expect(summary(machine)).toMatch(/R\$\s?\d/);
     expect(summary(machine)).toContain(t("summary.machine.energy", { energy: "" }).trim().split(" ")[0]!);
     expect(summary(mount(LaborSection))).toMatch(/^10 min · R\$\s?\d/);
@@ -39,15 +40,15 @@ describe("section headers show per-piece cost", () => {
   });
   test("sales starts open on first run, others stay collapsed", () => {
     seed({ settings: { onboarded: false } });
-    expect(mount(SalesSection).querySelector("#sales-body")).not.toBeNull();
-    expect(mount(LaborSection).querySelector("#labor-body")).toBeNull();
+    expect(mount(SalesSection).querySelector<HTMLElement>("#sales-body")?.hidden).toBe(false);
+    expect(mount(LaborSection).querySelector<HTMLElement>("#labor-body")?.hidden).toBe(true);
   });
   test("a section header toggle saves open state in settings.ui.open", async () => {
     seed();
     const r = mount(LaborSection);
     await click(r.querySelector(".sec-btn"));
     expect(store.settings.ui.open.labor).toBe(true);
-    expect(r.querySelector("#labor-body")).not.toBeNull();
+    expect(r.querySelector<HTMLElement>("#labor-body")?.hidden).toBe(false);
   });
 });
 

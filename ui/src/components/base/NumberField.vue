@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import InputGroup from "primevue/inputgroup";
-import InputGroupAddon from "primevue/inputgroupaddon";
-import InputText from "primevue/inputtext";
+import InputGroup from "@orca-plugins/ui-foundation/src/ui/InputGroup.vue";
+import InputGroupAddon from "@orca-plugins/ui-foundation/src/ui/InputGroupAddon.vue";
+import InputText from "@orca-plugins/ui-foundation/src/ui/InputText.vue";
 import { computed, onBeforeUnmount, ref, useId, watch } from "vue";
 import { intlLocale, t } from "../../i18n";
 import { markInvalid } from "../../state/invalid";
@@ -22,7 +22,7 @@ const props = withDefaults(
 const emit = defineEmits<{ "update:modelValue": [value: number | null]; reset: [] }>();
 
 const fid = props.id ?? `nf-${useId()}`;
-const spec = computed<NumSpec>(() => ({ scale: props.scale, money: props.money }));
+const spec = computed<NumSpec>(() => ({ scale: props.scale, money: props.money, maxDecimals: props.unit === "%" ? 2 : undefined }));
 const bounds = computed(() => ({ min: props.min, max: props.max, required: props.required, nullable: props.nullable }));
 const fmt = (v: number | null): string => (v === null ? "" : formatNum(v, spec.value, intlLocale()));
 
@@ -55,7 +55,8 @@ const overridden = computed(() => props.defaultValue !== undefined && props.mode
 const defaultText = computed(() => (props.defaultValue == null ? t("a11y.unknown") : `${props.prefix ?? ""}${fmt(props.defaultValue)}${props.unit ? ` ${props.unit}` : ""}`.trim()));
 const shownError = computed(() => props.error ?? (showError.value && localError.value ? t(localError.value.key, localError.value.params) : ""));
 const helperText = computed(() => props.helper ?? (props.nullable && props.modelValue === null ? t("field.notSet") : ""));
-watch(() => !!shownError.value, (bad) => markInvalid(fid, bad), { immediate: true });
+// Block output immediately. The inline message can still wait for blur or the end of typing.
+watch(() => !!props.error || !!localError.value, (bad) => markInvalid(fid, bad), { immediate: true, flush: "sync" });
 onBeforeUnmount(() => markInvalid(fid, false));
 const describedBy = computed(() => (shownError.value || helperText.value ? `${fid}-d` : undefined));
 
@@ -125,7 +126,7 @@ function onKey(e: KeyboardEvent): void {
 .nf-head { min-height: 24px; }
 .nf-head > * + * { margin-left: 4px; }
 .nf-box :deep(.nf-input) { flex: 1 1 auto; min-width: 0; text-align: right; }
-.nf-box :deep(.p-inputgroupaddon) { padding-inline: 8px; font-size: var(--oui-text-sm); }
+.nf-box :deep(.oui-inputgroupaddon) { padding-inline: 8px; font-size: var(--oui-text-sm); }
 .nf-help { margin: 2px 0 0; color: var(--oui-muted); }
 .nf-help.bad { color: var(--oui-danger); }
 </style>

@@ -112,7 +112,7 @@ def dist_info(project, files):
     }
     meta = {k: v.encode("utf-8") for k, v in meta.items()}
     meta[di + "licenses/LICENSE"] = (ROOT / "LICENSE").read_bytes()
-    # the single-file UI bundles Vue, PrimeVue and PrimeUIX (MIT): their notices travel with the wheel
+    # the notices ui-foundation ships for what the single-file UI bundles (Vue, Reka UI and so on) travel with the wheel
     for lic in sorted((UI / "node_modules" / "@orca-plugins" / "ui-foundation" / "licenses").glob("*.txt")):
         meta[di + "licenses/" + lic.name] = lic.read_bytes()
     record = []

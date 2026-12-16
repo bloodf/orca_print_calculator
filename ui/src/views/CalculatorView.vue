@@ -3,6 +3,7 @@
 // columns on a wide tab, two from about 900 px, one below; when the price is off screen in one column, a bar at the bottom carries it.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { store } from "../state/store";
+import { hasInvalidFields } from "../state/invalid";
 import PriceBar from "../components/price/PriceBar.vue";
 import QuotePreview from "../components/quotes/QuotePreview.vue";
 import FirstRunChecklist from "../components/FirstRunChecklist.vue";
@@ -55,8 +56,9 @@ onMounted(() => {
     observe();
   }
 });
-watch([loading, narrow], () => void nextTick(observe));
+watch([loading, narrow, () => store.draft.gen, () => store.preview], () => void nextTick(observe));
 onBeforeUnmount(() => {
+  if (hasInvalidFields.value) store.draft.needsReview = true;
   mq?.removeEventListener("change", onMq); io?.disconnect(); ro?.disconnect(); cancelAnimationFrame(frame);
   window.removeEventListener("resize", fitPrice);
 });
@@ -74,7 +76,7 @@ onBeforeUnmount(() => {
     <template v-else>
       <PlateNotices />
       <FirstRunChecklist v-if="!store.settings.onboarded && !store.unreadable.length" />
-      <div ref="grid" class="calc-grid">
+      <div ref="grid" :key="store.draft.gen" class="calc-grid">
         <div class="calc-left"><PlateList /><SectionsArea /></div>
         <PriceAside class="right" />
       </div>

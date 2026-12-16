@@ -1,9 +1,9 @@
 /* Orca Print Calculator: what is local to this page. Colour, type, spacing, controls and the shared components come from
-   @orca-plugins/ui-foundation (--oui-* written by applyOrcaTheme, base.css, the PrimeVue preset). The host decides light/dark through
+   @orca-plugins/ui-foundation (--oui-* written by applyOrcaTheme, base.css, the primitives). The host decides light/dark through
    html[data-orca-theme]; src/orcaUi.ts mirrors it onto the palette. Never prefers-color-scheme, never light-dark(). */
 html { -webkit-text-size-adjust: 100%; }
-.p-button[aria-busy="true"] { cursor: progress; }
-.p-button[aria-disabled="true"] { cursor: default; }
+.oui-btn[aria-busy="true"] { cursor: progress; }
+.oui-btn[aria-disabled="true"] { cursor: default; }
 img { max-width: 100%; }
 
 /* ---- text and row helpers the shared set has no equivalent for ---- */
@@ -19,14 +19,14 @@ img { max-width: 100%; }
 /* the "edited" marker next to an overridden field or section */
 .ovr-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--oui-primary-mark); flex: none; }
 .skeleton { background: var(--oui-raised); border-radius: var(--oui-radius-lg); }
-/* .p-button sets position: relative; the doubled class keeps the skip link out of flow until it is focused */
-.p-button.skip-link { position: absolute; left: 8px; top: -64px; z-index: 50; background: var(--oui-surface); border: 1px solid var(--oui-border); color: var(--oui-primary-text); }
-.p-button.skip-link:focus, .p-button.skip-link:focus-visible { top: 8px; }
-.p-button.icon-btn { width: var(--oui-control); height: var(--oui-control); padding: 0; flex: none; }
-.p-button.icon-btn-sm { width: var(--oui-control-sm); height: var(--oui-control-sm); padding: 0; }
+/* .oui-btn sets position: relative; the doubled class keeps the skip link out of flow until it is focused */
+.oui-btn.skip-link { position: absolute; left: 8px; top: -64px; max-width: calc(100% - 16px); z-index: 50; background: var(--oui-surface); border: 1px solid var(--oui-border); color: var(--oui-primary-text); }
+.oui-btn.skip-link:focus, .oui-btn.skip-link:focus-visible { top: 8px; }
+.oui-btn.icon-btn { width: var(--oui-control); height: var(--oui-control); padding: 0; flex: none; }
+.oui-btn.icon-btn-sm { width: var(--oui-control-sm); height: var(--oui-control-sm); padding: 0; }
 /* Tall enough for the spool picker whole (search, its own scrolling list, the typed price and its note): at 320 px the note
    was cut at the edge, a second scroll area around the list's own. A short window still scrolls it. */
-.opc-pop { min-width: 240px; max-width: min(360px, calc(100vw - 16px)); max-height: min(440px, calc(100vh - 16px)); overflow-y: auto; }
+.opc-pop { min-width: 240px; max-width: min(360px, calc(100vw - 16px)); max-height: min(440px, calc(100vh - 16px), var(--reka-popover-content-available-height, 100vh)); overflow-y: auto; }
 
 /* ---- motion: transform and opacity only; nothing waits on an animation. Reduced motion is handled by the shared base.css. ---- */
 @keyframes opc-enter { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
@@ -40,7 +40,7 @@ img { max-width: 100%; }
   :focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; box-shadow: none; }
   .seg-opt[aria-checked="true"], .oui-appbar-tab[aria-selected="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   .ovr-dot { background: CanvasText; forced-color-adjust: none; }
-  .p-button, .p-inputtext, .p-select, .p-checkbox-box { forced-color-adjust: auto; }
+  .oui-btn, .oui-input, .oui-select, .oui-checkbox-box { forced-color-adjust: auto; }
 }
 
 /* ---- print: everything with .app-chrome disappears; the quote sheet prints alone ---- */
@@ -50,9 +50,40 @@ img { max-width: 100%; }
 
 /* narrow layout: the sticky price bar owns the bottom edge, so the toast stack sits above it */
 @media (max-width: 899px) { :root { --oui-toast-bottom: 80px; } }
+/* Leave the first column of Extras clear. Keep a single status above the 56px price bar. */
+@media (max-width: 931px) {
+  .view:has([data-section="extras"].open .xrow) ~ .oui-toasts:not(.quote-conflict):has(> [role="status"]:only-child) {
+    --oui-toast-bottom: 64px;
+    max-width: max(256px, calc(50% - 16px));
+  }
+}
+
+/* Only Calculator has the skip link. On short screens the wrapped header can meet the price bar. */
+@media (max-width: 931px) and (max-height: 520px) {
+  .skip-link + .app-header { position: static; }
+  /* Tab can reach an existing note without scrolling. Leave room for it when returning to the fields above. */
+  .calc .qf input { scroll-margin-block: var(--oui-s3) 112px; }
+}
+/* With Extras open on a very narrow screen, the header, list and status cannot all fit. */
+@media (max-width: 543px) and (max-height: 640px) {
+  .skip-link + .app-header:has(+ .view [data-section="extras"].open .xrow) { position: static; }
+}
+/* Both price shortcuts target the panel. Its heading must clear the wrapped header (up to 218px). */
+@media (min-height: 521px) {
+  .calc .price-aside { scroll-margin-block-start: 224px; }
+}
+/* Leave room for the 56px price bar and the focus ring. The two-line note replaces a shorter button. */
+@media (max-width: 931px) {
+  .calc .qa button { scroll-margin-block: var(--oui-s3) 68px; }
+  .calc .qf button { scroll-margin-block: var(--oui-s3) 112px; }
+}
+/* Leave room for the focus ring on Save and on any actions that wrap below it. */
+@media (min-width: 932px) {
+  .calc .qa:not(.recovering) .actions > button { scroll-margin-block-end: var(--oui-s3); }
+}
 
 /* a popup menu marks the item the keys are on; a second ring around the whole list says nothing more */
-.p-menu.opc-menu .p-menu-list:focus-visible { outline: none; box-shadow: none; }
+.oui-menu.opc-menu .oui-menu-list:focus-visible { outline: none; box-shadow: none; }
 
 /* A view title gets focus from code when its tab opens (for screen readers); it is not a control, so no ring on it (the shared
    base does the same for headings; the Calculator and Quotes titles are spans in a section header). */

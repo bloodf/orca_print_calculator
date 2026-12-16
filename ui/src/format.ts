@@ -74,6 +74,10 @@ const QUOTE_NO: Record<string, string> = { "pt-BR": "nº ", es: "n.º ", "de-DE"
 /** "#0042" (en, zh-CN) / "nº 0042" (pt-BR) / "n.º 0042" (es) / "Nr. 0042" (de) / "nr 0042" (pl) / "№ 0042" (ru). */
 export const quoteNo = (no: number, locale: string): string => `${QUOTE_NO[locale] ?? "#"}${String(no).padStart(4, "0")}`;
 
+/** A missing title is displayed by number and left empty in storage. */
+export const quoteTitle = (q: { title: string; no: number | null }, locale: string): string =>
+  q.title.trim() ? q.title : q.no === null ? "" : quoteNo(q.no, locale);
+
 export function date(iso: string, locale: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? "" : new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(d);
@@ -88,9 +92,9 @@ export function slicedTime(iso: string, locale: string, now: Date = new Date()):
 }
 
 /** Why a money text does not parse: null = fine, "decimals" = too many fraction digits, "number" = garbage. */
-export function moneyError(text: string, digits: number, locale: string): "decimals" | "number" | null {
-  if (parseMoney(text, digits, locale) !== null) return null;
-  return parseMoney(text, 9, locale) !== null ? "decimals" : "number";
+export function moneyError(text: string, digits: number, locale: string, currency?: string): "decimals" | "number" | null {
+  if (parseMoney(text, digits, locale, currency) !== null) return null;
+  return parseMoney(text, 9, locale, currency) !== null ? "decimals" : "number";
 }
 
 /** A data-derived colour is painted only as #RRGGBB; anything else (url(), named colours, extra CSS) is null. */

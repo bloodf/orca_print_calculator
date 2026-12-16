@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 // Labor (docs/ux.md §5.3): rate, hands-on minutes per run, setup minutes per order. All overridable defaults.
 import { computed } from "vue";
 import { intlLocale, t } from "../../i18n";

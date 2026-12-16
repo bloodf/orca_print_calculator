@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import Button from "primevue/button";
-import InputText from "primevue/inputtext";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
+import InputText from "@orca-plugins/ui-foundation/src/ui/InputText.vue";
 import { ref, watch } from "vue";
 import { intlLocale, t } from "../../i18n";
 import { count } from "../../format";
@@ -57,5 +57,5 @@ function onKey(e: KeyboardEvent): void {
 .stepper :deep(.stepper-btn:first-child) { border-radius: var(--oui-radius) 0 0 var(--oui-radius); }
 .stepper :deep(.stepper-btn:last-child) { border-radius: 0 var(--oui-radius) var(--oui-radius) 0; }
 .stepper :deep(.stepper-input) { border-radius: 0; text-align: center; min-width: 0; width: 100%; margin: 0 -1px; }
-.stepper :deep(.p-inputtext:focus-visible), .stepper :deep(.p-button:focus-visible) { position: relative; z-index: 1; }
+.stepper :deep(.oui-input:focus-visible), .stepper :deep(.oui-btn:focus-visible) { position: relative; z-index: 1; }
 </style>

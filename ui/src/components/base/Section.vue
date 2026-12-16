@@ -2,8 +2,8 @@
 // A disclosure row. `box` is a row of the Costs panel: icon tile in the hue of its subject, name over a one-line summary,
 // the amount, the chevron. `flush` is a quiet heading inside the price panel (breakdown, channels, batch).
 // `jump` is a row with nothing to open: its values are edited somewhere else on the page, and pressing it goes there.
-import Button from "primevue/button";
-import { computed } from "vue";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
+import { computed, ref, watch } from "vue";
 import { OuiIcon, type OuiIconData, type OuiTone } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
 import { t } from "../../i18n";
@@ -22,6 +22,9 @@ const props = withDefaults(
 );
 const emit = defineEmits<{ "update:open": [open: boolean]; jump: [] }>();
 const isOpen = computed(() => !props.jump && (props.open || props.invalid));
+// Keep the control target stable. After first expansion, collapsing a section preserves uncommitted edits.
+const opened = ref(isOpen.value);
+watch(isOpen, (open) => { if (open) opened.value = true; });
 const press = (): void => { if (props.jump) emit("jump"); else emit("update:open", !isOpen.value); };
 </script>
 
@@ -52,7 +55,7 @@ const press = (): void => { if (props.jump) emit("jump"); else emit("update:open
       </Button>
       <Button v-if="help" type="button" text severity="secondary" class="icon-btn-sm sec-help" :title="t('help.about', { name: title })" :aria-label="t('help.about', { name: title })" aria-haspopup="dialog" @click="openHelp(help)"><OuiIcon :icon="I.info" :size="14" /></Button>
     </h3>
-    <div v-if="isOpen" :id="`${id}-body`" class="sec-body fade-in" role="region" :aria-label="title"><slot /></div>
+    <div v-if="!jump" :id="`${id}-body`" :hidden="!isOpen" class="sec-body fade-in" role="region" :aria-label="title"><slot v-if="opened" /></div>
   </section>
 </template>
 
@@ -60,7 +63,7 @@ const press = (): void => { if (props.jump) emit("jump"); else emit("update:open
 .sec.box + .sec.box { border-top: 1px solid var(--oui-border); }
 .sec.flush { border-top: 1px solid var(--oui-border); }
 .sec-h { display: flex; align-items: center; }
-.sec-help { flex: none; margin-inline-end: var(--oui-s2); color: var(--oui-muted); }
+.sec-help { flex: none; margin-inline-end: var(--oui-s2); }
 .sec-h :deep(.sec-btn) { flex: 1 1 auto; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--oui-s3); min-width: 0; min-height: 52px; height: auto;
   padding: var(--oui-s2) var(--oui-s2) var(--oui-s2) var(--oui-s4); border: 0; border-radius: 0; text-align: start; color: var(--oui-text); font-weight: 400; }
 .sec.box:not(:has(.sec-help)) .sec-h :deep(.sec-btn) { padding-inline-end: var(--oui-s4); }

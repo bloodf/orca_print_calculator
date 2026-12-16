@@ -1,9 +1,10 @@
 // Shared helpers for plate chips, material rows and the spool picker (docs/ux.md §5.3 T4.3).
 import { money } from "../../format";
+import { minorPerKg, type MaterialRate } from "../../engine/costs";
 import { t } from "../../i18n";
-import { isFallback, slotSpoolFor, slotSpoolKey } from "../../state/derive";
+import { isFallback, manualOf, pickOf, slotSpoolKey } from "../../state/derive";
 import { digits, currency, locale, patchSettings, spoolmanDown, store } from "../../state/store";
-import type { SlotMatchView, SlotSpool } from "../../state/types";
+import type { HostSlot, SlotMatchView, SlotSpool } from "../../state/types";
 
 export const UNKNOWN = "—";
 
@@ -13,12 +14,17 @@ export const presetName = (preset: string): string => {
   return name || preset.split("/").pop()!.trim() || preset;
 };
 
+// A live reel can still identify the priced material when its remaining weight is missing.
+export function hideInventory(m: SlotMatchView): boolean {
+  return !!m.stockUnverified && (!!store.draft.frozenPlates || store.spoolman.state !== "ok");
+}
+
 /** Chip text: the material type when the host knows it ("PLA"), else the readable preset name without "Generic" or the matched vendor. */
 export function chipLabel(m: SlotMatchView): string {
   const material = m.slot.material?.trim();
   if (material) return material;
   let s = presetName(m.slot.preset).replace(/^Generic\s+/i, "");
-  const vendor = store.spoolman.data.filaments.find((f) => f.id === m.filamentId)?.vendor;
+  const vendor = hideInventory(m) ? null : store.spoolman.data.filaments.find((f) => f.id === m.filamentId)?.vendor;
   if (vendor && s.toLowerCase().startsWith(`${vendor.toLowerCase()} `)) s = s.slice(vendor.length).trim();
   return s || m.slot.preset;
 }
@@ -36,6 +42,7 @@ export const priceSourceText = (m: SlotMatchView): string =>
 
 /** What priced the slot, said plainly: "Spoolman spool", "Spoolman filament", "Orca preset", "typed". Never a Spoolman id. */
 export function pricedByText(m: SlotMatchView): string {
+  if (m.priceSource === null && m.pricePerKg !== null) return t("match.pricedBy.saved");
   if (m.priceSource === "spool") return t("match.pricedBy.spool");
   const fil = t("match.pricedBy.filament");
   if (m.priceSource === "filament") return m.spoolPinned && m.spoolId !== null ? `${fil} (${t("match.price.spool")})` : fil;
@@ -51,11 +58,17 @@ const withoutKey = <T>(rec: Record<string, T>, k: string | null): Record<string,
 /** Picking a spool per slot needs the printer preset's name (an older host or an unreadable preset has none). */
 export const canPickSpool = (): boolean => !!store.host.printerPreset;
 /** The spool picked for this slot on the current printer preset, if any. */
-export const slotSpoolOf = (m: SlotMatchView): SlotSpool | undefined => slotSpoolFor(store.settings.slotSpools, slotKeyOf(m), m.slot.preset);
+export const slotSpoolOf = (m: SlotMatchView): SlotSpool | undefined => pickOf(m.slot, store.settings, store.host);
+function localChoice(m: SlotMatchView, change: Pick<HostSlot, "manual" | "pick">): void {
+  store.plates = store.plates.map((p) => p.index !== m.plateIndex ? p : {
+    ...p, slots: p.slots.map((s) => s === m.slot ? { ...s, ...change } : s),
+  });
+}
 /** Pick a spool (or a filament with no spool) for this slot on this printer preset; null is Auto, which also drops an older pick for the preset. */
 export function setSlotSpool(m: SlotMatchView, pick: { filamentId: number; spoolId?: number } | null): void {
   const k = slotKeyOf(m);
   const preset = m.slot.preset;
+  if (!preset.trim()) return localChoice(m, { pick: pick ? { ...pick, server: store.settings.spoolman.url } : undefined });
   if (pick && k === null) return; // no printer preset: nowhere to keep a pick (the picker does not offer one)
   patchSettings((s) => {
     const rest = withoutKey(s.slotSpools, k);
@@ -65,13 +78,19 @@ export function setSlotSpool(m: SlotMatchView, pick: { filamentId: number; spool
   });
 }
 
-export const kgMoney = (price: number): string => money(Math.round(price * 10 ** digits.value), currency.value, locale.value);
-export const perKg = (price: number): string => `${kgMoney(price)}/kg`;
+export const kgMoney = (rate: MaterialRate): string => money(minorPerKg(rate), currency.value, locale.value);
+export const perKg = (price: number, rate?: MaterialRate): string =>
+  `${rate ? kgMoney(rate) : money(Math.round(price * 10 ** digits.value), currency.value, locale.value)}/kg`;
 
 export function setSlotOverride(preset: string, value: { filamentId: number; spoolId?: number }): void {
   patchSettings((s) => ({ slotOverrides: { ...s.slotOverrides, [preset]: value } }));
 }
-export function setManualPrice(preset: string, minor: number | null): void {
+export function setManualPrice(row: SlotMatchView | string, minor: number | null): void {
+  const preset = typeof row === "string" ? row : row.slot.preset;
+  if (!preset.trim()) {
+    if (typeof row !== "string") localChoice(row, { manual: minor && minor > 0 ? { minor, currency: currency.value } : undefined });
+    return;
+  }
   patchSettings((s) => {
     const { [preset]: _drop, ...rest } = s.manualPrices;
     return { manualPrices: minor === null || minor <= 0 ? rest : { ...rest, [preset]: minor } };
@@ -80,6 +99,7 @@ export function setManualPrice(preset: string, minor: number | null): void {
 /** "Use automatic match": drops this slot's picked spool, and the pick and typed price for its preset. */
 export function clearSlot(m: SlotMatchView): void {
   const preset = m.slot.preset;
+  if (!preset.trim()) return localChoice(m, { pick: undefined, manual: undefined });
   const k = slotKeyOf(m);
   patchSettings((s) => {
     const { [preset]: _o, ...overrides } = s.slotOverrides;
@@ -88,4 +108,5 @@ export function clearSlot(m: SlotMatchView): void {
   });
 }
 export const hasSlotChoice = (m: SlotMatchView): boolean =>
-  Object.prototype.hasOwnProperty.call(store.settings.slotOverrides, m.slot.preset) || Object.prototype.hasOwnProperty.call(store.settings.manualPrices, m.slot.preset) || slotSpoolOf(m) !== undefined;
+  (!!m.slot.preset.trim() && Object.prototype.hasOwnProperty.call(store.settings.slotOverrides, m.slot.preset))
+  || manualOf(m.slot, store.settings, currency.value) !== undefined || slotSpoolOf(m) !== undefined;

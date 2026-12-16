@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// PrimeVue Select with the NumberField head (override dot + reset) so cost sections look uniform.
-import Select from "primevue/select";
+// The foundation's Select with the NumberField head (override dot + reset) so cost sections look uniform.
+import Select from "@orca-plugins/ui-foundation/src/ui/Select.vue";
 import { useId } from "vue";
 import { OuiHint } from "@orca-plugins/ui-foundation/src/components";
 import ResetButton from "../base/ResetButton.vue";

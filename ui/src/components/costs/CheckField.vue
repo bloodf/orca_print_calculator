@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Checkbox row with the override dot + reset used by the cost sections.
-import Checkbox from "primevue/checkbox";
+import Checkbox from "@orca-plugins/ui-foundation/src/ui/Checkbox.vue";
 import { useId } from "vue";
 import ResetButton from "../base/ResetButton.vue";
 import { t } from "../../i18n";

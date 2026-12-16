@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // Inline 3-step setup checklist above the plate list; never a modal (docs/ux.md §2.4).
 // A row shows its check as soon as its value is valid, but collapses only when focus leaves it, so typing is never interrupted.
-import Button from "primevue/button";
-import InputText from "primevue/inputtext";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
+import InputText from "@orca-plugins/ui-foundation/src/ui/InputText.vue";
 import { computed, nextTick, reactive, ref, watch } from "vue";
 import { money, percent, perKwh } from "../format";
 import { t } from "../i18n";
 import { liveCurrency as currency, liveDigits as digits, finishOnboarding, locale, patchDefaults, store } from "../state/store";
-import { markupOf } from "../state/markup";
+import { markupTarget, marginOf } from "../state/markup";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
 import { OuiIcon, OuiPanel } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
@@ -46,7 +46,7 @@ const summary = (row: Row): string => {
   if (row === "filament") return store.settings.spoolman.url ? t("setup.filamentDone", { url: store.settings.spoolman.url }) : t("setup.skipped");
   if (row === "energy") { const u = energyUnits(d.value.energyPerKwh, digits.value); return u === null ? "" : perKwh(u, currency.value, locale.value); }
   const rate = d.value.laborPerHourMinor;
-  return rate === null ? "" : t("setup.timeDone", { rate: money(rate, currency.value, locale.value), margin: percent(markupOf(d.value.targetMarginBp), locale.value) });
+  return rate === null ? "" : t("setup.timeDone", { rate: money(rate, currency.value, locale.value), margin: percent(markupTarget(d.value), locale.value) });
 };
 // Connecting Spoolman can switch the currency (a guessed USD becomes the spools'). Typed amounts keep their digits, so say so.
 watch(currency, (now, was) => {
@@ -92,7 +92,7 @@ const title = (row: Row): string => t(row === "filament" ? "setup.filament" : ro
             />
             <div v-else class="row fr-time">
               <MoneyField :model-value="d.laborPerHourMinor" :label="t('field.laborRate')" :digits="digits" :currency="currency" :step="10 ** digits" :unit="UNIT.hour" nullable width="md" @update:model-value="(v) => patchDefaults({ laborPerHourMinor: v })" />
-              <MarkupField :model-value="d.targetMarginBp" :label="t('field.margin')" width="sm" @update:model-value="(v) => patchDefaults({ targetMarginBp: v })" />
+              <MarkupField :model-value="markupTarget(d)" :label="t('field.margin')" width="sm" @update:model-value="(v) => patchDefaults({ targetMarkupBp: v, targetMarginBp: marginOf(v) })" />
             </div>
           </template>
         </div>

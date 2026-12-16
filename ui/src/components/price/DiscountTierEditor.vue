@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 // Volume discount tiers: add (max 6), remove with undo, sorted by quantity on blur, duplicate quantities flagged.
 // Reused by Settings (no defaultValue there, so no override dot).
 import { computed } from "vue";
 import { t } from "../../i18n";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
 import type { DiscountTier } from "../../state/types";
+import { duplicateThresholds } from "../../engine/quotePricing";
 import { OuiIcon } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
 import PercentField from "../base/PercentField.vue";
@@ -19,11 +20,7 @@ const emit = defineEmits<{ "update:modelValue": [value: DiscountTier[]]; reset: 
 
 const overridden = computed(() => props.defaultValue !== undefined && JSON.stringify(props.modelValue) !== JSON.stringify(props.defaultValue));
 const defaultText = computed(() => (props.defaultValue?.length ? props.defaultValue.map((x) => `${x.minQty}: ${pct(x.discountBp)}`).join(", ") : t("tier.none")));
-const dupes = computed(() => {
-  const seen = new Set<number>(), dup = new Set<number>();
-  for (const x of props.modelValue) (seen.has(x.minQty) ? dup : seen).add(x.minQty);
-  return dup;
-});
+const dupes = computed(() => duplicateThresholds(props.modelValue));
 
 const patch = (i: number, p: Partial<DiscountTier>): void => emit("update:modelValue", props.modelValue.map((x, k) => (k === i ? { ...x, ...p } : x)));
 function sortOnBlur(e: FocusEvent): void {

@@ -1,10 +1,10 @@
 // The flags under the hero price, as plain data in the spec's order (docs/ux.md §6.12): bad first, then info.
-import { LEGACY_CALC, MARKUP_CALC, type ChannelOk, type QuoteInput } from "../../engine/quote";
+import { LEGACY_CALC, MARKUP_CALC, PRECISE_CALC, plateRisk, type ChannelOk, type QuoteInput } from "../../engine/quote";
 import { grams } from "../../format";
 import { intlLocale, t } from "../../i18n";
 import type { FilamentShort } from "../../state/extrasDemand";
 import { isFallback, type Derived } from "../../state/derive";
-import { markupOf } from "../../state/markup";
+import { markupTarget } from "../../state/markup";
 import { presetName } from "../plates/slots";
 
 export type FlagTone = "bad" | "info";
@@ -23,8 +23,8 @@ export function slotsWithoutPrice(d: Derived): { plate: number; n: number; prese
 }
 
 /** "Under target" in the terms the quote was priced with: markup on cost (calc 3), else margin on the price. */
-export function belowTargetText(sel: ChannelOk, input: Pick<QuoteInput, "calc" | "targetMarginBp">, pct: (bp: number) => string): string {
-  if ((input.calc ?? LEGACY_CALC) >= MARKUP_CALC && sel.markupBp !== null) return t("flag.belowMarkup", { markup: pct(sel.markupBp), target: pct(markupOf(input.targetMarginBp)) });
+export function belowTargetText(sel: ChannelOk, input: Pick<QuoteInput, "calc" | "targetMarginBp" | "targetMarkupBp">, pct: (bp: number) => string): string {
+  if ((input.calc ?? LEGACY_CALC) >= MARKUP_CALC && sel.markupBp !== null) return t("flag.belowMarkup", { markup: pct(sel.markupBp), target: pct(markupTarget(input)) });
   return t("flag.belowTarget", { margin: pct(sel.marginBp), target: pct(input.targetMarginBp) });
 }
 
@@ -39,6 +39,12 @@ export function buildFlags(d: Derived, f: FlagFmt, opts: { invalid?: boolean; cu
   const info: Flag[] = [];
   const sel = d.selected && d.selected.ok ? d.selected : null;
   const includedIdx = new Set(d.quoteInput.plates.filter((p) => p.include).map((p) => p.index));
+  const risk = plateRisk(d.quoteInput);
+  if (risk > 9500) {
+    const rate = new Intl.NumberFormat(intlLocale(), { style: "percent", maximumFractionDigits: 2 }).format(risk / 10000);
+    const capped = (d.quoteInput.calc ?? LEGACY_CALC) < PRECISE_CALC;
+    bad.push({ id: "plateRisk", tone: "bad", text: t(capped ? "flag.plateCapped" : "flag.plateRisk", { rate }) });
+  }
 
   for (const s of slotsWithoutPrice(d)) {
     bad.push({ id: `slotNoPrice-${s.plate}-${s.n}`, tone: "bad", text: t("flag.slotNoPrice", { n: s.n, preset: presetName(s.preset) }), ...(opts.frozen ? {} : { action: { label: t("flag.pickSpool"), kind: "spool" as const, plate: s.plate, slot: s.n } }) });
@@ -73,6 +79,9 @@ export function buildFlags(d: Derived, f: FlagFmt, opts: { invalid?: boolean; cu
       const tier = d.quoteInput.discountTiers.filter((x) => x.minQty <= d.quoteInput.quantity).reduce((best, x) => (x.minQty > best ? x.minQty : best), 0);
       info.push({ id: "discount", tone: "info", text: t("flag.discount", { pct: f.pct(sel.effectiveDiscountBp), q: tier }) });
     }
+  }
+  if ([...includedIdx].some((idx) => d.slotMatches[idx]?.some((v) => v.stockUnverified))) {
+    info.push({ id: "stockUnverified", tone: "info", text: t("flag.stockUnverified") });
   }
   for (const s of opts.short ?? []) {
     const filament = s.spoolId === undefined ? s.name : `${s.name} (${t("match.price.spool")})`;

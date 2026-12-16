@@ -77,7 +77,7 @@ calculator body with the sheet and a toolbar (Back, Itemized/Summary, Print or s
 **Scope of each input** (the full field table is in §7.6):
 
 - **Global default** (Settings): energy price, failure rate and mode, depreciation on/off, maintenance per hour,
-  fixed cost per print hour, labor rate, labor minutes per run, setup minutes, target margin, pretty rounding,
+  fixed cost per print hour, labor rate, labor minutes per run, setup minutes, markup, pretty rounding,
   minimum order, default channel, compared channels, default discount tiers, default shipping, quote validity.
 - **Per printer model** (`settings.printers[printer_model]`): average watts, printer price, lifetime hours. Edited
   from the printer chip and the Machine section; always saved to the profile (never a per-quote override),
@@ -86,6 +86,10 @@ calculator body with the sheet and a toolbar (Back, Itemized/Summary, Print or s
   that slot. Saved globally: the spool stays in the slot from quote to quote.
 - **Per filament preset** (`settings.slotOverrides[preset]`, `settings.manualPrices[preset]`): spool pick from
   older versions, or typed price per kg. Saved globally because a preset is the same material on every quote.
+- **Without a preset name**, a manual price or spool choice belongs to one slot on the current plate. Replacing
+  the plate clears the choice. A blank settings key cannot supply a price. The host keeps the sliced preset's
+  price and notes, and only fills missing fields from a matching preset. For a slice without a config, it
+  checks that the preset snapshot taken at slice start is unchanged.
 - **Per quote only**: plate include and copies, pieces per set, quantity, selected channel, extras rows, discount
   tiers (seeded from defaults), shipping amount and mode (seeded from defaults), title, customer, note, and any
   override of a global default.
@@ -95,7 +99,7 @@ calculator body with the sheet and a toolbar (Back, Itemized/Summary, Print or s
 Visible by default on Calculator:
 
 - Plate list with filament chips, cost per plate, include toggle, copies stepper.
-- Price panel: channel, quantity, target margin, hero price, profit and margin tiles, flags, actions.
+- Price panel: channel, quantity, markup, hero price, profit and margin tiles, flags, actions.
 - Breakdown bars (open), Batch pricing (collapsed unless quantity > 1 or tiers exist), Channel comparison
   (only with 2+ channels; collapsed by default).
 
@@ -123,7 +127,7 @@ Trigger: `settings.onboarded !== true` (no `settings.json`, or new install).
       "Use this Spoolman". Else: URL field + "Connect" button. Secondary text button "Skip, use preset prices".
    2. **Energy price** — one MoneyField "Price per kWh" with helper "From your electricity bill." Saves to
       defaults on valid input.
-   3. **Your time** — MoneyField "Labor rate per hour" and PercentField "Target margin" (prefilled 30%).
+   3. **Your time** — MoneyField "Labor rate per hour" and the Markup field (initially 100%).
    Each row shows a check icon and collapses to one line ("Energy price · R$ 0,95/kWh · Edit") when done.
    Under the rows, one sm muted line: `setup.permission` (why the plugin reads Orca's temp slicing folder; the
    grant was shown once in OrcaSlicer's enable prompt). It is shown only in the checklist and in Settings › About.
@@ -207,34 +211,38 @@ white-space: nowrap`). Numbers in tables are right-aligned; their headers too. U
 
 ## 4. Design tokens (`ui/src/theme.css`)
 
-### 4.0 Vue + PrimeVue (2026-11-11): what supersedes the rest of this section
+### 4.0 Vue + shared UI foundation 6: what supersedes the rest of this section
 
-The UI is Vue 3.5.45 + PrimeVue 5.0.5 + @primeuix/themes 3.1.1 (MIT) with the shared Orca UI foundation 5.0.8 (its Aura-based
-preset and OrcaSlicer palette), the `@orca-plugins/ui-foundation` dependency pinned to a tag of
-github.com/bloodf/orca-ui-foundation. Documentation for PrimeVue is primevue.org for v5 (the 5.0.5 tag). Where §4.1-4.9 below contradict this block, this block wins.
+The UI is Vue 3.5.47 with the shared Orca UI foundation 6.0.0 (`@orca-plugins/ui-foundation`, github.com/bloodf/orca-ui-foundation),
+whose primitives are built on Reka UI 2.12.0 and Tailwind CSS 4.3.5, with tailwind-merge and clsx (exact versions in
+`ui/package.json`). Its `MIGRATION-6.0.md` documents the primitives' API. Where §4.1-4.9 below contradict this block, this block wins.
 
-- **Colour** comes only from the shared palette (`--oui-*`, set on `<html>` by `applyOrcaTheme`). `theme.css` keeps `--opc-*` as
-  aliases of it so layout CSS keeps its names; the host `--orca-*` colours are no longer read. The host still decides light or dark:
-  `src/orcaUi.ts` mirrors `<html data-orca-theme>` onto the palette (and `.orca-dark`) and follows changes. `tests/themeContrast.test.ts`
-  computes the contrast pairs from the foundation's `src/palette.json` through those aliases.
-- **Type and space**: system sans 14 px body, 12 px secondary, 16 px section titles, 20 px view title, 28 px price; 4/8/12/16/24/32 spacing;
-  6 px controls, 12 px panels. The 40 px hero price became 28 px (shared scale).
-- **Controls are PrimeVue**: Button (primary / secondary-outlined / text / icon), InputText, Textarea, Checkbox, RadioButton, Select
-  (channel, per, rounding, failure mode, language), ColorPicker (+ hex field), Tabs (header views, Settings groups), Dialog (help guide),
-  Popover (printer power, Spoolman offline, spool picker), Menu (+ Extra catalog, quote row actions), Listbox (spool picker),
-  Message (alerts, errors, toasts, results), Fieldset (host error details), ProgressBar (import), IconField (search).
-  Wrappers exist only where behaviour is shared: `NumberField` (the engine's locale-aware parse/reject rules; PrimeVue's InputNumber
-  cannot express them, so InputText + InputGroup), `Stepper`, `Segmented` (radio group with arrow keys; SelectButton has no radio
-  semantics), `Section` (disclosure), `Popover` (anchor/open API over PrimeVue's), `Art` (bundled SVG as VNodes, no `v-html`).
-- **Read-only grids** (batch, channel comparison, saved quotes, stock) are semantic `<table class="opc-table">` styled with the tokens;
-  the printable quote sheet is its own paper document. DataTable was measured at about 240 kB minified of the bundle and none of its
-  features (sort, paging, selection) are used.
-- **Focus**: dialogs and overlays hand focus back to the opener, or to the current view title if the opener is gone
-  (`components/base/dialogFocus.ts`). Header tabs use manual activation (arrows move focus, Enter/Space switches); Settings tabs select
-  on focus. Settings groups wrap instead of scrolling at narrow widths or zoom.
-- **Language**: PrimeVue's own strings (dialog close, labels) follow the plugin language, switched at runtime from `App.vue`.
-- **Bundle**: 387,010 B before, 877 kB after (gzip 119.7 kB → 226.7 kB); CI limit 900,000 B then (1,410,000 B now, see docs/release.md "Size limits"). Breakdown and reasons are in the migration report.
-- **Not changed**: engine, store, bridge protocol, Python host, profiles, accounting, Undo draft, completeness rules.
+- **Colour** comes only from the shared palette: `applyOrcaTheme` writes it on `<html>` as `--oui-*`, and the page's own CSS
+  (`ui/src/app.css` and scoped component styles) uses those variables. `theme.css`, the `--opc-*` tokens and the host `--orca-*`
+  colours are no longer used. The host still decides light or dark: `src/orcaUi.ts` mirrors `<html data-orca-theme>` onto the palette
+  (and `.orca-dark`) and follows changes. The accent is lime. `tests/themeContrast.test.ts` checks the contrast pairs against the
+  foundation's `src/palette.json`.
+- **Cascade**: the foundation's styles sit in the cascade layers `orca-host, theme, base, components, utilities`, so the page's own
+  unlayered CSS beats every primitive. `installOrcaUI` moves the element styles OrcaSlicer injects into the lowest layer, `orca-host`.
+- **Type and space**: Manrope, embedded in the page (the system font for Polish and Russian); 13 px body, 12 px secondary,
+  15 px large, 20 px view title; hero price 48 px (22 px in the price bar); 4 px spacing step; 4 px controls, 6 px panels,
+  8 px dialogs.
+- **Controls are the foundation's primitives**: Button (primary / secondary / text / icon), InputText, Textarea, Checkbox, RadioButton,
+  Select, ColorPicker (+ hex field), Dialog (help guide), Popover (printer power, Spoolman offline, spool picker), Menu (+ Extra
+  catalog, quote row actions), Listbox (spool picker), ProgressBar (import), IconField, InputGroup. Shared components give the header
+  and its tabs (`OuiAppBar`), Settings pages (`OuiSettingsPages`), notices (`OuiBanner`), toasts (`OuiToastHost`), panels, hints and
+  empty states. Wrappers exist only where behaviour is shared: `NumberField` (the engine's locale-aware parse/reject rules, over
+  InputText + InputGroup), `Stepper`, `Segmented` (radio group with arrow keys; SelectButton has no radio semantics), `Section`
+  (disclosure), `Popover` (anchor/open API over the foundation's), `Art` (bundled SVG as VNodes, no `v-html`).
+- **Read-only grids** (batch, channel comparison, saved quotes, stock) are semantic `<table class="oui-table">`; the printable quote
+  sheet is its own paper document.
+- **Focus**: the help dialog and the popovers hand focus back to the opener (the dialog falls back to the current view title if the
+  opener is gone, `components/base/dialogFocus.ts`). In the header tabs, arrows and Home/End move focus and select the tab.
+  Settings shows one page beside its list; under 700 px the list and the page take turns, with a Back button.
+- **Language**: the foundation's own texts (dialog close, labels) follow the plugin language, switched at runtime from `App.vue`.
+- **Bundle and browser floor**: one file, at most 1,410,000 B (see docs/release.md "Size limits"). The JavaScript target stays
+  `safari14`, but the CSS targets Tailwind CSS 4's floor, so the page needs Chrome 111, Safari 16.4 or newer. This replaces the
+  Safari 14 `color-mix` fallback of §4.1.
 
 
 ### 4.1 Strategy and `color-mix` fallback
@@ -456,10 +464,10 @@ type PrinterProfile = { watts: number | null; acquisitionMinor: number | null; l
 type CatalogExtra = { key: string; label: string; unitMinor: number; qtyE3: number; per: "piece" | "plate" | "order" };
 type Defaults = {
   energyPerKwh: string | null;      // canonical "0.95" (dot decimal, major units); null = not set
-  failureBp: number; failureMode: "markup" | "expected_waste"; failureIncludesMachine: boolean;
+  failureBp: number; failureMode: "markup" | "expected_waste" | "plate_waste"; failureIncludesMachine: boolean;
   depreciationEnabled: boolean; maintenancePerHourMinor: number; fixedPerPrintHourMinor: number;
   laborPerHourMinor: number | null; laborMinutes: number; setupMinutes: number;
-  targetMarginBp: number; pretty: PrettyMode; minOrderMinor: number;
+  targetMarginBp: number; targetMarkupBp?: number; pretty: PrettyMode; minOrderMinor: number;
   shipping: { mode: ShippingMode; minor: number }; discountTiers: DiscountTier[];
 };
 type Settings = {
@@ -473,9 +481,18 @@ type Settings = {
   sheet: { shopName: string; footer: string; validityDays: number; nextNo: number };
   ui: { open: Record<string, boolean>; sheetMode: "itemized" | "summary" };
 };
-type PlateSnapshot = { index: number; name: string | null; seconds: number; slots: (QuoteSlot & { color: string | null; source: MatchSource | "manual" })[] };
+type PlateSnapshot = {
+  index: number; name: string | null; seconds: number; secondsKnown?: boolean;
+  consumption?: "known" | "zero" | "missing"; server?: string;
+  slots: (QuoteSlot & {
+    color: string | null; material?: string | null; source: MatchSource | "manual";
+    filamentId?: number | null; spoolId?: number | null; spoolPinned?: boolean;
+    priceSource?: "spool" | "filament" | "preset" | "manual" | null;
+    gramsKnown?: boolean; priceKnown?: boolean;
+  })[];
+};
 type SavedQuote = {
-  id: string; no: number; createdAt: string; updatedAt: string;
+  id: string; no: number; createdAt: string; updatedAt: string; needsReview?: boolean;
   title: string; customer: string; note: string;
   currency: string; channelId: string; plates: PlateSnapshot[];
   input: QuoteInput;                                         // frozen; reopening recomputes from this exactly
@@ -504,9 +521,21 @@ engine's default mode (§7.6).
 `slotMatches` (per plate/slot: `matchSlot` result, then `manualPrices[preset]` applied when the price did not come
 from Spoolman, i.e. source `none`, `preset`, or a Spoolman match whose filament and spools have no price → source `"manual"`), `quoteInput: QuoteInput`, `result: QuoteResult`, `selected: ChannelQuote | null`,
 `notCounted: NotCounted[]` (see §6.12), `fieldErrors: Record<path, ProblemCode>`. Slot key rule:
-`sm:<filamentId>:<spoolId|0>` (only when Spoolman priced it), `manual:<preset>`, `preset:<preset>` (also a Spoolman match
-priced from its preset), `none:<preset>`; `pricePerKgMinor =
-round(pricePerKg × 10^digits)`; `gramsMg = round(grams × 1000)`. Energy: `kwhE4(energyPerKwh, digits) ?? 0`.
+`sm:<filamentId>:<spoolId|0>` for inventory prices, `manual:<preset>` for a named manual price,
+`local:<plate>:<row>` for an anonymous manual price, `preset:<preset>@<price>` for preset prices and
+`none:<preset>` for a missing price. Consumption is in milligrams. A missing split or a materially inconsistent
+reported total leaves the plate incomplete. Orca rounds the total and each positive slot independently to 0.01 g.
+Allow 0.005 g per positive slot plus 0.005 g for the total, with 10⁻⁹ g for floating-point noise.
+An explicit zero and an unreported weight are different states.
+
+`pricePerKgMinor` is rounded half-up for display. When that integer would lose precision, `QuoteSlot.rate`
+stores the reduced ratio of currency minor units to milligrams. Material and failure costs use that ratio through
+the final rounding of each line. Old slots without a rate use their saved integer price per kg.
+An inventory match stores the normalized server base with the plate and the reel, pin and price source with the
+slot. Stock checks use only that reel for a pin, even if its price came from the filament. Without a reliable
+inventory match, the UI reports stock as unverified and keeps the saved price. These details stay local.
+
+Energy uses `kwhE4(energyPerKwh, digits) ?? 0`, in units of 10^−(currencyDigits + 2) per kWh.
 Watts: `resolveWatts(printerModel, printerVendor, printers)` → `wattsW10 = round(watts × 10)`. Setup uses the
 labor rate. Channels: compared ∪ selected defs through `toChannelInput`; invalid defs are skipped and reported.
 
@@ -704,12 +733,18 @@ PriceSummary, top to bottom:
    qualifier "Break-even {breakEven}". This tile, the comparison, batch and Quotes "Margin" columns and the CSV `margin`
    row are margin on the sale price (profit / price), never the markup.
 
-**Pricing target (calc 3).** The markup field stores `targetMarginBp = marginOf(markup)`; the engine reads it back with
-`markupOf` (the value the field shows). The suggested price is the smallest valid price, outside dead zones, whose profit
-after channel fees and tax is at least markup × unit cost: net ≥ ceil(cost × (1 + markup)), i.e. `breakEven` on that
-raised cost. With no fees and no tax, 100% markup is exactly twice the cost. Pretty rounding and the `belowTarget` flag
-use the same test (`ChannelOk.markupBp` = profit / cost). Quotes saved with calc 1 or 2 keep their target, a margin on
-the gross price (`profit ≥ margin × price`), and their numbers; "Reprice with the current calculation" moves them to calc 3.
+**Pricing target.** The calculator stores typed markup as `targetMarkupBp` in hundredths of a percentage
+point. Older fields use `markupOf(targetMarginBp)`. From calculation 3, the minimum net on a unit is
+`ceil(cost × (1 + markup))`. Earlier versions use a target margin on gross price. New prices use calculation 8.
+When a minimum raises the price into a higher fee band, the final profit must at least match the discounted,
+rounded offer immediately before the minimum. The price search checks the actual rounded fees and tax.
+It compares each tier against the highest net from earlier tiers, including a drop after an apparent recovery.
+
+For whole-plate reprints with per-part failure probability p and n parts per print, success probability is
+`(1 − p)^n`. Expected waste is the affected cost times `(1 / success − 1)`. From calculation 7 onward the engine uses the exact
+fraction. The UI warns when plate failure exceeds 95% and identifies older calculations that used the cap.
+An amount outside the safe integer range cannot be quoted. Reopening an older quote keeps its calculation
+until the user chooses "Reprice with current calculation".
 6. **PriceFlags** list (only true flags render; order: bad first): see §6.12 and §8 `flag.*`.
 7. **QuoteActions** (T4.7 component placed here).
 
@@ -733,15 +768,18 @@ PriceDetails (each a flush `Section`, open state remembered):
   and sr text "Fee step: {from}–{until} earns less". Problem rows: price cell spans the rest: muted problem text.
   Prices here are fg 500, never amber. Margin < 0 in `--opc-bad`.
 - **BatchTable** "Batch pricing" (open if quantity > 1 or tiers exist): rows = `batchTable`; columns: Quantity,
-  Discount, Unit cost, Unit price (selected channel), Order total, Order profit, Margin. The Discount cell
+  Discount, Unit cost, Unit price (selected channel), Order total, Order profit, Unit margin. The Discount cell
   shows the **effective** discount (`effectiveDiscountBp`, what the customer gets after rounding) and, when it
   differs from the nominal tier `discountBp`, a second muted line `batch.nominal` ("tier 10%"). Discounts may go
-  below break-even: allowed, never blocked. Rows where `flags.belowBreakEven` or `orderBelowBreakEven` show
-  Order profit and Margin in `--opc-bad` with sr text "loss"; `belowTarget` rows show Margin with a muted
+  below break-even. Mark a negative order profit with "loss" and `--opc-bad` only when `orderBelowBreakEven`
+  is set. The unit margin uses its own `belowBreakEven` flag. At widths below 600 px and from 900 px, a
+  visible second line gives the unit cost and order total. Its id describes the quantity button for keyboard
+  users. On other widths the table shows all seven columns. A unit below its target gets a muted
   `info` icon (`title` `flag.belowMarkup`, or `flag.belowTarget` on a calc 1-2 quote). Current quantity row bold 500 + "current" sr text + `--opc-selected` bg. Clicking a row's quantity sets Draft.quantity. Below:
   **DiscountTierEditor**: rows `From quantity` (Stepper min 2) + `Discount` (PercentField max 9900) + remove;
-  `+ Discount tier` (max 6). Tiers sorted by quantity on blur; duplicate quantities → inline error. Override
-  dot vs `defaults.discountTiers`, "Save as defaults" text button.
+  `+ Discount tier` (max 6). The engine rejects duplicate starting quantities. Both rows show an inline error.
+  The local draft retains them and shows an estimate without discounts. Resolve duplicates before any output.
+  The editor retains its override dot and "Save as defaults" button.
 
 **PriceBar** (N only): 56px fixed bottom: `[price 22px amber] [margin sm] [flags count Badge bad if any bad]
 [Details ↓]`. `aria-hidden` when hidden.
@@ -959,6 +997,9 @@ prices." `material_price_conflict` → hero sentence + chip error "Same filament
 Banner (InlineAlert info) above plates: "Quote #0042 · saved {date}. Plates and prices are as saved." + actions
 "Use current slice" (replaces frozenPlates with live plates, keeps other fields), "Close quote" (back to a fresh
 draft). Live `plates` events do not change a frozen quote; they add "New slice from OrcaSlicer." to that banner.
+The project name seeds a new draft once. A blank saved or cleared title stays blank and the quote number
+identifies it on the sheet. The preview takes a copy of the acknowledged saved record. Later edits or slice
+events cannot change its number or totals, including while the print request is pending.
 
 ### 6.11 First run [`firstRun`]
 
@@ -1003,7 +1044,8 @@ says the same state with Retry and Settings instead of the first-time "Set up Sp
 
 Quantities: the order controls say **Pieces ordered**; each plate's stepper is labelled **Copies per run**; under the quantity, when
 it is more than one piece, more than one piece per run, or a plate has extra copies, a line gives the engine's own composition:
-`10 pieces ordered = 4 runs × 3 pieces per run` (runs = ceil(ordered / pieces per run); the spare pieces are the rounding up) and,
+`10 pieces ordered. 12 pieces printed (4 runs × 3 pieces per run).` The spare note reports two pieces. An
+exact multiple reports zero spares. The line also gives,
 only with extra copies, "Each run prints N plates (copies counted)" (the sum of included plates' copies). Copies never fold into
 pieces.
 
@@ -1030,7 +1072,7 @@ Several not-counted items join into one flag: "Not counted yet: energy, labor." 
 |---|---|---|---|
 | `belowBreakEven` (per-piece profit < 0) | bad | `flag.belowBreakEven` | `amount` = −profit |
 | `orderBelowBreakEven` and not `belowBreakEven` (order-level costs sink the order) | bad | `flag.orderBelowBreakEven` | `amount` = −orderProfit |
-| `belowTarget` and not the two above (discount or minimum pushed the markup under target) | info | calc 3: `flag.belowMarkup`; calc 1-2: `flag.belowTarget` | `markup` = markupBp, `target` = markupOf(targetMarginBp); calc 1-2: `margin` = marginBp, `target` |
+| `belowTarget` and not the two above (discount or minimum pushed the markup under target) | info | calc 3: `flag.belowMarkup`; calc 1-2: `flag.belowTarget` | `markup` = markupBp, `target` = markupTarget(defaults); calc 1-2: `margin` = marginBp, `target` |
 | `minimumApplied` (per-piece price raised to `ceil(minOrder ÷ q)`) | info | `flag.minimum` | `amount` = minOrder |
 | `deadZoneJumped` | info | `flag.deadZone` | `price`, `from`/`until` = zone that contained the raw price (first zone with `untilCents < price`), `channel` |
 | `discounted` | info | `flag.discount` | `pct` = **`effectiveDiscountBp`** (what the customer actually gets), `q` = tier minQty |
@@ -1091,8 +1133,9 @@ denied: error `spoolman.error.denied`.
   the key, toast "Reset to default" + Undo (5 s).
 - Section header shows the dot when any of its fields is overridden; footer "Save as defaults" (§5.3).
 - Printer-scoped and preset-scoped values are never overrides (they save to their profile).
-- A reopened saved quote: its frozen values become the draft's overrides wherever they differ from current
-  defaults, so the user sees which values the quote fixed.
+- A reopened quote starts with its own cost defaults, printer, channels and currency. "Use current settings"
+  copies today's defaults, printer profile and channels when their currencies agree. Reapply to adopt further
+  changes. "Use current slice" checks currency before moving retained costs to new plates. No amount is converted.
 
 ### 7.3 Stale plates
 
@@ -1103,16 +1146,21 @@ greys out stale data, never blocks saving. A fresh `plates` event replaces plate
 ### 7.4 Number entry
 
 - `<input type="text" inputmode="decimal" autocomplete="off" spellcheck="false">`; never `type="number"`.
-- Accept both separators per `parseMoney` / `parseScaled` with the UI locale. Accept a leading currency symbol
-  or trailing unit and strip them. Reject negatives (the parsers return null).
+- Parse numbers in the active locale. Money accepts a recognized currency symbol or code for the field.
+  Reject negative signs (including Unicode minus), arbitrary text and invalid grouping. Percentages can end in %.
+  Reject more than two percentage decimal places.
 - Empty: `required` → error `field.error.required`; `nullable` → model `null` ("not set"), helper turns into
   "Not set — counted as 0" (muted).
 - Money fields reject extra decimals instead of rounding (`parseMoney` → null). Error by `moneyError` (§12.14):
   too many decimals → `field.error.decimals` with `n = digits` (energy: `digits + 2`), or `field.error.noDecimals`
   when `digits === 0`; otherwise `field.error.number`. Example in `field.error.number` uses the locale
-  (`1.234,50` / `1,234.50`). Non-money fields round half-up via `parseScaled` and never show a decimals error.
+  (`1.234,50` / `1,234.50`). Other scaled quantities round half-up via `parseScaled`.
 - Invalid text: model keeps the last valid value; `aria-invalid` and the inline error appear on blur or after
   800 ms idle, whichever first; error text `field.error.number`; out of range `field.error.min` / `field.error.max`.
+  Block output as soon as the edit becomes invalid. The disclosure target remains in the DOM while collapsed
+  and retains any edits after first expansion. A locally saved draft with invalid fields records `needsReview`
+  alongside the last valid numbers. Correct an active field or use Escape. On reopening, confirm the last
+  valid numbers before printing or exporting.
 - On blur: reformat to the locale (`1234,5` → `1.234,50` for pt-BR money, `30` → `30` for percent).
 - On focus via click or Tab: select all.
 - Keys: ArrowUp / ArrowDown ± step; Shift × 10; Alt × 0.1 (money and percent only); PageUp / PageDown ± 10 ×
@@ -1796,6 +1844,13 @@ explicit whitelist object (`SheetModel`), never by hiding fields of the internal
   scripts, all text HTML-escaped — Spoolman and preset strings are untrusted) and calls `export_file {name:
   "quote-0042.html", text}`. Toast `export.saved` with the returned path + "Copy path" (Clipboard API with
   `document.execCommand("copy")` fallback). The page never opens the file (spike §8: `window.open` replaces the tab).
+- The host serializes quote-number reservations and writes the next unused number to `quote-number.json`
+  and its backup before publishing a new record. Existing ids retain their number. A retry uses the same id,
+  and attaches to the original draft only while that draft is still open. Undo can restore a deleted quote.
+  Numbers skipped by an interruption stay reserved.
+- Under a separate export lock, the host appends `-2`, `-3` and subsequent suffixes to colliding file names.
+  This applies to individual quotes and to repeated list exports in the same minute. Copy path uses the
+  host's returned path.
 
 ### 9.3 CSV (internal, `quote-0042.csv`)
 
@@ -1909,7 +1964,7 @@ pt-BR, keyboard only for one full pass.
 - [ ] No marketplace names, presets, rate sources or "as of" dates anywhere in the UI or bundle (grep `Mercado`, `Shopee`, `Etsy`, `unverified`). Fresh settings = one "Direct" channel; channel select and comparison absent until a 2nd channel exists; comparison collapsed by default.
 - [ ] First run: Sales fee section open with Fee %, Fixed fee per piece, Tax %; edits there change the channel in Settings.
 - [ ] `?state=ok` with unitsPerSet 4 and quantity 10 shows "2 spare pieces" under Quantity.
-- [ ] Batch table shows effective discount, nominal tier as a second line when different; loss rows in bad colour; discount below break-even is allowed and flagged.
+- [ ] Batch rows show effective and nominal discounts, visible unit costs and order totals, and a loss label only on the affected measure. Check both viewport breakpoints with the accessibility tree.
 - [ ] Minimum order fixture shows `flag.minimum` and a per-piece price raised through fees; no adjustment line on the sheet.
 - [ ] Money field with `1,234` in pt-BR at 2 digits → "Use at most 2 decimals."; JPY `12.5` → no-decimals message.
 - [ ] Rounding options come from `PRETTY_MODES`; no hard-coded mode list in components.
@@ -1917,7 +1972,7 @@ pt-BR, keyboard only for one full pass.
 - [ ] Unknown host values (`seconds`/`grams` null fixture, Bambu fixture) render "—" and a not-counted flag, never `0`.
 - [ ] Import: non-.3mf, > 100 MB, plain project .3mf (no slice data) each give their own message; progress bar moves while reading; cancel works; current plates survive a failed import.
 - [ ] Stale wording says "may be"; every plate card shows "sliced {time}"; first-run checklist shows the permission line.
-- [ ] Bundle (single file) ≤ 1,410,000 B (900,000 B at the Vue + PrimeVue migration, 400,000 B before it; see §4.0 and docs/release.md).
+- [ ] Bundle (single file) ≤ 1,410,000 B (see §4.0 and docs/release.md "Size limits").
 - [ ] `impeccable detect --json ui/src` triaged.
 
 ---

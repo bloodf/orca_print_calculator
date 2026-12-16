@@ -6,6 +6,7 @@ Layout facts come from docs/spike.md.
 import contextlib
 import copy
 import errno
+import hashlib
 import io
 import json
 import math
@@ -51,6 +52,8 @@ EXPORT_NAME_MAX = 80
 
 SETTINGS_FILE = "settings.json"
 QUOTES_FILE = "quotes.json"
+QUOTE_NUMBER_FILE = "quote-number.json"
+QUOTE_DELETIONS_FILE = "quote-deletions.json"
 STORE_LOCK_SUFFIX = ".lock"
 LOCK_WAIT = 10.0   # seconds a save waits for another window's lock before it fails with "timeout"
 LOCK_POLL = 0.05
@@ -197,7 +200,9 @@ def _slots(tail, head):
     slots = []
     for i in range(count):
         row = {u: (series[u][i] if series[u] and i < len(series[u]) else None) for u in series}
-        if any(v and v > 0 for v in row.values()):
+        # A bad mass is a missing measurement, even if the slicer gave no other vector for this slot.
+        has_mass = series["g"] is not None and i < len(series["g"])
+        if (has_mass and row["g"] != 0) or any(v and v > 0 for v in row.values()):
             # negative is unreadable, never a credit; 0 g beside a positive length or volume (density-0 preset) is unknown, never free
             grams = row["g"] if row["g"] is None or row["g"] > 0 else None
             slots.append({"n": i + 1, "grams": grams, "mm": row["mm"], "cm3": row["cm3"]})
@@ -220,9 +225,15 @@ def _times(head, tail):
 
 
 def consumption_state(slots, total_grams, grams):
-    """"known": at least one slot reported a positive use. "zero": the file states a weight and every reading is 0.
-    "missing": nothing usable (no weight fields, unparsable values, or a total with no per-slot split): never read as free."""
+    """Only a complete split is known. An explicitly unused plate is zero. Anything else is missing."""
+    if any(s["grams"] is None for s in slots):
+        return "missing"
     if slots:
+        # Orca rounds each positive slot and the total independently to 0.01 g. Allow half a step
+        # per reading (plus float noise), never a whole extra slot or an invalid stated total.
+        mass = sum(s["grams"] for s in slots)
+        if total_grams is not None and (total_grams < 0 or abs(total_grams - mass) > .005 * (len(slots) + 1) + 1e-9):
+            return "missing"
         return "known"
     readings = list(grams) if grams else []
     stated = bool(readings) or total_grams is not None
@@ -237,15 +248,15 @@ def parse_gcode(head, tail):
     seconds, model_seconds, flavour = _times(head, tail)
     slots, grams = _slots(tail, head)
     total = _first(r"^; total filament used \[g\] = (.*)$", tail, head)
-    total_grams = _floats(total.group(1))[0] if total else (
-        round(sum(v for v in grams if v), 2) if grams else None)
+    total_grams = _num(total.group(1)) if total else (
+        round(sum(grams), 2) if grams and all(g is not None and g >= 0 for g in grams) else None)
     cfg = _config(head, tail)
     model = cfg.get("printer_model", "").strip()
     return {
         "seconds": seconds,
         "model_seconds": model_seconds,
         "slots": slots,
-        "consumption": consumption_state(slots, total_grams, grams),
+        "consumption": "missing" if total and total_grams is None else consumption_state(slots, total_grams, grams),
         "total_grams": total_grams,
         "printer_model": model or None,
         "filament_presets": _split_strings(cfg.get("filament_settings_id")),
@@ -587,7 +598,15 @@ def _rows(payload, convert, path):
     if not isinstance(payload, list):
         raise CoreError("bad_json", "%s: list expected" % path)
     good = [r for r in map(convert, payload) if r is not None]
-    return good, len(payload) - len(good)
+    skipped = len(payload) - len(good)
+    distinct = len({r["id"] for r in good})
+    if len(good) != distinct:
+        # Only an active spool supersedes its archived copies. Keep surviving rows in input order.
+        active = {r["id"] for r in good if not r.get("archived")}
+        good = [r for r in good if not r.get("archived") or r["id"] not in active]
+        if len(good) != distinct:
+            raise CoreError("bad_json", "%s: duplicate id" % path)
+    return good, skipped
 
 
 def _currency(base, opener, timeout, end):
@@ -625,7 +644,8 @@ def spoolman_probe(base_url, opener=None):
 
 
 def spoolman_fetch(base_url, opener=None, timeout=SPOOLMAN_TIMEOUT, deadline=SPOOLMAN_DEADLINE):
-    """Read-only GETs against Spoolman. Raises CoreError. Malformed rows are skipped and counted.
+    """Read-only GETs against Spoolman. Malformed rows are skipped and counted.
+    Ambiguous spool or filament IDs reject the whole fetch with CoreError("bad_json").
     One `deadline` (seconds) covers every request and read; redirects leaving the origin are refused
     before they are followed (code `redirected`)."""
     base = _base(base_url)
@@ -747,22 +767,26 @@ def _atomic_write(path, data):
                 pass
 
 
-def _set_aside(path):
+def _move_damaged(source, target):
+    try:
+        os.replace(source, target)
+    except OSError as exc:
+        raise CoreError("io", "cannot set aside corrupt file: %s" % exc) from exc
+
+
+def _set_aside(path, source=None):
     stamp = time.strftime("%Y%m%d-%H%M%S")
     target = path.with_name("%s.corrupt-%s" % (path.name, stamp))
     n = 1
     while target.exists():
         target = path.with_name("%s.corrupt-%s-%d" % (path.name, stamp, n))
         n += 1
-    try:
-        os.replace(path, target)
-    except OSError as exc:
-        raise CoreError("io", "cannot set aside corrupt file: %s" % exc) from exc
+    _move_damaged(source or path, target)
 
 
-def load_json(path, default):
+def load_json(path, default, *, quarantine=True):
     """Parsed JSON, or a copy of `default` when absent. An unreadable or oversized file is renamed
-    to `<name>.corrupt-<timestamp>` and `default` returned; it is never overwritten silently."""
+    to `<name>.corrupt-<timestamp>` and `default` returned. With quarantine=False the caller moves it."""
     path = Path(path)
     try:
         size = path.stat().st_size
@@ -778,7 +802,8 @@ def load_json(path, default):
             raise ValueError("too large")
         return json.loads(raw.decode("utf-8-sig"))  # -sig: Windows Notepad saves UTF-8 with a BOM
     except (ValueError, RecursionError):  # JSONDecodeError, UnicodeDecodeError, nesting bomb
-        _set_aside(path)
+        if quarantine:
+            _set_aside(path)
         return copy.deepcopy(default)
 
 
@@ -843,13 +868,21 @@ def load_store(path, kind):
     is put back (note "restored"), else note "reset". CoreError when it can be neither read nor set aside.
     Call it under store_lock."""
     path = Path(path)
-    if not path.exists():
+    # The damaged quote file itself marks an interrupted restore until the backup is back in place.
+    # Older .corrupt-<stamp> files are never evidence that a missing file needs recovery.
+    pending = path.with_name(path.name + ".corrupt-pending") if path.name == QUOTES_FILE else None
+    if path.exists():
+        if pending and pending.exists():  # interrupted after the backup was published
+            _set_aside(path, pending)
+        data = load_json(path, None, quarantine=False)
+        if isinstance(data, kind):
+            return data, None
+        if pending:
+            _move_damaged(path, pending)
+        else:
+            _set_aside(path)
+    elif not pending or not pending.exists():
         return None, None
-    data = load_json(path, None)
-    if isinstance(data, kind):
-        return data, None
-    if path.exists():  # a valid JSON value of the wrong type: load_json kept it (damaged ones it set aside)
-        _set_aside(path)
     bak = path.with_name(path.name + BAK_SUFFIX)
     try:
         raw = bak.read_bytes() if bak.stat().st_size <= STORE_LOAD_CAP else b""
@@ -858,8 +891,9 @@ def load_store(path, kind):
         good = None
     if isinstance(good, kind):
         _atomic_write(path, raw)
-        return good, "restored"
-    return None, "reset"
+    if pending:
+        _set_aside(path, pending)
+    return (good, "restored") if isinstance(good, kind) else (None, "reset")
 
 
 def _key(item):
@@ -978,30 +1012,164 @@ def _next_no(doc):
     return no if type(no) is int else None
 
 
-def merge_quotes(base, mine, disk):
-    """Three-way merge of saved quotes by id (see _merge_rows). A quote new here, or renumbered by an earlier save this
-    page has not seen yet, whose number another quote holds gets the next free number."""
-    if not isinstance(disk, list):
-        return list(mine)
-    base_keys = {_key(q) for q in (base if isinstance(base, list) else [])}
-    disk_by = {_key(q): q for q in disk}
-    out = _merge_rows(base, mine, disk)
-    used = {}
-    for q in out:
-        if isinstance(q, dict) and type(q.get("no")) is int:
-            used.setdefault(q["no"], []).append(q)
-    top = max(used, default=0)
+def quote_numbers(rows):
+    """Reserve even a quarantined row's integer number. Never alter unidentified rows."""
+    return {_key(q): q["no"] for q in rows if isinstance(q, dict) and type(q.get("no")) is int and q["no"] > 0}
+
+
+def merge_quotes(base, mine, disk, next_no=1, restorable=None):
+    """Keep disk numbers for edits and lost replies. Only the deleting window can Undo a deleted id.
+    Allocate new ids above every issued number, including rows deleted by this write."""
+    out = _merge_rows(base, mine, disk) if isinstance(disk, list) else list(mine)
+    issued = quote_numbers(disk or [])
+    used = set(issued.values())
+    used.update(no for k, no in quote_numbers(out).items() if not k.startswith("id:"))
+    next_no = max(next_no, max(used, default=0) + 1)
     fixed = []
     for q in out:
-        k = _key(q)
-        clash = isinstance(q, dict) and type(q.get("no")) is int and len(used[q["no"]]) > 1
-        theirs = disk_by.get(k)
-        if clash and k not in base_keys and (theirs is None or theirs.get("no") != q["no"]):
-            used[q["no"]].remove(q)
-            top += 1
-            q = {**q, "no": top}
+        if isinstance(q, dict) and isinstance(q.get("id"), str) and type(q.get("no")) is int and q["no"] > 0:
+            k = _key(q)
+            no = issued.get(k)
+            if no is None:
+                no = (restorable or {}).get(k)
+                if no in used:  # never silently change a deleted quote's number on Undo
+                    raise CoreError("conflict", QUOTES_FILE)
+                if no is None:
+                    no = max(next_no, q["no"])
+                    next_no = no + 1
+                issued[k] = no
+                used.add(no)
+            if no != q["no"]:
+                q = {**q, "no": no}
         fixed.append(q)
     return fixed
+
+
+def _numbered_rows(rows):
+    by_id = {}
+    seen = set()
+    for row in rows or []:
+        if isinstance(row, dict) and isinstance(row.get("id"), str):
+            key = _key(row)
+            if key in seen:  # even a quarantined namesake would silently replace its numbered peer
+                raise CoreError("conflict", QUOTES_FILE)
+            seen.add(key)
+            if type(row.get("no")) is int and row["no"] > 0:
+                by_id[key] = row
+    return by_id
+
+
+def _quote_digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def quote_versions(rows):
+    """For older pages that don't send a base, remember what they could have seen, without retaining the quotes."""
+    return {_key(row): _quote_digest(row) for row in rows or []
+            if isinstance(row, dict) and isinstance(row.get("id"), str) and type(row.get("no")) is int and row["no"] > 0}
+
+
+def _deletions(path):
+    """Never silently reset a damaged record: an old create would look new again."""
+    try:
+        with path.open("rb") as stream:
+            raw = stream.read(STORE_SAVE_CAP + 1)
+        if len(raw) <= STORE_SAVE_CAP:
+            data = json.loads(raw)
+            if isinstance(data, dict) and all(re.fullmatch("[0-9a-f]{64}", k) and isinstance(v, str)
+                                              and re.fullmatch("[0-9a-f]{32}", v) for k, v in data.items()):
+                return data
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError, RecursionError):
+        pass
+    raise CoreError("unreadable", QUOTE_DELETIONS_FILE)
+
+
+def prepare_quotes(path, base, mine, disk, settings, undo, legacy_versions=None):
+    """Under the quote lock, reject a conflicting snapshot before changing either counter.
+    Only the page that published a delete can restore that exact revision. The record on disk
+    contains hashed ids and deletion tokens only. The page keeps the revision digest in memory."""
+    old, sent, live = map(_numbered_rows, (base, mine, disk))
+    for key, row in sent.items():
+        before, current = old.get(key), live.get(key)
+        if row == before or current == before:
+            continue  # untouched here, or no intervening change
+        if legacy_versions and current is not None and legacy_versions.get(key) == _quote_digest(current):
+            continue  # a page without base may edit a revision it saw, never infer a delete
+        if current is None or {**row, "no": current["no"]} != current:
+            raise CoreError("conflict", QUOTES_FILE)  # a retry may differ only by the assigned number
+
+    removed = old.keys() - sent.keys()
+    # With no file, merge_quotes publishes the whole list, including any unchanged rows from a stale page.
+    added = sent.keys() - live.keys()
+    if disk is not None:
+        added -= old.keys()
+    file = Path(path).with_name(QUOTE_DELETIONS_FILE)
+    records = _deletions(file) if removed or added else {}
+    pending = undo.copy()
+    restorable = {}
+    for key in removed:
+        marker = _quote_digest(key)
+        if key not in live:  # retry after losing the delete reply
+            if undo.get(key) != (records.get(marker), _quote_digest(old[key])):
+                raise CoreError("conflict", QUOTES_FILE)
+        elif live[key] != old[key]:
+            raise CoreError("conflict", QUOTES_FILE)
+        else:
+            records[marker] = os.urandom(16).hex()
+            pending[key] = (records[marker], _quote_digest(old[key]))
+    for key in added:
+        marker = _quote_digest(key)
+        if marker in records:
+            if base is None or key in old or undo.get(key) != (records[marker], _quote_digest(sent[key])):
+                raise CoreError("conflict", QUOTES_FILE)
+            restorable[key] = sent[key]["no"]
+
+    merged = reserve_quotes(path, base, mine, disk, settings, restorable)
+    for key in quote_numbers(merged):
+        pending.pop(key, None)
+    if removed & live.keys():
+        # Write first so even a restart cannot replay a deleted id after the backup rotates.
+        # A failed publication leaves a live row, for which the marker has no effect.
+        save_json(file, records)
+    return merged, pending
+
+
+def reserve_quotes(path, base, mine, disk, settings, restorable):
+    """Called under the quote lock. Both counter copies precede publication, so an interrupted save
+    can leave a gap, never recycle an issued number. No quote or customer data goes in the counter."""
+    counter = Path(path).with_name(QUOTE_NUMBER_FILE)
+    copies = (counter, counter.with_name(counter.name + BAK_SUFFIX))
+    values = []
+    damaged = False
+    for file in copies:
+        try:
+            with file.open("rb") as stream:
+                raw = stream.read(128)
+            if len(raw) >= 128:
+                raise ValueError()
+            n = json.loads(raw)
+            if type(n) is not int or n < 1:
+                raise ValueError()
+            values.append(n)
+        except FileNotFoundError:
+            pass
+        except ValueError:
+            damaged = True
+        except OSError as exc:
+            raise CoreError("unreadable", QUOTE_NUMBER_FILE) from exc
+    if damaged and not values:
+        raise CoreError("unreadable", QUOTE_NUMBER_FILE)
+    floor = max(1, _next_no(settings) or 1, max(values, default=1), max(quote_numbers(disk or []).values(), default=0) + 1)
+    merged = merge_quotes(base, mine, disk, floor, restorable)
+    after = max(floor, max(quote_numbers(merged).values(), default=0) + 1)
+    if after > 9007199254740991:  # the next issued integer must remain exact in the page
+        raise CoreError("too_large", QUOTE_NUMBER_FILE)
+    if values != [after, after]:
+        for file in copies:
+            save_json(file, after)
+    return merged
 
 
 def save_json(path, obj):
@@ -1049,5 +1217,13 @@ def write_export(storage_dir, name, text):
     target = folder / safe_export_name(name)
     if target.parent != folder:
         raise CoreError("bad_name", name)
-    _atomic_write(target, data)
+    # Serialize selection and atomic publication across windows. Even a dangling symlink owns its name.
+    with store_lock(folder / ".export"):
+        stem, ext = target.stem, target.suffix
+        n = 1
+        while os.path.lexists(target):
+            n += 1
+            end = "-%d%s" % (n, ext)
+            target = folder / safe_export_name(stem[:EXPORT_NAME_MAX - len(end)] + end)
+        _atomic_write(target, data)
     return str(target)

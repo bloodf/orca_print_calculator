@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Button from "primevue/button";
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { onBeforeUnmount, ref, watch } from "vue";
 import { bytes } from "../../format";
 import { t } from "../../i18n";
@@ -22,8 +22,8 @@ function onPick(e: Event): void {
 const onKey = (e: KeyboardEvent): void => { if (e.key === "Escape") cancelImport(); };
 watch(() => importState.phase, (p) => {
   document.removeEventListener("keydown", onKey);
-  if (p === "reading") document.addEventListener("keydown", onKey);
-});
+  if (p !== "idle") document.addEventListener("keydown", onKey);
+}, { immediate: true, flush: "sync" });
 onBeforeUnmount(() => document.removeEventListener("keydown", onKey));
 </script>
 
@@ -35,14 +35,14 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKey));
       <span v-else-if="importState.phase === 'parsing'">{{ t("plates.importParsing", { name: importState.name }) }}</span>
       <span v-else :class="{ 'ah-label': bar }">{{ t("plates.import") }}</span>
     </Button>
-    <Button v-if="importState.phase === 'reading'" text severity="secondary" :size="bar ? 'small' : undefined" type="button" @click="cancelImport">{{ t("plates.importCancel") }}</Button>
+    <Button v-if="busy()" text severity="secondary" :size="bar ? 'small' : undefined" type="button" @click="cancelImport">{{ t("plates.importCancel") }}</Button>
     <input ref="input" type="file" accept=".3mf" class="hidden" tabindex="-1" aria-hidden="true" @change="onPick" />
   </span>
 </template>
 
 <style scoped>
 .import { min-width: 0; display: inline-flex; align-items: center; gap: var(--oui-s1); }
-.import :deep(.p-button:first-child) { max-width: 300px; gap: 6px; }
-.import :deep(.p-button span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.import :deep(.oui-btn:first-child) { max-width: 300px; gap: 6px; }
+.import :deep(.oui-btn span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hidden { display: none; }
 </style>

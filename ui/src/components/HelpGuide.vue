@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// The step-by-step guide behind every "?" button, on PrimeVue's Dialog (modal, focus trap, Esc, close button). Focus goes back
+// The step-by-step guide behind every "?" button, on the foundation's Dialog (modal, focus trap, Esc, close button). Focus goes back
 // to the control that opened it.
-import Dialog from "primevue/dialog";
-import { computed, nextTick } from "vue";
+import Dialog from "@orca-plugins/ui-foundation/src/ui/Dialog.vue";
+import { computed, nextTick, watch } from "vue";
 import { t } from "../i18n";
 import { closeHelp, HELP_STEPS, helpStep, openHelp } from "../state/help";
 import { useDialogFocus } from "./base/dialogFocus";
@@ -10,10 +10,11 @@ import { useDialogFocus } from "./base/dialogFocus";
 const visible = computed(() => helpStep.value !== null);
 const focus = useDialogFocus();
 function onVisible(v: boolean): void { if (!v) closeHelp(); else openHelp(); }
+// The dialog moves focus into itself before it says "show", so the opener is noted the moment the guide is asked for.
+watch(visible, (v) => { if (v) focus.capture(); }, { flush: "sync" });
 async function onShow(): Promise<void> {
-  focus.capture();
   await nextTick();
-  const body = document.querySelector<HTMLElement>(".help .p-dialog-content");
+  const body = document.querySelector<HTMLElement>(".help .oui-dialog-content");
   if (helpStep.value === HELP_STEPS[0]) { if (body) body.scrollTop = 0; } // opened from the header: start at the title
   else body?.querySelector<HTMLElement>(`[data-step="${helpStep.value}"]`)?.scrollIntoView?.({ block: "start" });
 }
@@ -36,7 +37,7 @@ async function onShow(): Promise<void> {
 </template>
 
 <style>
-.p-dialog.help { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 64px); }
+.oui-dialog.help { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 64px); }
 .help .help-intro { margin: 0; }
 .help .help-steps { list-style: none; margin: 12px 0 0; padding: 0; }
 .help .help-steps li { display: flex; padding: 10px 8px; border-left: 2px solid transparent; border-top: 1px solid var(--oui-border); scroll-margin-top: 8px; }

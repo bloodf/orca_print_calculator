@@ -1,4 +1,5 @@
-// Filament slot -> Spoolman matching. Pure, no imports. Inputs are never mutated.
+// Filament slot -> Spoolman matching. Pure. Inputs are never mutated.
+import { materialRate, type MaterialRate } from "./costs";
 
 export interface Slot {
   n: number;
@@ -86,8 +87,15 @@ function perKg(price: number | null, weight: number | null): number | null {
 }
 
 /** Spool price/kg: spool initialWeight, else the filament's weight. */
+const spoolGrams = (f: SpoolmanFilament, s: SpoolmanSpool) => spoolWeight(s.initialWeight) ? s.initialWeight : f.weight;
 function spoolPrice(f: SpoolmanFilament, s: SpoolmanSpool): number | null {
-  return perKg(s.price, spoolWeight(s.initialWeight) ? s.initialWeight : f.weight);
+  return perKg(s.price, spoolGrams(f, s));
+}
+
+/** A pinned spool may have supplied the stock alone. In that case both purchase values belong to the filament. */
+export function inventoryRate(f: SpoolmanFilament, s: SpoolmanSpool | undefined, digits: number): MaterialRate | null {
+  if (s && spoolPrice(f, s) !== null) return materialRate(s.price, spoolGrams(f, s), digits);
+  return spoolWeight(f.weight) ? materialRate(f.price, f.weight, digits) : null;
 }
 
 export function pricePerKg(
@@ -171,7 +179,7 @@ export function matchSlot(slot: Slot, ctx: MatchContext): SlotMatch {
     if (picked) return { source: "assigned", filamentId: picked.filamentId, spoolId: picked.id };
     if (as && as.spoolId === undefined && exists(as.filamentId)) return { source: "assigned", filamentId: as.filamentId };
     // 1. override
-    const ov = own(ctx.overrides, slot.preset);
+    const ov = slot.preset.trim() && own(ctx.overrides, slot.preset);
     if (ov) {
       if (exists(ov.filamentId)) return { source: "override", filamentId: ov.filamentId, spoolId: ov.spoolId };
       if (ov.filamentId === undefined && ov.spoolId !== undefined) {
@@ -181,6 +189,7 @@ export function matchSlot(slot: Slot, ctx: MatchContext): SlotMatch {
     }
     // 2. spooler mapping: full key or last path segment; a preset made for one spool wins over the filament's
     const linked = (map: Readonly<Record<string, number>>): number | undefined => {
+      if (!slot.preset.trim()) return undefined;
       const key = Object.keys(map).find((k) => k === slot.preset || k.split("/").pop() === slot.preset);
       return key === undefined ? undefined : own(map, key);
     };

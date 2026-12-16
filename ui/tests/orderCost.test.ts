@@ -7,7 +7,7 @@ vi.mock("../src/bridge", async (orig) => ({ ...(await orig<typeof import("../src
 import FrozenNote from "../src/components/costs/FrozenNote.vue";
 import { computeRunsCost, computeCost, type EngineInput } from "../src/engine/costs";
 import { CALC_VERSION, MARKUP_CALC, PIECE_CALC, computeQuote, type QuoteInput, type QuoteOk } from "../src/engine/quote";
-import { setLocale, t } from "../src/i18n";
+import { LOCALES, setLocale, t } from "../src/i18n";
 import { isDirty } from "../src/quoteFlow";
 import { hasOlderCalc, openQuote, repriceWithCurrentCalc, saveQuote } from "../src/state/quotes";
 import { derived, setOverride, store } from "../src/state/store";
@@ -163,6 +163,38 @@ describe("H03: older quotes keep their numbers", () => {
     expect(JSON.stringify({ ...store.draft.frozenInput, calc: 0 })).toBe(JSON.stringify({ ...legacyInput, calc: 0 })); // nothing else moved
     repriceWithCurrentCalc(); // idempotent
     expect(store.draft.frozenInput!.calc).toBe(CALC_VERSION);
+  });
+  test.each(LOCALES)("a saved calc 7 quote keeps its selected fees until explicit repricing in %s", async (lang) => {
+    load("noSpoolman");
+    setLocale(lang);
+    // Cost 889. At 2100 both the fee and the tax round up, so net slips from 1780 to 1779.
+    const slot = { n: 1, key: "m", label: "m", gramsMg: 88900, pricePerKgMinor: 10000 };
+    const plate = { index: 0, name: "Plate", seconds: 3600 };
+    const tiers = [0, 2001].map((p) => ({ minPriceCents: p, pctBp: 550, fixedCents: p ? 89 : 0, shippingCents: 0 }));
+    const input = base({
+      calc: 7, quantity: 1, unitsPerSet: 1, targetMarkupBp: 10000, targetMarginBp: 5000, minOrderMinor: 2100,
+      plates: [{ ...plate, include: true, copies: 1, slots: [slot] }],
+      channels: [CH, { ...CH, id: "saved", name: "Saved", taxBp: 550, tiers }],
+    });
+    const date = "2026-01-01T00:00:00Z";
+    store.quotes = [{
+      id: "q7", no: 7, createdAt: date, updatedAt: date, title: "Test", customer: "", note: "", currency: "USD", channelId: "saved",
+      plates: [{ ...plate, slots: [{ ...slot, color: null, source: "manual" }] }], input,
+      summary: { channelName: "Saved", quantity: 1, price: 2100, grandTotal: 2100, marginBp: 4238 },
+    }];
+    openQuote("q7");
+    const m = mount(FrozenNote); mounted.push(m); await nextTick();
+    expect(isDirty()).toBe(false);
+    expect(derived.value.selected).toMatchObject({ id: "saved", price: 2100, net: 1779 });
+    expect(txt(m.root)).toContain(t("quote.olderCalcFees"));
+    [...m.root.querySelectorAll("button")].find((b) => txt(b) === t("quote.repriceCalc"))!.click();
+    await nextTick();
+    expect(txt(m.root)).not.toContain(t("quote.olderCalcFees"));
+    expect(derived.value.quoteInput).toEqual({ ...input, calc: CALC_VERSION });
+    expect(derived.value.selected).toMatchObject({ id: "saved", price: 2101, net: 1780 });
+    expect(isDirty()).toBe(true);
+    expect(store.quotes[0]).toMatchObject({ input: { calc: 7 }, summary: { price: 2100 } });
+    expect(await saveQuote()).toMatchObject({ id: "q7", input: { calc: CALC_VERSION }, summary: { price: 2101 } });
   });
   test("reprice never moves the failure line: calc 1-3 keep expected_waste, calc 4's whole plate becomes expected_waste", async () => {
     load("ok", { draft: (d) => ({ ...d, quantity: 1, unitsPerSet: 10 }) });
