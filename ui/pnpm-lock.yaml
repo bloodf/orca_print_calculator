@@ -130,7 +130,7 @@ packages:
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
   '@orca-plugins/ui-foundation@file:../../../packages/orca-plugins-ui-foundation-6.0.0.tgz':
-    resolution: {integrity: sha512-6ZQVZibrMWDtbKaMZBKk+6AGn+8/gk5lFhON+Bl53HMEKz0M+N/SDuADozwBcWB6yMF+GNO3PU2RaCyZjGhjUw==, tarball: file:../../../packages/orca-plugins-ui-foundation-6.0.0.tgz}
+    resolution: {integrity: sha512-6XxEfpK8RVw7oDIwm056+9Y4sQEjViGguCc22vVYVo6nkWS83oINkknLla389eu9GFb4GgZ+aZ+6hOvq7fzUpg==, tarball: file:../../../packages/orca-plugins-ui-foundation-6.0.0.tgz}
     version: 6.0.0
     peerDependencies:
       clsx: ^2.1.1
