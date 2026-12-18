@@ -2,7 +2,7 @@ minimumReleaseAgeExclude:
   # oxlint (dev-only linter, not shipped in the plugin) is exempt so its updates land the day they are published.
   - "oxlint"
   - "@oxlint/*"
-  - "@vitejs/plugin-vue@6.1.1"
+  - "@vitejs/plugin-vue@6.1.2"
   - "jsdom@31.0.1"
   # vue-tsc (dev-only type checker, not shipped in the plugin) is exempt so its updates land the day they are published.
   # Its own toolchain (the Vue language core and the Volar packages it is built on) has to move with it.
