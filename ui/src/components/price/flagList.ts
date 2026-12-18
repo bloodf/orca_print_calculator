@@ -47,7 +47,7 @@ export function buildFlags(d: Derived, f: FlagFmt, opts: { invalid?: boolean; cu
   }
 
   for (const s of slotsWithoutPrice(d)) {
-    bad.push({ id: `slotNoPrice-${s.plate}-${s.n}`, tone: "bad", text: t("flag.slotNoPrice", { n: s.n, preset: presetName(s.preset) }), ...(opts.frozen ? {} : { action: { label: t("flag.pickSpool"), kind: "spool" as const, plate: s.plate, slot: s.n } }) });
+    bad.push({ id: `slotNoPrice-${s.plate}-${s.n}`, tone: "bad", text: presetName(s.preset) ? t("flag.slotNoPrice", { n: s.n, preset: presetName(s.preset) }) : t("flag.slotNoPriceBare", { n: s.n }), ...(opts.frozen ? {} : { action: { label: t("flag.pickSpool"), kind: "spool" as const, plate: s.plate, slot: s.n } }) });
   }
   if (sel?.flags.belowBreakEven) bad.push({ id: "belowBreakEven", tone: "bad", text: t("flag.belowBreakEven", { channel: sel.name, amount: f.m(-sel.profit) }) });
   else if (sel?.flags.orderBelowBreakEven) bad.push({ id: "orderBelowBreakEven", tone: "bad", text: t("flag.orderBelowBreakEven", { amount: f.m(-sel.orderProfit) }) });

@@ -251,6 +251,7 @@ export function deriveQuote(i: DeriveInput): Derived {
       qPlates.push({ index: p.index, name: p.name ?? undefined, seconds, include: ctl(p.index).include, copies: ctl(p.index).copies, slots });
       snapshots.push({
         index: p.index, name: p.name, seconds, secondsKnown: p.seconds !== null, consumption: p.consumption ?? (p.slots.length ? "known" : "missing"),
+        ...(p.source === "manual" ? { manual: true } : {}),
         ...(server && views.some((v) => v.filamentId !== null) ? { server } : {}),
         slots: slots.map((s, k) => {
           const v = views[k]!;

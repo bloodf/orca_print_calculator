@@ -9,6 +9,7 @@ import { currentLocale, intlLocale, setLocale, t, type Lang, type Locale } from 
 import { defaultSettings, keepPlateControls, mergeSettings, newDraft, resetNames, shiftPlateControls } from "./defaults";
 import { deriveQuote, failedDerive, pruneSlotSpools, safeDigits } from "./derive";
 import { changeDraft } from "./draftUndo";
+import { keepManual } from "./manual";
 import { revisionOf, settleReadReceipt, stable } from "./dirty";
 import { showToast } from "@orca-plugins/ui-foundation/src/components";
 import { parseQuotes } from "./validate";
@@ -213,10 +214,11 @@ export const resetDraft = (): void => { closePreview(); store.draft = newDraft(s
 // ---- plates ----
 export function setPlates(plates: HostPlate[], deleted?: number): void {
   if (store.preview && store.previewQuote && plates.length) { store.pendingPlates = plates; return; }
-  store.plates = plates;
+  // manual entries are not the slice's: they stay, numbered after the new plates
+  const kept = keepManual(plates, store.plates, deleted === undefined ? store.draft.plates : shiftPlateControls(store.draft.plates, deleted), deleted);
+  store.plates = kept.plates;
   store.pendingPlates = null;
-  const shifted = deleted === undefined ? store.draft : { ...store.draft, plates: shiftPlateControls(store.draft.plates, deleted) };
-  store.draft = { ...store.draft, plates: keepPlateControls(shifted, plates) };
+  store.draft = { ...store.draft, plates: keepPlateControls({ ...store.draft, plates: kept.controls }, kept.plates) };
 }
 /** Plates read on request (import, Refresh): an open saved quote keeps its own; they wait behind "Use it" like a live slice. */
 export function offerPlates(plates: HostPlate[]): void {
@@ -247,7 +249,7 @@ function onHost(data: unknown): void {
   // a project switch replaces the working quote: unsaved fields are kept for Undo (the old project's plates are gone for good)
   if (d.kind === "ProjectOpened" || d.kind === "NewProject" || d.kind === "ProjectClosed") {
     store.readError = null; // the failed read was the old project's; the host sends no plates event when it had none
-    changeDraft(() => { store.plates = []; resetDraft(); }, "draft.undoProject", { withPlates: false });
+    changeDraft(() => { store.plates = keepManual([], store.plates, {}).plates; resetDraft(); }, "draft.undoProject", { withPlates: false });
   }
 }
 

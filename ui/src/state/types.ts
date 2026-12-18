@@ -23,7 +23,7 @@ export type HostPlate = {
   index: number; name: string | null; seconds: number | null; stale: boolean; thumb: string | null /* data: URI */;
   /** Absent only from an older host: read as `known` with slots, `missing` without. */
   consumption?: Consumption;
-  slicedAt: string | null /* ISO time the host captured it */; source: "slice" | "file"; fileName: string | null; slots: HostSlot[];
+  slicedAt: string | null /* ISO time the host captured it */; source: "slice" | "file" | "manual"; fileName: string | null; slots: HostSlot[];
 };
 /** `presetToSpool`: Spooler's presets made for one spool (profiles.json `spools`); absent from an older host.
  * `readError`: Spooler runs but its files could not be read (`denied`); url and links are then empty. */
@@ -76,6 +76,8 @@ export type SlotSource = MatchSource | "manual";
  */
 export type PlateSnapshot = {
   index: number; name: string | null; seconds: number; secondsKnown?: boolean; consumption?: Consumption;
+  /** A manual entry (typed weight and time, no sliced file): it can be edited or removed on the open quote. */
+  manual?: boolean;
   /** Normalized local inventory identity. Kept out of the engine input and customer documents. */
   server?: string;
   slots: (QuoteSlot & {

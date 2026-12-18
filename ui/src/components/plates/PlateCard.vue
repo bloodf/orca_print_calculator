@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import Checkbox from "@orca-plugins/ui-foundation/src/ui/Checkbox.vue";
 import { computed, nextTick, ref, useId, watch } from "vue";
 import { LEGACY_CALC, PIECE_CALC, type PlateRow } from "../../engine/quote";
@@ -6,6 +7,7 @@ import { duration, grams, money, slicedTime, date } from "../../format";
 import { t } from "../../i18n";
 import { plateGrams, plateSeconds } from "../../state/completeness";
 import { savedOf } from "../../state/dirty";
+import { isManual, openManualEntry } from "../../state/manual";
 import { currency, derived, locale, store } from "../../state/store";
 import type { HostPlate, PlateSnapshot, SlotMatchView } from "../../state/types";
 import { OuiIcon, OuiThumb } from "@orca-plugins/ui-foundation/src/components";
@@ -24,6 +26,7 @@ const open = ref(false);
 const list = ref<HTMLElement | null>(null);
 const n = computed(() => props.plate.index + 1);
 const host = computed(() => ("slicedAt" in props.plate ? props.plate : null));
+const manual = computed(() => isManual(props.plate));
 const title = computed(() => (props.plate.name ? t("plate.titleNamed", { n: n.value, name: props.plate.name }) : t("plate.title", { n: n.value })));
 const seconds = computed(() => plateSeconds(props.plate));
 const totalGrams = computed(() => plateGrams(props.plate, props.matches.map((m) => m.slot.grams)));
@@ -61,6 +64,8 @@ async function toggle(slotN: number): Promise<void> {
     <div class="main">
       <div class="head">
         <h3 class="oui-strong oui-truncate">{{ title }}</h3>
+        <span v-if="manual" class="oui-chip" data-testid="manual-chip">{{ t("manual.chip") }}</span>
+        <Button v-if="manual" text severity="secondary" size="small" type="button" class="edit-manual" data-testid="manual-edit" :aria-label="t('manual.editLabel', { n })" :title="t('manual.editLabel', { n })" @click="openManualEntry(plate.index)"><OuiIcon :icon="I.edit" :size="14" /><span>{{ t("manual.edit") }}</span></Button>
         <span v-if="frozen && savedDate" class="oui-chip">{{ t("plate.saved", { date: savedDate }) }}</span>
         <span v-else-if="stale" class="oui-chip stale" data-tone="warn" :title="t('plate.staleWhy')">{{ t("plate.stale") }}</span>
       </div>
@@ -115,6 +120,7 @@ async function toggle(slotN: number): Promise<void> {
 .thumb { border-radius: var(--oui-radius-lg); }
 .main { display: grid; gap: 1px; min-width: 0; }
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--oui-s2); min-width: 0; }
+.edit-manual { gap: 4px; }
 .head h3 { min-width: 0; max-width: 100%; }
 .meta { min-width: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 0 var(--oui-s2); min-width: 0; }

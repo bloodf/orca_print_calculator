@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import ProgressBar from "@orca-plugins/ui-foundation/src/ui/ProgressBar.vue";
 import { computed } from "vue";
 import { duration, grams } from "../../format";
@@ -6,11 +7,13 @@ import { t } from "../../i18n";
 import { plateGrams, plateSeconds } from "../../state/completeness";
 import { locale, patchDraft, result, setPlateControl, slotMatches, store } from "../../state/store";
 import art from "../../assets/calculator-quote.webp";
-import { OuiEmpty, OuiPanel } from "@orca-plugins/ui-foundation/src/components";
+import { OuiEmpty, OuiIcon, OuiPanel } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
 import Stepper from "../base/Stepper.vue";
 import ImportButton from "./ImportButton.vue";
 import { importState } from "./importFlow";
+import ManualEntryDialog from "./ManualEntryDialog.vue";
+import { openManualEntry } from "../../state/manual";
 import PlateCard from "./PlateCard.vue";
 
 const frozen = computed(() => !!store.draft.frozenPlates);
@@ -33,12 +36,18 @@ const units = computed(() => t("plates.unitsPerSet", { n: store.draft.unitsPerSe
 <template>
   <OuiPanel class="plates" :icon="I.plate" tone="cobalt" flush :meta="plates.length ? meta : undefined" aria-labelledby="plates-title">
     <template #title><span id="plates-title" tabindex="-1" data-view-title>{{ t("plates.title") }}</span></template>
+    <template v-if="plates.length" #actions>
+      <Button severity="secondary" size="small" type="button" data-testid="manual-add" @click="openManualEntry()"><OuiIcon :icon="I.plus" :size="14" /><span>{{ t("plates.addManual") }}</span></Button>
+    </template>
     <ProgressBar
       v-if="importState.phase !== 'idle'" class="bar" :mode="importState.phase === 'reading' ? 'determinate' : 'indeterminate'" :value="importState.phase === 'reading' ? progress : undefined" :show-value="false"
       :aria-label="importState.phase === 'reading' ? t('plates.importing', { name: importState.name, size: '' }) : t('plates.importParsing', { name: importState.name })"
     />
     <OuiEmpty v-if="plates.length === 0" :image="art" :title="store.host.projectName ? t('empty.plate.title') : t('empty.project.title')" :text="t('empty.plate.body')">
-      <template #actions><ImportButton /></template>
+      <template #actions>
+        <ImportButton />
+        <Button severity="secondary" type="button" class="add-manual" data-testid="manual-add" @click="openManualEntry()"><OuiIcon :icon="I.plus" :size="14" /><span>{{ t("plates.addManual") }}</span></Button>
+      </template>
     </OuiEmpty>
     <div v-else class="plate-list">
       <PlateCard
@@ -47,6 +56,7 @@ const units = computed(() => t("plates.unitsPerSet", { n: store.draft.unitsPerSe
         @update:include="(v) => setPlateControl(p.index, { include: v })" @update:copies="(v) => setPlateControl(p.index, { copies: v })"
       />
     </div>
+    <ManualEntryDialog />
     <template v-if="plates.length" #footer>
       <p class="units">
         <span>{{ units[0] }}</span>
@@ -61,5 +71,6 @@ const units = computed(() => t("plates.unitsPerSet", { n: store.draft.unitsPerSe
 .plates :deep(.bar) { height: 4px; border-radius: 0; }
 .plate-list { container: plates / inline-size; }
 .plate-list > :deep(.card + .card) { border-top: 1px solid var(--oui-border); }
+.add-manual { gap: 6px; }
 .units { display: flex; flex-wrap: wrap; align-items: center; gap: var(--oui-s2); }
 </style>

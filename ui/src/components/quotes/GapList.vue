@@ -27,6 +27,8 @@ const rows = computed(() => gapsOf(derived.value.snapshots, included).map((g) =>
     { plate: g.plate - 1, slot: g.slot } : null; // the plate list is 0-based, the text 1-based
   return { g, id: `${g.kind}-${g.plate}-${slot}`, text, confirmLabel, pick };
 }));
+// A manual entry is fixed with Edit, not by slicing again.
+const manualOnly = computed(() => rows.value.every((r) => plateOf(r.g)?.manual));
 
 async function confirm(g: Gap): Promise<void> {
   confirmGap(g);
@@ -48,7 +50,7 @@ async function confirm(g: Gap): Promise<void> {
         <Button v-if="r.confirmLabel" text severity="secondary" size="small" type="button" data-gap-confirm :aria-label="r.confirmLabel" @click="confirm(r.g)">{{ t("gap.confirm") }}</Button>
       </li>
     </ul>
-    <p class="oui-meta">{{ frozen ? t("gap.fromSaved") : t("gap.reslice") }}</p>
+    <p class="oui-meta">{{ manualOnly ? t("gap.manual") : frozen ? t("gap.fromSaved") : t("gap.reslice") }}</p>
     <Button v-if="frozen && !foreign" severity="secondary" size="small" type="button" class="use" @click="useCurrentSlice">{{ t("quote.useCurrent") }}</Button>
   </div>
 </template>
