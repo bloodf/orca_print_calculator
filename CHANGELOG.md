@@ -3,6 +3,16 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.17.0] - 2026-12-18
+
+### Please test
+- With no project sliced, press **Add manual entry** on the Plates panel, type a name, a filament weight (for example 125.5 g), a print time (2 h 30 min) and a price per kg, and add it: a plate marked "Manual" appears and the price includes filament, energy, labour and margin as for a sliced plate.
+- Save the quote, reopen it from **Quotes**, press **Edit** on the entry, change the weight and save the quote again: the price follows and the quote keeps its number.
+- With a manual entry on screen, slice in OrcaSlicer: the sliced plates come in and the manual entry stays after them, with its copies.
+
+### Added
+- Manual entry, for a part already printed or a custom quote: **Add manual entry** (on the empty Plates panel and in its header) takes a name, the filament weight in grams, the print time in hours and minutes, and optionally the material and a price per kg, with no `.3mf` or sliced plate needed. A weight or a time is required. The entry is priced by the same engine as a sliced plate (energy, wear, labour, failure, extras, fees and margin), keeps its include and copies, stays when a new slice or import replaces the sliced plates, and is saved with the quote. **Edit** on its row changes or removes it, also on a reopened saved quote. Without a price per kg the plate asks for one, and **Change** can price it from a Spoolman spool. All seven languages.
+
 ## [0.16.0] - 2026-12-16
 
 ### Changed
