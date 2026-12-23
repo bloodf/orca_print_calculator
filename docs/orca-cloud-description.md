@@ -15,6 +15,8 @@ Price an OrcaSlicer project from the sliced plates. Check filament, print time a
 2. In **Print Calculator**, use **Set up once** to choose filament pricing, energy cost and your hourly rate. Spoolman is optional.
 3. Slice a plate, choose **Slice all** or import a sliced `.gcode.3mf`. Use **Refresh** if a plate is missing.
 
+To price a part without slicing, choose **Add manual entry** under **Plates** and enter the filament weight and print time in hours and minutes. It is priced like a sliced plate and saved alongside the sliced plates in a quote.
+
 ![Account for filament costs](https://raw.githubusercontent.com/bloodf/orca_print_calculator/main/assets/orca-cloud/orca_print_calculator-feature-01-filament-en.png)
 
 ## Check the inputs
@@ -38,6 +40,10 @@ Choose **Save quote** to keep the figures with a quote number. Reopen or duplica
 ## Privacy
 
 Quotes and exports stay on your computer. No telemetry. The optional Spoolman connection reads stock and pricing from the address you configure. While Spooler is running, the calculator can use local Spooler files to suggest its server address and match presets.
+
+## Languages
+
+English, Brazilian Portuguese, Spanish, German, Simplified Chinese, Polish and Russian.
 
 ## More plugins by bloodf
 

@@ -357,9 +357,9 @@
       "operation": "screenshot scaled to cover the empty square at 885,102 712x686 of the source and clipped to its rounded corners; centre crop to the aspect of 1600x900; Lanczos resize from 1672x941",
       "width": 1600,
       "height": 900,
-      "bytes": 1285262,
-      "sha256": "cf52d401fcc16dc9b433b6ac83c05e18455feee753c8a5ee28f499fde371b148",
-      "date": "2026-12-02"
+      "bytes": 1287256,
+      "sha256": "28aea43c7ff10725816c904054d509a52f5ca02455cc07f01764566921369564",
+      "date": "2026-12-23"
     },
     {
       "file": "assets/orca-cloud/orca_print_calculator-main-square-en.png",
@@ -368,9 +368,9 @@
       "operation": "screenshot scaled to cover the empty square at 708,451 494x490 of the source and clipped to its rounded corners; Lanczos resize from 1254x1254",
       "width": 900,
       "height": 900,
-      "bytes": 835371,
-      "sha256": "e2c94fda7e856b1bcc8b59335f445d5aa6daafc9a9b4950619ebf886b53b4bcc",
-      "date": "2026-12-02"
+      "bytes": 837024,
+      "sha256": "730b1ed14874c0cd173736472bfdbfaf6fa862b1aa945626d748cf49367bb038",
+      "date": "2026-12-23"
     },
     {
       "file": "assets/social/orca_print_calculator-social-preview-en.png",
@@ -379,9 +379,9 @@
       "operation": "screenshot scaled to cover the empty square at 1029,90 666x661 of the source and clipped to its rounded corners; Lanczos resize from 1774x887",
       "width": 1280,
       "height": 640,
-      "bytes": 789600,
-      "sha256": "81876e7e956a3b1d64708b65ab532264324bdc84776b5d5b7d5c11cec3c153bb",
-      "date": "2026-12-02"
+      "bytes": 790956,
+      "sha256": "ac08cf9c6e8af30d2e5180c1014b55b4c003445b7ab7bab86afbb253a726574f",
+      "date": "2026-12-23"
     },
     {
       "file": "assets/orca-cloud/orca_print_calculator-feature-01-filament-en.png",
@@ -390,9 +390,9 @@
       "operation": "screenshot scaled to cover the empty square at 884,101 713x686 of the source and clipped to its rounded corners; centre crop to the aspect of 1600x900; Lanczos resize from 1672x941",
       "width": 1600,
       "height": 900,
-      "bytes": 1259415,
-      "sha256": "39d5be3d5edaa55303225a2edb7f4417b7a6e3dedbb15661664e25976ad05742",
-      "date": "2026-12-02"
+      "bytes": 1261060,
+      "sha256": "24d78203ff79a68d93fe4454c036f39107be0d47ffd07f81ed32934bde7900f7",
+      "date": "2026-12-23"
     },
     {
       "file": "assets/orca-cloud/orca_print_calculator-feature-02-costs-en.png",
@@ -401,9 +401,9 @@
       "operation": "screenshot scaled to cover the empty square at 885,102 712x686 of the source and clipped to its rounded corners; centre crop to the aspect of 1600x900; Lanczos resize from 1672x941",
       "width": 1600,
       "height": 900,
-      "bytes": 1293573,
-      "sha256": "f184162e4c59ca9bc8a3388d17e39a401040deed996e7d3fd27778a23340d785",
-      "date": "2026-12-02"
+      "bytes": 1292160,
+      "sha256": "4fc9ad76b6549035124cbed9bee05bf52bd7c92e5dd302eaecd6309e346afdc3",
+      "date": "2026-12-23"
     },
     {
       "file": "assets/orca-cloud/orca_print_calculator-feature-03-price-en.png",
@@ -412,9 +412,9 @@
       "operation": "screenshot scaled to cover the empty square at 884,100 713x687 of the source and clipped to its rounded corners; centre crop to the aspect of 1600x900; Lanczos resize from 1672x941",
       "width": 1600,
       "height": 900,
-      "bytes": 1237696,
-      "sha256": "5222d2eedc9f5707c940a8f1dc369129ce0c97edc00472e3903332746199b0ea",
-      "date": "2026-12-02"
+      "bytes": 1241942,
+      "sha256": "012a7fa7d88456458341fed063d1a4d7900f9e9cc47a5b5af49236d5c5b9c305",
+      "date": "2026-12-23"
     },
     {
       "file": "assets/orca-cloud/orca_print_calculator-feature-04-quotes-en.png",
@@ -423,9 +423,9 @@
       "operation": "screenshot scaled to cover the empty square at 885,102 712x685 of the source and clipped to its rounded corners; centre crop to the aspect of 1600x900; Lanczos resize from 1672x941",
       "width": 1600,
       "height": 900,
-      "bytes": 1228076,
-      "sha256": "8f67b10cfd2b40f2f91a7d3f9957203c5892142e79f50dba448f21df8c91ed41",
-      "date": "2026-12-02"
+      "bytes": 1225523,
+      "sha256": "dad826621eaff28ee7fb1c02f93eced3bcd2db9e3bccfea931519cc41143ba9d",
+      "date": "2026-12-23"
     },
     {
       "file": "assets/readme/orca_print_calculator-hero-dark-en.png",
@@ -434,9 +434,9 @@
       "operation": "screenshot scaled to cover the empty square at 884,102 713x684 of the source and clipped to its rounded corners; centre crop to the aspect of 1600x900; Lanczos resize from 1672x941",
       "width": 1600,
       "height": 900,
-      "bytes": 1251274,
-      "sha256": "aa1177a0cc2414944a4f88299ad24db1877a996a4d9af2aa936a1fb0f130c160",
-      "date": "2026-12-02"
+      "bytes": 1253371,
+      "sha256": "a445dfd5a6336c28b83b1312d274e89e3567833e2f6d8cfb6161789f6e3eecba",
+      "date": "2026-12-23"
     },
     {
       "file": "assets/readme/orca_print_calculator-hero-light-en.png",
@@ -445,9 +445,9 @@
       "operation": "screenshot scaled to cover the empty square at 883,99 716x689 of the source and clipped to its rounded corners; centre crop to the aspect of 1600x900; Lanczos resize from 1672x941",
       "width": 1600,
       "height": 900,
-      "bytes": 1303111,
-      "sha256": "c2a3b7c5e3edcb3b5f6960e668f41c86d5c583347f984c3daf68b86a7299bbf9",
-      "date": "2026-12-02"
+      "bytes": 1305687,
+      "sha256": "64cdcc962449b1e3594d2f4eb479a54638b7f3d89d320338cd38e45151897b78",
+      "date": "2026-12-23"
     },
     {
       "file": "assets/orca-cloud/orca_print_calculator-feature-01-filament-pt-BR.png",
@@ -456,9 +456,9 @@
       "operation": "screenshot scaled to cover the empty square at 886,102 710x685 of the source and clipped to its rounded corners; centre crop to the aspect of 1600x900; Lanczos resize from 1672x941",
       "width": 1600,
       "height": 900,
-      "bytes": 1285309,
-      "sha256": "654770d9323d862686fad89a41781be06e411736c81a470d5f686d80af655e96",
-      "date": "2026-12-02"
+      "bytes": 1287843,
+      "sha256": "f036f68e1631bb1580bf899e66b7414659e20c6a89176f98393a76c4d2e7fc33",
+      "date": "2026-12-23"
     },
     {
       "file": "assets/orca-cloud/orca_print_calculator-feature-02-costs-pt-BR.png",
@@ -467,9 +467,9 @@
       "operation": "screenshot scaled to cover the empty square at 884,100 713x687 of the source and clipped to its rounded corners; centre crop to the aspect of 1600x900; Lanczos resize from 1672x941",
       "width": 1600,
       "height": 900,
-      "bytes": 1285514,
-      "sha256": "20f84dd29176267148215cceb48158e968fa9d135612259db0b6775d9f385d17",
-      "date": "2026-12-02"
+      "bytes": 1283418,
+      "sha256": "71393d5a897812a650006cab6af8b378ca9ea3f0a270e46d3cb205dded5d9010",
+      "date": "2026-12-23"
     },
     {
       "file": "assets/orca-cloud/orca_print_calculator-feature-03-price-pt-BR.png",
@@ -478,9 +478,9 @@
       "operation": "screenshot scaled to cover the empty square at 884,102 712x685 of the source and clipped to its rounded corners; centre crop to the aspect of 1600x900; Lanczos resize from 1672x941",
       "width": 1600,
       "height": 900,
-      "bytes": 1200528,
-      "sha256": "6b484baee01be3ed283337ea6681413418500323a759469ccb4984ebf24bc30a",
-      "date": "2026-12-02"
+      "bytes": 1207909,
+      "sha256": "cedde8d46f8fd453e60d764c99e9bfb610d33f36cd9bf55175923a954b346717",
+      "date": "2026-12-23"
     },
     {
       "file": "assets/orca-cloud/orca_print_calculator-feature-04-quotes-pt-BR.png",
@@ -489,9 +489,9 @@
       "operation": "screenshot scaled to cover the empty square at 885,100 712x687 of the source and clipped to its rounded corners; centre crop to the aspect of 1600x900; Lanczos resize from 1672x941",
       "width": 1600,
       "height": 900,
-      "bytes": 1215525,
-      "sha256": "01ede2376cc44f3a5125a1322b681b5845f66402ffd7ef1d76839f2e14902eb1",
-      "date": "2026-12-02"
+      "bytes": 1212792,
+      "sha256": "e8acdcf7d814ef0afe63b2924d0833e29d00d56037c334b8ecca9bd6da465b7b",
+      "date": "2026-12-23"
     },
     {
       "file": "assets/readme/orca_print_calculator-hero-dark-pt-BR.png",
@@ -500,9 +500,9 @@
       "operation": "screenshot scaled to cover the empty square at 884,101 713x686 of the source and clipped to its rounded corners; centre crop to the aspect of 1600x900; Lanczos resize from 1672x941",
       "width": 1600,
       "height": 900,
-      "bytes": 1271883,
-      "sha256": "91b3c34cf63536e07aa99275d1ef9e1911d8286bec9c3a07e4b2a06a6ce1c49f",
-      "date": "2026-12-02"
+      "bytes": 1274756,
+      "sha256": "0da26b7e24f82a1e239cf9e8896162514e1293d22d99f6800c151cfafdba98a0",
+      "date": "2026-12-23"
     },
     {
       "file": "assets/readme/orca_print_calculator-hero-light-pt-BR.png",
@@ -511,9 +511,9 @@
       "operation": "screenshot scaled to cover the empty square at 885,101 711x687 of the source and clipped to its rounded corners; centre crop to the aspect of 1600x900; Lanczos resize from 1672x941",
       "width": 1600,
       "height": 900,
-      "bytes": 1266251,
-      "sha256": "29f67d076aa84fd00b68d49e3f22b1502950690bfca02ba9ad0c2bf3e57f0a51",
-      "date": "2026-12-02"
+      "bytes": 1270200,
+      "sha256": "709477e3732e2c4e4f99a4a2194ca989b8b76e0f938797109ca025c5475c3e17",
+      "date": "2026-12-23"
     },
     {
       "file": "docs/screenshots/calculator-dark-en.png",
@@ -522,9 +522,9 @@
       "operation": "mock-host capture at device scale 2, saved as is",
       "width": 2880,
       "height": 1800,
-      "bytes": 459979,
-      "sha256": "ccdc268570b7e3dc5a1a67208cc375f538258ee41de921fac105c5ab037f25f4",
-      "date": "2026-12-02"
+      "bytes": 466253,
+      "sha256": "b28051f870f17f08e669325653a0c62a4c1e595a5bbe27bd0145dad8d59b2c95",
+      "date": "2026-12-23"
     },
     {
       "file": "docs/screenshots/calculator-dark-pt-BR.png",
@@ -533,9 +533,9 @@
       "operation": "mock-host capture at device scale 2, saved as is",
       "width": 2880,
       "height": 1800,
-      "bytes": 488666,
-      "sha256": "d5a9824e07afdd29efba99a6bfda4400c22310800f67ccec68b9c64a7f4c236f",
-      "date": "2026-12-02"
+      "bytes": 501920,
+      "sha256": "dfec58e828abb523f0c3f8afb5105b51ec7c88e5e116ae31d6232d94d25d3e99",
+      "date": "2026-12-23"
     },
     {
       "file": "docs/screenshots/calculator-light-en.png",
@@ -544,9 +544,9 @@
       "operation": "mock-host capture at device scale 2, saved as is",
       "width": 2880,
       "height": 1800,
-      "bytes": 461192,
-      "sha256": "0ee904f583a7d0d4b101cf855f37b68c02525688a34a59decbefe6b8bb8ba3b2",
-      "date": "2026-12-02"
+      "bytes": 468290,
+      "sha256": "cbe4bb9797fc055a441d9bcc446275dde21f54c083087dbba7333ebbae81087f",
+      "date": "2026-12-23"
     },
     {
       "file": "docs/screenshots/calculator-light-pt-BR.png",
@@ -555,9 +555,9 @@
       "operation": "mock-host capture at device scale 2, saved as is",
       "width": 2880,
       "height": 1800,
-      "bytes": 490439,
-      "sha256": "f3cbd4a4cd5138050ae43a93a5c521a1d3bc1cd09eead4244e9b78c1e5c44e94",
-      "date": "2026-12-02"
+      "bytes": 504977,
+      "sha256": "82500c8f4a62f0464810298f9e034ce88749886c7defdf7d3bb6c1c3a35f9ed2",
+      "date": "2026-12-23"
     },
     {
       "file": "docs/screenshots/quotes-dark-en.png",
@@ -566,9 +566,9 @@
       "operation": "mock-host capture at device scale 2, saved as is",
       "width": 2880,
       "height": 880,
-      "bytes": 115983,
-      "sha256": "06e2e5a16a73d4365c4c32a18bc223f6d046de611d525216de153bce4e804b14",
-      "date": "2026-12-02"
+      "bytes": 114394,
+      "sha256": "2d68044165b5ff08977592687eabad73b224443098c06a16e8f00f7fbacd2c99",
+      "date": "2026-12-23"
     },
     {
       "file": "docs/screenshots/quotes-dark-pt-BR.png",
@@ -577,9 +577,9 @@
       "operation": "mock-host capture at device scale 2, saved as is",
       "width": 2880,
       "height": 880,
-      "bytes": 123334,
-      "sha256": "17bdd147b02f445475f12890c164ce5b6144bf999a70bac278ba1f0e808a8311",
-      "date": "2026-12-02"
+      "bytes": 121631,
+      "sha256": "71fae7dba793e534b35181461649b8abce2aaa165f1cb091e76df2af5292eab0",
+      "date": "2026-12-23"
     },
     {
       "file": "docs/screenshots/quotes-light-en.png",
@@ -588,9 +588,9 @@
       "operation": "mock-host capture at device scale 2, saved as is",
       "width": 2880,
       "height": 880,
-      "bytes": 117582,
-      "sha256": "0183f480362069119e43c8e0f32868056fa9add8099262db0b4e14b978be5b4e",
-      "date": "2026-12-02"
+      "bytes": 115979,
+      "sha256": "c9fd8b0bc10039bf3f7659aa555539b5a7e02dbd6167b5358537a287ff1fee6b",
+      "date": "2026-12-23"
     },
     {
       "file": "docs/screenshots/quotes-light-pt-BR.png",
@@ -599,9 +599,9 @@
       "operation": "mock-host capture at device scale 2, saved as is",
       "width": 2880,
       "height": 880,
-      "bytes": 124607,
-      "sha256": "0285374c32b9e2d5b5b7d21992aa594b3ffe625f1d3fa6bfe310178f3635ace9",
-      "date": "2026-12-02"
+      "bytes": 123020,
+      "sha256": "1d8011d385ee1b35de5e83ec7fdb365671dcf401fac406780a3a46a1bf7c9ff4",
+      "date": "2026-12-23"
     }
   ]
 }
