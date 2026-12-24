@@ -89,6 +89,9 @@ describe("export edges", () => {
     expect(row[7]).toBe("1234");
     expect(row[9]).toBe("-2.5");
     expect(row[10]).toBe("no");
+    // Margin rounds half away from zero like the on-screen percent (835 bp shows 8.4%), never "-0.0".
+    const margin = (bp: number) => buildQuoteListCsv([{ ...q, summary: { ...q.summary, marginBp: bp } }], () => false).split("\r\n")[1]!.split(",")[9];
+    expect([835, 845, -835, 0, -4, 4, -5].map(margin)).toEqual(["8.4", "8.5", "-8.4", "0.0", "0.0", "0.0", "-0.1"]);
     expect(buildQuoteListCsv([], () => true).split("\r\n").filter(Boolean)).toHaveLength(1);
   });
 });

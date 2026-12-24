@@ -110,7 +110,7 @@ export function parseMoney(text: string, digits: number, locale?: string, curren
 /** Parse a non-money number to an integer at `scale` (percent->bp 100, hours->s 3600, W->W10 10, g->mg 1000, qty->E3 1000). */
 export function parseScaled(text: string, scale: number, locale?: string, maxDecimals = Infinity): number | null {
   const parts = split(scale === 100 ? text.trim().replace(/%$/, "") : text, 2, locale);
-  return parts && parts[1].length <= maxDecimals ? scaleHalfUp(parts, scale) : null;
+  return parts && parts[1].replace(/0+$/, "").length <= maxDecimals ? scaleHalfUp(parts, scale) : null;
 }
 
 export function formatMoney(minor: number, currency: string, locale: string): string {

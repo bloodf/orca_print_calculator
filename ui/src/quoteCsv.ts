@@ -32,7 +32,7 @@ export const csvMoney = (minor: number, digits: number, f: CsvFormat = COMMA): s
   const s = decimalString(minor, digits);
   return f.dec === "." ? s : s.replace(".", ",");
 };
-const csvPct = (bp: number, f: CsvFormat): string => { const s = (bp / 100).toFixed(1); return f.dec === "." ? s : s.replace(".", ","); };
+const csvPct = (bp: number, f: CsvFormat): string => { const s = decimalString(Math.sign(bp) * Math.round(Math.abs(bp) / 10) || 0, 1); return f.dec === "." ? s : s.replace(".", ","); };
 
 export type CsvSource = {
   no: number | null; dateIso: string; customer: string; title: string; currency: string; digits: number;

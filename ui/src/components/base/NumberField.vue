@@ -7,7 +7,7 @@ import { intlLocale, t } from "../../i18n";
 import { markInvalid } from "../../state/invalid";
 import { OuiHint } from "@orca-plugins/ui-foundation/src/components";
 import ResetButton from "./ResetButton.vue";
-import { checkText, clamp, formatNum, keyDelta, parseNum, type FieldError, type NumSpec } from "./numeric";
+import { checkText, clamp, formatNum, fractionDigits, keyDelta, parseNum, type FieldError, type NumSpec } from "./numeric";
 
 const props = withDefaults(
   defineProps<{
@@ -22,7 +22,7 @@ const props = withDefaults(
 const emit = defineEmits<{ "update:modelValue": [value: number | null]; reset: [] }>();
 
 const fid = props.id ?? `nf-${useId()}`;
-const spec = computed<NumSpec>(() => ({ scale: props.scale, money: props.money, maxDecimals: props.unit === "%" ? 2 : undefined }));
+const spec = computed<NumSpec>(() => ({ scale: props.scale, money: props.money, maxDecimals: props.money ? undefined : fractionDigits({ scale: props.scale }) }));
 const bounds = computed(() => ({ min: props.min, max: props.max, required: props.required, nullable: props.nullable }));
 const fmt = (v: number | null): string => (v === null ? "" : formatNum(v, spec.value, intlLocale()));
 

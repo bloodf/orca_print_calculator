@@ -164,6 +164,28 @@ describe("NumberField + Stepper", () => {
     await key(input(), "PageUp");
     expect(model.value).toBe(6000);
   });
+  test("integer field refuses decimals instead of rounding them; trailing zeros are fine", async () => {
+    const { model, input } = mount(NumberField, { label: "Labor", scale: 1, step: 5, max: 6000 }, 10);
+    for (const text of ["1.5", "0.4"]) {
+      await type(input(), text);
+      expect(model.value).toBe(10);
+    }
+    vi.advanceTimersByTime(801);
+    await nextTick();
+    expect(root.querySelector("[role=alert]")?.textContent).toBe("Use at most 0 decimals.");
+    await type(input(), "2.0");
+    expect(model.value).toBe(2);
+  });
+  test("tenths field: one decimal, it-IT comma, trailing zeros", async () => {
+    setLocale("it");
+    const { model, input } = mount(NumberField, { label: "Grammi", scale: 10, step: 10, max: 100000 }, 50);
+    await type(input(), "2,0");
+    expect(model.value).toBe(20);
+    await type(input(), "2,50");
+    expect(model.value).toBe(25);
+    await type(input(), "2,55");
+    expect(model.value).toBe(25);
+  });
   test("Stepper buttons, clamp and aria labels", async () => {
     const { model, input } = mount(Stepper, { min: 1, max: 3, label: "Quantity" }, 2);
     const [dec, inc] = Array.from(root.querySelectorAll("button")) as HTMLButtonElement[];

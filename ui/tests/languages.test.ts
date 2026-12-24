@@ -212,6 +212,12 @@ describe("sentences built from parts", () => {
     setLocale("it");
     expect(lead(t("quote.openBanner", { no: quoteNo(42, "it-IT"), date: date("2026-11-16T10:00:00Z", "it-IT") })))
       .toEqual(["Preventivo n. 0042 · salvato il 16 nov 2026.", "Piatti e prezzi sono quelli salvati."]);
+    // pt-BR abbreviates the month with a full stop ("24 de dez. de 2026"); a file name can hold ". " too.
+    setLocale("pt-BR");
+    expect(lead(t("quote.openBanner", { no: quoteNo(42, "pt-BR"), date: date("2026-12-24T10:00:00Z", "pt-BR") })))
+      .toEqual(["Orçamento nº 0042 · salvo em 24 de dez. de 2026.", "Placas e preços como foram salvos."]);
+    expect(lead(t("plates.fromFile", { file: "My part v2. final.gcode.3mf" })))
+      .toEqual(["Placas de My part v2. final.gcode.3mf.", "Fatie no OrcaSlicer para substituir."]);
     setLocale("es");
     expect(lead(t("quote.openBanner", { no: quoteNo(42, "es"), date: "16 nov 2026" }))[0]).toBe("Presupuesto n.º 0042 · guardado el 16 nov 2026.");
   });
