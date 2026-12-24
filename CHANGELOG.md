@@ -3,6 +3,20 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.18.0] - 2026-12-24
+
+### Please test
+- In OrcaSlicer set to Italian (it_IT), open the plugin with Language on Auto: every tab, message, the help dialog and the quote sheet are in Italian. Settings › General › Language lists it as Italiano.
+- In Italian, save a quote and print it: it is numbered "Preventivo n. 0042", amounts read "1234,50 €" and print times "2 h 14 min". Export it as CSV and double-click it: Excel shows columns and the amounts are numbers.
+
+### Added
+- Italian translation. Every tab, message, the quote sheet and the CSV exports are in Italian, with the terms OrcaSlicer's own Italian uses (piatto, Elabora tutto, profilo, bobina). With Language set to Auto, OrcaSlicer in Italian opens the plugin in Italian; Settings › Language lists it as Italiano.
+- In Italian, money, numbers, dates and print times follow Italian rules (12.345,50 €, 16 nov 2026, 2 h 14 min), quotes are numbered "n. 0042", the CSV separator on Auto is ";" with a decimal comma, and on first run the currency is the euro (EUR). A currency already saved is never changed.
+
+### Changed
+- Shared Orca UI foundation 6.1.0, which carries Italian for its own texts.
+- The page is 1,232,534 bytes with Italian, under the 1,410,000-byte size gate.
+
 ## [0.17.0] - 2026-12-18
 
 ### Please test

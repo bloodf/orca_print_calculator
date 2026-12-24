@@ -14,7 +14,7 @@ export type CsvFormat = { sep: "," | ";"; dec: "." | "," };
 export const COMMA: CsvFormat = { sep: ",", dec: "." };
 export const SEMICOLON: CsvFormat = { sep: ";", dec: "," };
 /** Languages whose usual system list separator is ";" (Excel splits a double-clicked CSV on it). */
-const SEMICOLON_LOCALES: readonly Locale[] = ["pt-BR", "es", "de", "pl", "ru"];
+const SEMICOLON_LOCALES: readonly Locale[] = ["pt-BR", "es", "de", "pl", "ru", "it"];
 export const csvFormat = (setting: CsvSeparator | undefined, locale: Locale): CsvFormat =>
   setting === "comma" ? COMMA : setting === "semicolon" ? SEMICOLON : SEMICOLON_LOCALES.includes(locale) ? SEMICOLON : COMMA;
 

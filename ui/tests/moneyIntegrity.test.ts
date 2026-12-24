@@ -12,7 +12,7 @@ import { sale } from "./saleKit";
 vi.mock("../src/bridge", async (orig) => ({ ...(await orig<typeof import("../src/bridge")>()), call: vi.fn(async () => ({})) }));
 afterEach(async () => { unmount(); await flushSettings(true); });
 
-test.each(["en-US", "pt-BR", "de-DE", "es", "zh-CN", "pl-PL", "ru-RU"])("copied currency, grouping and negatives in %s", (loc) => {
+test.each(["en-US", "pt-BR", "de-DE", "es", "zh-CN", "pl-PL", "ru-RU", "it-IT"])("copied currency, grouping and negatives in %s", (loc) => {
   for (const code of ["USD", "JPY", "KWD", "BRL", "EUR", "CNY", "PLN", "RUB"]) {
     const digits = currencyDigits(code);
     for (const minor of [0, 1, 5, 37, 100, 999, 1234, 2500123, 234567890]) {

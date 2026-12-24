@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { currentLocale, intlLocale, LOCALES, resolveLocale, setLocale, t, type Locale } from "../src/i18n";
 import { de } from "../src/i18n/de";
 import { es } from "../src/i18n/es";
+import { it as itIT } from "../src/i18n/it";
 import { column, messages } from "../src/i18n/messages";
 import { pl } from "../src/i18n/pl";
 import { ru } from "../src/i18n/ru";
@@ -9,8 +10,8 @@ import { zhCN } from "../src/i18n/zh-CN";
 
 const en = column(0);
 const ptBR = column(1);
-const DICTS: Record<Locale, Record<string, string>> = { en, "pt-BR": ptBR, es, de, "zh-CN": zhCN, pl, ru };
-const ADDED = ["es", "de", "zh-CN", "pl", "ru"] as const;
+const DICTS: Record<Locale, Record<string, string>> = { en, "pt-BR": ptBR, es, de, "zh-CN": zhCN, pl, ru, it: itIT };
+const ADDED = ["es", "de", "zh-CN", "pl", "ru", "it"] as const;
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(",");
 
@@ -68,12 +69,13 @@ describe("dictionaries", () => {
       expect(DICTS[lang]["lang.zh"]).toBe("简体中文");
       expect(DICTS[lang]["lang.pl"]).toBe("Polski");
       expect(DICTS[lang]["lang.ru"]).toBe("Русский");
+      expect(DICTS[lang]["lang.it"]).toBe("Italiano");
     }
   });
 });
 
 // Text that is rightly the same as English: names, symbols-only rows and words the language shares with English.
-const NAMES = ["app.name", "app.short", "lang.en", "lang.pt", "lang.es", "lang.de", "lang.zh", "lang.pl", "lang.ru", "plates.meta", "quote.csv", "channel.feeSummary"];
+const NAMES = ["app.name", "app.short", "lang.en", "lang.pt", "lang.es", "lang.de", "lang.zh", "lang.pl", "lang.ru", "lang.it", "plates.meta", "quote.csv", "channel.feeSummary"];
 // Seconds are written "{n} s" in these languages too.
 const SECONDS = ["spoolman.everyOption"];
 const SAME_AS_ENGLISH: Record<(typeof ADDED)[number], string[]> = {
@@ -84,9 +86,10 @@ const SAME_AS_ENGLISH: Record<(typeof ADDED)[number], string[]> = {
   pl: [...NAMES, ...SECONDS, "spoolman.offline", "match.price.filament", "summary.labor", "line.filament", "stock.col.name", "help.filament.title",
     "sheet.logo", "common.labelValue", "summary.filament.kinds_one"],
   ru: [...NAMES, "common.labelValue"],
+  it: [...NAMES, ...SECONDS, "summary.labor", "extras.add", "sheet.logo", "common.labelValue"],
 };
 
-describe("Spanish, German, Chinese, Polish and Russian leave nothing in English", () => {
+describe("Spanish, German, Chinese, Polish, Russian and Italian leave nothing in English", () => {
   test.each(ADDED)("%s: every value is translated, bar the listed names and shared words", (lang) => {
     const same = Object.keys(en).filter((k) => DICTS[lang][k] === en[k]);
     expect(same.sort()).toEqual([...SAME_AS_ENGLISH[lang]].sort());
@@ -139,6 +142,18 @@ describe("Spanish, German, Chinese, Polish and Russian leave nothing in English"
     expect(ru["help.plates.body"]).toContain("«Нарезать все»");
     expect(ru["import.error.notSliced"]).toContain("Файл › Экспорт › Экспорт всего в сжатый G-код");
   });
+  test("it: informal address (tu), never Lei", () => {
+    for (const [k, v] of Object.entries(itIT)) expect(v, k).not.toMatch(/\b(Lei|La preghiamo|Suo|Sua|Suoi|Sue)\b/);
+  });
+  test("it: Italian quotation marks, never English ones", () => {
+    for (const [k, v] of Object.entries(itIT)) expect(v, k).not.toMatch(/[“”"„]/);
+  });
+  test("it: shared terms follow OrcaSlicer's own Italian", () => {
+    expect([itIT["plate.title"], itIT["line.filament"], itIT["settings.group.printers"], itIT["nav.settings"], itIT["plates.refresh"], itIT["plates.importCancel"], itIT["quotes.delete"], itIT["common.undo"], itIT["match.source.preset"]])
+      .toEqual(["Piatto {n}", "Filamento", "Stampanti", "Impostazioni", "Aggiorna", "Annulla", "Elimina", "Annulla", "Prezzo del profilo"]);
+    expect(itIT["help.plates.body"]).toContain("«Elabora tutto»");
+    expect(itIT["import.error.notSliced"]).toContain("File › Esporta › Esporta tutti i file elaborati");
+  });
   test("shared terms follow OrcaSlicer's own translations", () => {
     // OrcaSlicer.mo: Plate, Slice all, Filament, Preset (as "profile" in es/de), Printers, Settings, Refresh, Cancel, Delete, Undo
     expect([es["plate.title"], de["plate.title"], zhCN["plate.title"]]).toEqual(["Cama {n}", "Platte {n}", "盘 {n}"]);
@@ -173,13 +188,14 @@ describe("locale selection and t()", () => {
     ["es", "es"], ["es_ES", "es"], ["es-MX", "es"], ["ES", "es"],
     ["de", "de"], ["de_DE", "de"], ["de-AT", "de"],
     ["ru", "ru"], ["ru_RU", "ru"], ["ru-RU", "ru"], ["RU", "ru"], ["ru-UA", "ru"],
+    ["it", "it"], ["it_IT", "it"], ["it-IT", "it"], ["IT", "it"], ["it-CH", "it"],
     ["pl", "pl"], ["pl_PL", "pl"], ["pl-PL", "pl"], ["PL", "pl"], [" pl_pl ", "pl"],
     ["zh_CN", "zh-CN"], ["zh-CN", "zh-CN"], ["zh", "zh-CN"], ["zh-Hans", "zh-CN"], ["zh_TW", "zh-CN"], ["zh-Hant-HK", "zh-CN"],
     ["pt_BR", "pt-BR"], ["pt", "pt-BR"], ["en", "en"], ["en_US", "en"],
   ] as const)("OrcaSlicer or browser language %s selects %s", (code, locale) => {
     expect(resolveLocale("auto", code)).toBe(locale);
   });
-  test.each(["fr", "ja", "ko_KR", "it_IT", "nl", "dev", "esperanto", "", "  ", "constructor", "__proto__", "toString"])("unknown language %j falls back to English", (code) => {
+  test.each(["fr", "ja", "ko_KR", "nl", "dev", "esperanto", "", "  ", "constructor", "__proto__", "toString"])("unknown language %j falls back to English", (code) => {
     expect(resolveLocale("auto", code)).toBe("en");
   });
   test.each(ADDED)("a manual choice of %s wins over any OrcaSlicer language, and a saved value that is no language is ignored", (lang) => {
@@ -191,7 +207,7 @@ describe("locale selection and t()", () => {
   });
   test("each language formats with its own Intl tag", () => {
     const tags = LOCALES.map((l) => { setLocale(l); return intlLocale(); });
-    expect(tags).toEqual(["en-US", "pt-BR", "es", "de-DE", "zh-CN", "pl-PL", "ru-RU"]);
+    expect(tags).toEqual(["en-US", "pt-BR", "es", "de-DE", "zh-CN", "pl-PL", "ru-RU", "it-IT"]);
     for (const tag of tags) expect(Intl.NumberFormat.supportedLocalesOf(tag), tag).toEqual([tag]);
   });
   test("params and plurals", () => {
@@ -232,6 +248,12 @@ describe("locale selection and t()", () => {
     setLocale("de");
     expect(t("qty.runs", { n: 5 })).toBe("5 Durchläufe"); // a language without _many reads _other
   });
+  test("Italian plurals: one and other", () => {
+    setLocale("it");
+    expect([1, 2, 0, 5].map((n) => t("plates.count", { n }))).toEqual(["1 piatto", "2 piatti", "0 piatti", "5 piatti"]);
+    expect([t("qty.runs", { n: 1 }), t("qty.runs", { n: 3 })]).toEqual(["1 tiratura", "3 tirature"]);
+    expect(t("nav.quotes")).toBe("Preventivi");
+  });
   test("Orca language overrides the browser only for automatic language", () => {
     expect(setLocale("auto", "pt_BR")).toBe("pt-BR");
     expect(setLocale("auto", "pt-BR")).toBe("pt-BR");
@@ -242,6 +264,7 @@ describe("locale selection and t()", () => {
     expect(setLocale("auto", "de")).toBe("de");
     expect(setLocale("auto", "pl_PL")).toBe("pl");
     expect(setLocale("auto", "ru_RU")).toBe("ru");
+    expect(setLocale("auto", "it_IT")).toBe("it");
     expect(setLocale("auto", "zh_CN")).toBe("zh-CN");
     expect(setLocale("auto", " zh_TW ")).toBe("zh-CN");
     expect(document.documentElement.lang).toBe("zh-CN");
@@ -281,7 +304,7 @@ describe("key usage", () => {
 
 // Owner rule (2026-12-02): no Spoolman ids ("#57") in anything the user reads.
 test("no message in any language shows a Spoolman id", async () => {
-  for (const f of ["messages", "de", "es", "pl", "ru", "zh-CN"]) {
+  for (const f of ["messages", "de", "es", "pl", "ru", "zh-CN", "it"]) {
     const mod = await import(`../src/i18n/${f}.ts`);
     const texts = Object.values(mod).filter((v) => v && typeof v === "object").flatMap((table) => Object.values(table as object)).flat();
     expect(texts.filter((v) => /#\{id\}/.test(String(v))), f).toEqual([]);

@@ -9,6 +9,7 @@ import { de } from "../src/i18n/de.ts";
 import { zhCN } from "../src/i18n/zh-CN.ts";
 import { pl } from "../src/i18n/pl.ts";
 import { ru } from "../src/i18n/ru.ts";
+import { it } from "../src/i18n/it.ts";
 import { delay, evaluate, openBrowser, problemsSince, waitFor } from "./cdp.mjs";
 
 const [, , html, mock] = process.argv;
@@ -53,7 +54,7 @@ try {
       }
       dispatch(msg);
     };` });
-  for (const [lang, dict] of Object.entries({ en: column(0), "pt-BR": column(1), es, de, "zh-CN": zhCN, pl, ru })) {
+  for (const [lang, dict] of Object.entries({ en: column(0), "pt-BR": column(1), es, de, "zh-CN": zhCN, pl, ru, it })) {
     const url = pathToFileURL(html);
     url.searchParams.set("lang", lang);
     await browser.goto(url.href);

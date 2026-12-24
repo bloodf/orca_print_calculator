@@ -188,3 +188,29 @@ describe("format in Russian", () => {
     expect(moneyError("abc", 2, l)).toBe("number");
   });
 });
+
+// Italian ("it-IT"): decimal comma, dot-grouped thousands from five digits (like Spanish), euro after the number, spaced units.
+describe("format in Italian", () => {
+  const l = "it-IT";
+  test("money, field text, symbol, energy price and percent", () => {
+    expect(sp(money(1234550, "EUR", l))).toBe("12.345,50 €");
+    expect(sp(money(123450, "EUR", l))).toBe("1234,50 €");
+    expect(sp(moneyPlain(1234550, 2, l))).toBe("12.345,50");
+    expect(currencySymbol("EUR", l)).toBe("€");
+    expect(sp(perKwh(2500, "EUR", l))).toBe("0,25 €/kWh");
+    expect(sp(percent(2970, l))).toBe("29,7%");
+  });
+  test("duration, grams, quote number and dates", () => {
+    expect([duration(8040, l), duration(97200, l), duration(2700, l), duration(30, l)]).toEqual(["2 h 14 min", "1 d 3 h", "45 min", "30 s"]);
+    expect([grams(4.6, l), grams(1240, l)]).toEqual(["4,6 g", "1,24 kg"]);
+    expect([count(10000, l), bytes(2_621_440, l)]).toEqual(["10.000", "2,5 MB"]);
+    expect(quoteNo(42, l)).toBe("n. 0042");
+    expect(sp(date(new Date(2026, 10, 16, 12).toISOString(), l))).toBe("16 nov 2026");
+    expect(sp(slicedTime(new Date(2026, 10, 9, 14, 32).toISOString(), l, new Date(2026, 10, 10, 18, 0)))).toBe("09/11/26, 14:32");
+  });
+  test("typed money is read with Italian separators", () => {
+    expect(moneyError("1234,50", 2, l)).toBeNull();
+    expect(moneyError("1.234,50", 2, l)).toBeNull();
+    expect(moneyError("abc", 2, l)).toBe("number");
+  });
+});

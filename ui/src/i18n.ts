@@ -5,7 +5,7 @@
 import { reactive } from "vue";
 import catalog from "./i18n/catalog";
 
-export const LOCALES = ["en", "pt-BR", "es", "de", "zh-CN", "pl", "ru"] as const;
+export const LOCALES = ["en", "pt-BR", "es", "de", "zh-CN", "pl", "ru", "it"] as const;
 export type Locale = (typeof LOCALES)[number];
 export type Lang = "auto" | Locale;
 export type Params = Record<string, string | number>;
@@ -15,9 +15,9 @@ const dicts = Object.fromEntries(catalog.columns.map(([lang, values, extra]) => 
 ]));
 const en = dicts.en;
 /** BCP 47 tag each language formats numbers, money and dates with. */
-const INTL: Record<Locale, string> = { en: "en-US", "pt-BR": "pt-BR", es: "es", de: "de-DE", "zh-CN": "zh-CN", pl: "pl-PL", ru: "ru-RU" };
+const INTL: Record<Locale, string> = { en: "en-US", "pt-BR": "pt-BR", es: "es", de: "de-DE", "zh-CN": "zh-CN", pl: "pl-PL", ru: "ru-RU", it: "it-IT" };
 /** Language part of an OrcaSlicer code ("zh_CN", "pt_BR", "pl_PL", "de") or a browser tag ("es-MX"). Traditional Chinese reads the Simplified text. */
-const BY_LANGUAGE = new Map<string, Locale>([["pt", "pt-BR"], ["es", "es"], ["de", "de"], ["zh", "zh-CN"], ["pl", "pl"], ["ru", "ru"]]);
+const BY_LANGUAGE = new Map<string, Locale>([["pt", "pt-BR"], ["es", "es"], ["de", "de"], ["zh", "zh-CN"], ["pl", "pl"], ["ru", "ru"], ["it", "it"]]);
 const state = reactive({ locale: "en" as Locale });
 const warned = new Set<string>();
 

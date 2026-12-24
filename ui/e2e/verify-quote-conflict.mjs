@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import { column } from "../src/i18n/messages.ts";
 import { de } from "../src/i18n/de.ts";
 import { es } from "../src/i18n/es.ts";
+import { it } from "../src/i18n/it.ts";
 import { pl } from "../src/i18n/pl.ts";
 import { ru } from "../src/i18n/ru.ts";
 import { zhCN } from "../src/i18n/zh-CN.ts";
@@ -13,7 +14,7 @@ import { delay, launch, problemsSince, waitFor } from "./cdp.mjs";
 
 const [, , html, mock] = process.argv;
 const host = await readFile(mock, "utf8");
-const labels = { en: column(0), "pt-BR": column(1), de, es, pl, ru, "zh-CN": zhCN };
+const labels = { en: column(0), "pt-BR": column(1), de, es, pl, ru, "zh-CN": zhCN, it };
 const controls = {
   save: "#qa-save", inline: ".qa .actions #qa-save + button",
   reload: '[role="alert"] .oui-toast-action', close: '[role="alert"] .oui-toast-close',

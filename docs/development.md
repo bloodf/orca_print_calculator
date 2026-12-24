@@ -31,7 +31,7 @@ pnpm -C ui exec vite build --config e2e/hostmock.config.mjs
 "$wrapper" orca_print_calculator node ui/e2e/verify-batch.mjs ui/dist/index.html "$HOSTMOCK_OUT/hostmock.js"
 ```
 
-The second check reads the browser accessibility tree in all seven languages on both sides of the batch table breakpoints. It tests
+The second check reads the browser accessibility tree in all eight languages on both sides of the batch table breakpoints. It tests
 a three-piece order that needs a ten-piece run, then an exact multiple. The order loses money in the first
 case while the unit margin stays positive. Both compact and full layouts must expose the cost and total.
 These checks use the packaged HTML with its content security policy. Native print dialogs and screen

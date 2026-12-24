@@ -88,7 +88,7 @@ O plugin está no Orca Cloud: [cloud.orcaslicer.com/p/521c07cf6de2](https://clou
 | | Arredondamento e mínimo | Pedido mínimo e quatro modos de arredondamento: Exato, Arredondar para 3 dígitos significativos, Termina em 9, Termina em 0 ou 5. O arredondamento sempre sobe. |
 | | Preço por lote | Quantidade, faixas de desconto e uma tabela com custo unitário, preço unitário, total do pedido, lucro do pedido e margem por faixa. |
 | | Folha de orçamento | **Imprimir orçamento** abre a folha detalhada ou resumida e a janela de impressão, onde dá para salvar em PDF. A folha leva seu logo, dados da empresa, condições de pagamento e cor de destaque. |
-| | Exportação | Os arquivos CSV e HTML vão para a pasta `exports`, dentro da pasta de dados do plugin. O caminho da última exportação fica sob os botões de exportar, com **Copiar caminho**, e **Ajustes › Geral** mostra a pasta. **Exportar lista**, na aba Orçamentos, grava uma linha de CSV por orçamento listado, com nome até o minuto (`quotes-AAAA-MM-DD-HHMM.csv`). Os CSV usam ";" e vírgula decimal em português, espanhol, alemão, polonês e russo, como o Excel espera, e "," com "." nos outros idiomas; **Ajustes › Geral › Separador do CSV** muda isso. Nomes de coluna, tipos de linha e yes/no ficam em inglês; os nomes dos itens seguem o idioma da página. |
+| | Exportação | Os arquivos CSV e HTML vão para a pasta `exports`, dentro da pasta de dados do plugin. O caminho da última exportação fica sob os botões de exportar, com **Copiar caminho**, e **Ajustes › Geral** mostra a pasta. **Exportar lista**, na aba Orçamentos, grava uma linha de CSV por orçamento listado, com nome até o minuto (`quotes-AAAA-MM-DD-HHMM.csv`). Os CSV usam ";" e vírgula decimal em português, espanhol, alemão, polonês, russo e italiano, como o Excel espera, e "," com "." nos outros idiomas; **Ajustes › Geral › Separador do CSV** muda isso. Nomes de coluna, tipos de linha e yes/no ficam em inglês; os nomes dos itens seguem o idioma da página. |
 | | Valores iniciais | Em BRL, USD e EUR todo custo começa com um valor típico (preço do kWh, mão de obra, preço e vida útil da impressora, 5% de falha, 100% de markup). Outras moedas começam vazias. |
 | | Ajustes | Uma página com todos os grupos (conexões, custos, preço, canais de venda, impressoras, folha de orçamento, geral) e um índice que leva a cada um. As alterações são salvas sozinhas. |
 | | Moeda e tema | Qualquer moeda, vinda do Spoolman ou definida nos Ajustes. A página segue os temas escuro e claro do OrcaSlicer, em lima com uma barra verde-escura; os dois são conferidos no Chrome headless, ainda não numa execução registrada dentro do OrcaSlicer. |
@@ -273,7 +273,7 @@ Fatie uma mesa no OrcaSlicer, use **Atualizar** ou importe um `.gcode.3mf` fatia
 
 ## 🌍 Idiomas
 
-Português do Brasil, inglês, espanhol, alemão, chinês simplificado, polonês e russo. Com o idioma em Automático, segue o OrcaSlicer; nos Ajustes dá para escolher um.
+Português do Brasil, inglês, espanhol, alemão, chinês simplificado, polonês, russo e italiano. Com o idioma em Automático, segue o OrcaSlicer; nos Ajustes dá para escolher um.
 
 ## 🧩 Mais plugins do bloodf
 

@@ -248,7 +248,7 @@ Do: open a saved quote in German.
 
 See: the banner title reads "Angebot Nr. … · gespeichert am …" in one piece (not cut at "Nr.").
 
-Do: select Automatic while Orca uses Portuguese and the browser/system uses English; reopen the plugin. Repeat with Orca in Spanish, German, Polish, Russian and Chinese (Simplified, then Traditional). Then select English explicitly.
+Do: select Automatic while Orca uses Portuguese and the browser/system uses English; reopen the plugin. Repeat with Orca in Spanish, German, Polish, Russian, Italian and Chinese (Simplified, then Traditional). Then select English explicitly.
 
 See: Automatic follows Orca's language when `app_language()` is available (Traditional Chinese shows Simplified Chinese; any other language shows English). The explicit English preference wins. Hosts without that API fall back to the browser language. Currency and saved quotes stay unchanged.
 

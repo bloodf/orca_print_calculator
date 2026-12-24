@@ -1,5 +1,5 @@
 // Every UI string, once per key: [en, pt-BR]. A one-item row means pt-BR is the same text. Plural keys end in _one / _other (see i18n.ts).
-// Spanish, German, Simplified Chinese, Polish and Russian are one file each (es.ts, de.ts, zh-CN.ts, pl.ts, ru.ts), typed by MessageKey: a missing or extra key
+// Spanish, German, Simplified Chinese, Polish, Russian and Italian are one file each (es.ts, de.ts, zh-CN.ts, pl.ts, ru.ts, it.ts), typed by MessageKey: a missing or extra key
 // there does not compile. tests/i18n.test.ts checks placeholders match in every language, and that no value is empty.
 export const messages = {
   "app.name": ["Orca Print Calculator"],
@@ -40,6 +40,7 @@ export const messages = {
   "lang.zh": ["简体中文"],
   "lang.pl": ["Polski"],
   "lang.ru": ["Русский"],
+  "lang.it": ["Italiano"],
   "printer.estimated": ["Estimated", "Estimado"],
   "printer.power": ["Average power", "Potência média"],
   "printer.powerHelp": ["Smart-plug kWh ÷ print hours × 1000", "kWh da tomada inteligente ÷ horas de impressão × 1000"],
@@ -465,7 +466,7 @@ export const messages = {
   "export.sep.auto": ["Auto, from the language", "Automático, pelo idioma"],
   "export.sep.comma": ["Comma, decimal point (1234.50)", "Vírgula, ponto decimal (1234.50)"],
   "export.sep.semicolon": ["Semicolon, decimal comma (1234,50)", "Ponto e vírgula, vírgula decimal (1234,50)"],
-  "export.separatorHelp": ["Auto uses semicolons for Portuguese, Spanish, German, Polish and Russian, where Excel expects them. Column names stay in English.", "O automático usa ponto e vírgula em português, espanhol, alemão, polonês e russo, onde o Excel espera isso. Os nomes das colunas ficam em inglês."],
+  "export.separatorHelp": ["Auto uses semicolons for Portuguese, Spanish, German, Polish, Russian and Italian, where Excel expects them. Column names stay in English.", "O automático usa ponto e vírgula em português, espanhol, alemão, polonês, russo e italiano, onde o Excel espera isso. Os nomes das colunas ficam em inglês."],
   "empty.plate.title": ["Slice to see a price", "Fatie para ver o preço"],
   "empty.plate.body": ["Slice the project in OrcaSlicer. Each plate shows up here with its time, filament and cost.", "Fatie o projeto no OrcaSlicer. Cada placa aparece aqui com tempo, filamento e custo."],
   "empty.project.title": ["Open a project to price it", "Abra um projeto para precificar"],

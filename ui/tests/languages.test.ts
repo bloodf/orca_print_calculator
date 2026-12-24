@@ -1,4 +1,4 @@
-// The mounted page in Spanish, German, Simplified Chinese, Polish and Russian: every tab, the help dialog (the foundation's own strings), the quote
+// The mounted page in Spanish, German, Simplified Chinese, Polish, Russian and Italian: every tab, the help dialog (the foundation's own strings), the quote
 // sheet and its HTML export, and the sentences built from parts. Driven through the real bridge by the dev mock host.
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { h, nextTick, type App as VueApp } from "vue";
@@ -9,6 +9,7 @@ import { date, quoteNo } from "../src/format";
 import { currentLocale, LOCALES, setLocale, t, type Locale } from "../src/i18n";
 import { de } from "../src/i18n/de";
 import { es } from "../src/i18n/es";
+import { it as itIT } from "../src/i18n/it";
 import { column } from "../src/i18n/messages";
 import { pl } from "../src/i18n/pl";
 import { ru } from "../src/i18n/ru";
@@ -23,7 +24,7 @@ import { clearToasts } from "@orca-plugins/ui-foundation/src/components/toast";
 // host -> page delivery in the real injected shape (window.__orcaDispatch calls every registered callback)
 const dispatchToPage = (m: unknown): void => (window as unknown as { __orcaDispatch: (x: unknown) => void }).__orcaDispatch(m);
 const en = column(0);
-const ADDED = { es, de, "zh-CN": zhCN, pl, ru } as const;
+const ADDED = { es, de, "zh-CN": zhCN, pl, ru, it: itIT } as const;
 type Added = keyof typeof ADDED;
 const LANGS = Object.keys(ADDED) as Added[];
 
@@ -105,7 +106,7 @@ describe.each(LANGS)("the page in %s", (lang) => {
     expect(select, "the select shows the chosen language").toBeDefined();
     select!.closest<HTMLElement>(".oui-select")!.click();
     await tick(50);
-    expect([...document.querySelectorAll("[role=option]")].map((o) => o.textContent?.trim())).toEqual([d["lang.auto"], "English", "Português (Brasil)", "Español", "Deutsch", "简体中文", "Polski", "Русский"]);
+    expect([...document.querySelectorAll("[role=option]")].map((o) => o.textContent?.trim())).toEqual([d["lang.auto"], "English", "Português (Brasil)", "Español", "Deutsch", "简体中文", "Polski", "Русский", "Italiano"]);
   });
   test("the help dialog and the foundation's own strings follow", async () => {
     await boot("ok");
@@ -135,8 +136,8 @@ describe.each(LANGS)("the page in %s", (lang) => {
     const html = sheetHtml(sampleSheetModel({ shopName: "Studio Layer", footer: "", validityDays: 15, payment: "30" }, "EUR"));
     expect(html).toContain(`<html lang="${lang}">`);
     for (const key of ["sheet.date", "sheet.validUntil", "sheet.for", "sheet.item", "sheet.qty", "sheet.unitPrice", "sheet.amount", "sheet.subtotal", "sheet.total", "sheet.payment", "sheet.made", "sheet.sampleCustomer"] as const) expect(html, key).toContain(d[key]);
-    expect(html).toContain({ es: "Presupuesto n.º 0001", de: "Angebot Nr. 0001", "zh-CN": "报价单 #0001", pl: "Wycena nr 0001", ru: "Смета № 0001" }[lang]);
-    expect(html.replace(/[\u00a0\u202f]/g, " ")).toContain({ es: "90,00 €", de: "90,00 €", "zh-CN": "€90.00", pl: "90,00 €", ru: "90,00 €" }[lang]);
+    expect(html).toContain({ es: "Presupuesto n.º 0001", de: "Angebot Nr. 0001", "zh-CN": "报价单 #0001", pl: "Wycena nr 0001", ru: "Смета № 0001", it: "Preventivo n. 0001" }[lang]);
+    expect(html.replace(/[\u00a0\u202f]/g, " ")).toContain({ es: "90,00 €", de: "90,00 €", "zh-CN": "€90.00", pl: "90,00 €", ru: "90,00 €", it: "90,00 €" }[lang]);
     expect(html).not.toMatch(/Quote|Valid until|Unit price|Amount|Made with/);
   });
 });
@@ -154,7 +155,7 @@ describe("the foundation's own strings", () => {
 });
 
 describe("OrcaSlicer's language is followed while the setting is Auto", () => {
-  test.each([["es", "es"], ["de", "de"], ["zh_CN", "zh-CN"], ["zh_TW", "zh-CN"], ["pl_PL", "pl"], ["ru_RU", "ru"], ["ja", "en"]] as const)("OrcaSlicer in %s opens the page in %s", async (appLanguage, locale) => {
+  test.each([["es", "es"], ["de", "de"], ["zh_CN", "zh-CN"], ["zh_TW", "zh-CN"], ["pl_PL", "pl"], ["ru_RU", "ru"], ["it_IT", "it"], ["ja", "en"]] as const)("OrcaSlicer in %s opens the page in %s", async (appLanguage, locale) => {
     await boot("ok", appLanguage);
     expect(store.settings.language).toBe("auto");
     expect(currentLocale()).toBe(locale);
@@ -184,6 +185,7 @@ describe("sentences built from parts", () => {
     expect(names("de")).toBe("Einstellungen und Angebote"); // German nouns keep their capital
     expect(names("pl")).toBe("ustawienia i wyceny");
     expect(names("ru")).toBe("настройки и сметы");
+    expect(names("it")).toBe("impostazioni e preventivi");
     expect(names("zh-CN")).toBe("设置和报价列表");
     expect(filesText(["quotes"])).toBe("报价列表");
     expect(filesText([])).toBe("");
@@ -206,6 +208,10 @@ describe("sentences built from parts", () => {
     setLocale("ru");
     expect(lead(t("quote.openBanner", { no: quoteNo(42, "ru-RU"), date: date("2026-11-16T10:00:00Z", "ru-RU") })))
       .toEqual(["Смета № 0042 (сохранена 16 нояб. 2026 г.).", "Столы и цены — как при сохранении."]);
+    // "n. 0042" is an abbreviation before a number, not the end of the title.
+    setLocale("it");
+    expect(lead(t("quote.openBanner", { no: quoteNo(42, "it-IT"), date: date("2026-11-16T10:00:00Z", "it-IT") })))
+      .toEqual(["Preventivo n. 0042 · salvato il 16 nov 2026.", "Piatti e prezzi sono quelli salvati."]);
     setLocale("es");
     expect(lead(t("quote.openBanner", { no: quoteNo(42, "es"), date: "16 nov 2026" }))[0]).toBe("Presupuesto n.º 0042 · guardado el 16 nov 2026.");
   });

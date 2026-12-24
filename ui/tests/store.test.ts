@@ -51,9 +51,9 @@ describe("boot", () => {
     expect(S.currency.value).toBe("BRL");
     expect(S.selected.value?.ok).toBe(true);
   });
-  test("first-run currency follows the language: EUR for German, CNY for Chinese, BRL for Portuguese, USD otherwise", () => {
+  test("first-run currency follows the language: EUR for German and Italian, CNY for Chinese, BRL for Portuguese, USD otherwise", () => {
     const pick = (l: Parameters<typeof setLocale>[0]): string => { setLocale(l); return S.guessCurrency(); };
-    expect([pick("de"), pick("zh-CN"), pick("pl"), pick("ru"), pick("pt-BR"), pick("es"), pick("en")]).toEqual(["EUR", "CNY", "PLN", "RUB", "BRL", "USD", "USD"]);
+    expect([pick("de"), pick("zh-CN"), pick("pl"), pick("ru"), pick("it"), pick("pt-BR"), pick("es"), pick("en")]).toEqual(["EUR", "CNY", "PLN", "RUB", "EUR", "BRL", "USD", "USD"]);
   });
   test("a saved currency is kept whatever the language", async () => {
     const state = buildScenario("noSpoolman").state;

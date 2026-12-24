@@ -43,7 +43,7 @@ Quotes and exports stay on your computer. No telemetry. The optional Spoolman co
 
 ## Languages
 
-English, Brazilian Portuguese, Spanish, German, Simplified Chinese, Polish and Russian.
+English, Brazilian Portuguese, Spanish, German, Simplified Chinese, Polish, Russian and Italian.
 
 ## More plugins by bloodf
 

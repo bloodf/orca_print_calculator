@@ -11,7 +11,7 @@ beforeEach(() => { setLocale("en"); });
 
 describe("csvFormat", () => {
   test("auto follows the page language", () => {
-    for (const l of ["pt-BR", "es", "de", "pl", "ru"] as const) expect(csvFormat("auto", l), l).toEqual(SEMICOLON);
+    for (const l of ["pt-BR", "es", "de", "pl", "ru", "it"] as const) expect(csvFormat("auto", l), l).toEqual(SEMICOLON);
     for (const l of ["en", "zh-CN"] as const) expect(csvFormat("auto", l), l).toEqual(COMMA);
     expect(csvFormat(undefined, "de")).toEqual(SEMICOLON); // older settings files: auto
   });
