@@ -35,7 +35,7 @@ Under **Price**, enter **Pieces ordered**, select a channel and set the markup. 
 
 ![Keep quotes for the next order](https://raw.githubusercontent.com/bloodf/orca_print_calculator/main/assets/orca-cloud/orca_print_calculator-feature-04-quotes-en.png)
 
-Choose **Save quote** to keep the figures with a quote number. Reopen or duplicate a quote in **Quotes**. Use **Print quote** for a summary or an itemised sheet. Choose PDF in the print dialog or export CSV or HTML to the plugin’s exports folder.
+Choose **Save quote** to keep the figures with a quote number. Reopen or duplicate a quote in **Quotes**, where an optional part photo helps tell similar parts apart. Use **Print quote** for a summary or an itemised sheet. Choose PDF in the print dialog or export CSV or HTML to the plugin’s exports folder.
 
 ## Privacy
 

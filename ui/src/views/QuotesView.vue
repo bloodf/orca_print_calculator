@@ -6,7 +6,7 @@ import InputIcon from "@orca-plugins/ui-foundation/src/ui/InputIcon.vue";
 import InputText from "@orca-plugins/ui-foundation/src/ui/InputText.vue";
 import Menu from "@orca-plugins/ui-foundation/src/ui/Menu.vue";
 import { computed, ref } from "vue";
-import { OuiBanner, OuiEmpty, OuiIcon, OuiPanel, OuiToolbar, type OuiIconData } from "@orca-plugins/ui-foundation/src/components";
+import { OuiBanner, OuiEmpty, OuiIcon, OuiPanel, OuiThumb, OuiToolbar, type OuiIconData } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
 import { lead } from "../components/base/lead";
 import { count, date, money, percent, quoteNo, quoteTitle } from "../format";
@@ -83,7 +83,7 @@ const skipped = computed(() => lead(t("quotes.skipped", { n: store.skippedQuotes
           <tbody>
             <tr v-for="x in shown" :key="x.id">
               <td class="num no">{{ quoteNo(x.no, loc) }}</td>
-              <td><div class="what"><Button text severity="secondary" type="button" class="title" :disabled="unavailable(x, true)" :title="quoteTitle(x, loc)" data-quote-title @click="openQuote(x.id)"><span class="oui-strong oui-truncate">{{ quoteTitle(x, loc) }}</span></Button><span class="oui-meta oui-truncate cust">{{ x.customer || "—" }}</span></div></td>
+              <td><div class="item"><OuiThumb v-if="x.image" class="photo" :src="x.image" :size="40" :alt="t('quote.photoOf', { title: quoteTitle(x, loc) })" data-testid="quote-row-photo" /><div class="what"><Button text severity="secondary" type="button" class="title" :disabled="unavailable(x, true)" :title="quoteTitle(x, loc)" data-quote-title @click="openQuote(x.id)"><span class="oui-strong oui-truncate">{{ quoteTitle(x, loc) }}</span></Button><span class="oui-meta oui-truncate cust">{{ x.customer || "—" }}</span></div></div></td>
               <td class="num opt2">{{ date(x.updatedAt, loc) }}</td>
               <td class="num oui-num opt2">{{ count(x.summary.quantity, loc) }}</td>
               <td class="opt"><span class="oui-chip chan">{{ x.summary.channelName }}</span></td>
@@ -111,6 +111,7 @@ const skipped = computed(() => lead(t("quotes.skipped", { n: store.skippedQuotes
 .q-panel { width: 100%; max-width: 1280px; margin-inline: auto; }
 .last { padding: var(--oui-s1) var(--oui-s3); }
 .skipped { width: 100%; max-width: 1280px; margin-inline: auto; }
+.item { display: flex; align-items: center; gap: var(--oui-s2); min-width: 0; }
 .what { display: grid; gap: 1px; max-width: 340px; min-width: 0; }
 .what > * { display: block; }
 /* the title opens the quote too (the Open button stays for clarity): it reads as the title it is, underlined on hover */

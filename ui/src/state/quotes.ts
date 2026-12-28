@@ -162,7 +162,7 @@ function draftFromQuote(q: SavedQuote): Draft | undefined {
   try {
     const plates = Object.fromEntries(q.input.plates.map((p) => [p.index, { include: p.include, copies: p.copies }]));
     return {
-      ...newDraft(store.settings), quoteId: q.id, quoteRevision: stable(q), title: q.title, customer: q.customer, note: q.note, channelId: q.channelId,
+      ...newDraft(store.settings), quoteId: q.id, quoteRevision: stable(q), title: q.title, customer: q.customer, note: q.note, ...(q.image ? { image: q.image } : {}), channelId: q.channelId,
       quantity: q.input.quantity, unitsPerSet: q.input.unitsPerSet ?? 1, plates, extras: q.input.extras, discountTiers: q.input.discountTiers,
       needsReview: q.needsReview, overrides: {}, frozenPlates: q.plates, currency: q.currency, frozenInput: q.input, frozenDefaults: defaultsFromInput(q.input, safeDigits(q.currency)),
     };
@@ -192,8 +192,8 @@ function acceptReceipt(save: DraftSave, submitted: Draft, q: SavedQuote): void {
     save.resume = undefined;
   }
   save.suspended = undefined;
-  const { gen, title, customer, note, quantity, unitsPerSet, extras, discountTiers, plates } = local;
-  const form = { gen, title, customer, note, quantity, unitsPerSet, extras, discountTiers };
+  const { gen, title, customer, note, image, quantity, unitsPerSet, extras, discountTiers, plates } = local;
+  const form = { gen, title, customer, note, image, quantity, unitsPerSet, extras, discountTiers };
   // A live slice may have disappeared while waiting. Keep its issued controls and any later edits to them.
   const next = stable(local) === stable({ ...submitted, ...form, plates }) && Object.keys(plates).every((i) => i in frozen.plates)
     ? { ...frozen, ...form, plates: { ...frozen.plates, ...plates } }
@@ -337,7 +337,7 @@ async function doSave(asNew: boolean): Promise<SavedQuote | null> {
   const id = origin?.id ?? newKey("q");
   const body = JSON.parse(JSON.stringify({
     ...(hasInvalidFields.value || store.draft.needsReview ? { needsReview: true } : {}),
-    title: store.draft.title, customer: store.draft.customer, note: store.draft.note,
+    title: store.draft.title, customer: store.draft.customer, note: store.draft.note, ...(store.draft.image ? { image: store.draft.image } : {}),
     currency: currency.value, channelId: d.selectedChannelId, plates: d.snapshots, input: d.quoteInput,
     summary: { channelName: sel.name, price: sel.price, grandTotal: sel.grandTotal, marginBp: sel.marginBp, quantity: store.draft.quantity },
     sheet: sheetNow(), id, createdAt: origin?.createdAt ?? now, updatedAt: now,

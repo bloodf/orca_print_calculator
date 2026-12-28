@@ -3,6 +3,8 @@
 Standard library only. Nothing here imports `orca`, so it runs under plain unittest.
 Layout facts come from docs/spike.md.
 """
+import base64
+import binascii
 import contextlib
 import copy
 import errno
@@ -54,6 +56,10 @@ SETTINGS_FILE = "settings.json"
 QUOTES_FILE = "quotes.json"
 QUOTE_NUMBER_FILE = "quote-number.json"
 QUOTE_DELETIONS_FILE = "quote-deletions.json"
+# A quote's optional part photo (ui/src/state/pieceImage.ts): a small PNG or JPEG data URI, no path, no URL.
+QUOTE_IMAGE_MAX = 40000
+_QUOTE_IMAGE = re.compile(r"data:image/(png|jpeg);base64,([A-Za-z0-9+/]*={0,2})")
+_IMAGE_MAGIC = {"png": b"\x89PNG\r\n\x1a\n", "jpeg": b"\xff\xd8\xff"}
 STORE_LOCK_SUFFIX = ".lock"
 LOCK_WAIT = 10.0   # seconds a save waits for another window's lock before it fails with "timeout"
 LOCK_POLL = 0.05
@@ -1086,10 +1092,34 @@ def _deletions(path):
     raise CoreError("unreadable", QUOTE_DELETIONS_FILE)
 
 
+def valid_quote_image(value):
+    """A PNG or JPEG data URI of at most QUOTE_IMAGE_MAX characters whose bytes really start as one."""
+    if not isinstance(value, str) or len(value) > QUOTE_IMAGE_MAX:
+        return False
+    m = _QUOTE_IMAGE.fullmatch(value)
+    if not m:
+        return False
+    try:
+        data = base64.b64decode(m.group(2), validate=True)
+    except (binascii.Error, ValueError):
+        return False
+    return data.startswith(_IMAGE_MAGIC[m.group(1)])
+
+
+def check_quote_images(mine, disk):
+    """A row this save adds or changes may only carry a valid photo. A row sent back exactly as it is on disk
+    (an older or quarantined one) passes untouched: one bad row must not block every other save."""
+    stored = {_key(row): row for row in disk or [] if isinstance(row, dict)}
+    for row in mine:
+        if isinstance(row, dict) and "image" in row and not valid_quote_image(row["image"]) and stored.get(_key(row)) != row:
+            raise CoreError("bad_image", QUOTES_FILE)
+
+
 def prepare_quotes(path, base, mine, disk, settings, undo, legacy_versions=None):
     """Under the quote lock, reject a conflicting snapshot before changing either counter.
     Only the page that published a delete can restore that exact revision. The record on disk
     contains hashed ids and deletion tokens only. The page keeps the revision digest in memory."""
+    check_quote_images(mine, disk)
     old, sent, live = map(_numbered_rows, (base, mine, disk))
     for key, row in sent.items():
         before, current = old.get(key), live.get(key)

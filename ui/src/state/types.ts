@@ -97,6 +97,8 @@ export type SavedQuote = {
   summary: { channelName: string; price: number; grandTotal: number; marginBp: number; quantity: number };
   /** Shop name, footer and validity as they were at save time. Absent on quotes saved before this field existed (the sheet then uses today's settings). */
   sheet?: SheetDetails;
+  /** Optional photo of the part (state/pieceImage.ts): only to find the quote again. Never priced, never on customer documents. */
+  image?: string;
 };
 export type Draft = {
   needsReview?: boolean;
@@ -104,6 +106,8 @@ export type Draft = {
   gen: number;
   initialTitle?: string;
   quoteId: string | null; title: string; customer: string; note: string;
+  /** The part photo saved with the quote; absent = none. */
+  image?: string;
   /** Exact row opened or saved by this draft. Follows draft Undo, never sent to the host. */
   quoteRevision?: string;
   channelId: string; quantity: number; unitsPerSet: number;

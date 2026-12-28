@@ -67,13 +67,13 @@ export const draftConflict = computed(() => {
 /** A newer row with the same id is not the saved record behind the working quote. */
 export const savedOf = (): SavedQuote | null => draftConflict.value ? null : pendingSave.value?.expected ?? activeRow.value ?? null;
 
-/** Working quote differs from its saved record (price inputs, channel, currency, title, customer, note, or a confirmed zero). */
+/** Working quote differs from its saved record (price inputs, channel, currency, title, customer, note, part photo, or a confirmed zero). */
 export function isDirty(): boolean {
   if (pendingSave.value) return true;
   const q = savedOf();
   const d = store.draft;
   return !q || !!q.needsReview !== (!!d.needsReview || hasInvalidFields.value)
-    || q.title !== d.title || q.customer !== d.customer || q.note !== d.note
+    || q.title !== d.title || q.customer !== d.customer || q.note !== d.note || (q.image ?? "") !== (d.image ?? "")
     // Opening supplies one for an omitted unitsPerSet. Only this comparison uses that default, never the revision or save base.
     || stable(q.input.unitsPerSet === undefined ? { ...q.input, unitsPerSet: 1 } : q.input) !== stable(derived.value.quoteInput)
     || q.channelId !== derived.value.selectedChannelId || q.currency !== currency.value // the input holds every compared channel, not which one is sold
@@ -82,7 +82,7 @@ export function isDirty(): boolean {
 
 /** What the user typed or chose in a draft, minus plate controls still at their defaults (the list creates those on its own). */
 const workOf = (d: Draft) => ({
-  title: d.title, customer: d.customer, note: d.note, channelId: d.channelId, quantity: d.quantity, unitsPerSet: d.unitsPerSet,
+  title: d.title, customer: d.customer, note: d.note, image: d.image ?? "", channelId: d.channelId, quantity: d.quantity, unitsPerSet: d.unitsPerSet,
   plates: Object.fromEntries(Object.entries(d.plates).filter(([, c]) => !(c.include && c.copies === 1))),
   overrides: d.overrides, extras: d.extras, discountTiers: d.discountTiers, frozenPlates: d.frozenPlates, frozenInput: d.frozenInput ?? null,
 });

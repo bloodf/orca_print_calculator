@@ -3,6 +3,16 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.19.0] - 2026-12-28
+
+### Please test
+- Open a quote, press **Add photo** under the title and customer, and pick a photo of the part (PNG, JPEG or WebP): a small preview appears. Save the quote: in **Quotes** its row shows the photo beside the title, and quotes without a photo look as before.
+- Reopen that quote, press **Change photo** or **Remove photo** and save again: the list follows, the quote keeps its number and the price does not change. **Remove photo** offers Undo.
+- Duplicate a quote with a photo: the copy keeps it. Print the quote and export it as CSV: neither shows the photo.
+
+### Added
+- Optional part photo on a quote, for a sliced plate or a manual entry, to find similar parts (vases and the like) again in **Quotes**. **Add photo** beside the title and customer takes a PNG, JPEG or WebP file up to 5 MB and keeps only a small JPEG copy (at most 160 px, 40,000 characters as text) with the quote: not the original file and not where it was. **Change photo** and **Remove photo** edit it, with Undo on remove; Open and Duplicate keep it. The photo never changes the price and is not put on the quote sheet, the PDF or the CSV. The page and the host both refuse anything else (another format, a link, a file path, or a larger image); a quote saved before keeps working, and a damaged photo on disk keeps that quote aside untouched without blocking other saves. All seven languages.
+
 ## [0.18.0] - 2026-12-24
 
 ### Please test

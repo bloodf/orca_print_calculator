@@ -29,11 +29,15 @@ export HOSTMOCK_OUT="$PWD/dist/audit-hostmock"
 pnpm -C ui exec vite build --config e2e/hostmock.config.mjs
 "$wrapper" orca_print_calculator node ui/e2e/verify-artifact.mjs ui/dist/index.html "$HOSTMOCK_OUT/hostmock.js" dist/artifact-check
 "$wrapper" orca_print_calculator node ui/e2e/verify-batch.mjs ui/dist/index.html "$HOSTMOCK_OUT/hostmock.js"
+"$wrapper" orca_print_calculator node ui/e2e/verify-piece-photo.mjs ui/dist/index.html "$HOSTMOCK_OUT/hostmock.js"
 ```
 
 The second check reads the browser accessibility tree in all eight languages on both sides of the batch table breakpoints. It tests
 a three-piece order that needs a ten-piece run, then an exact multiple. The order loses money in the first
 case while the unit margin stays positive. Both compact and full layouts must expose the cost and total.
+The part photo check, in English and Brazilian Portuguese, picks a large photo drawn in the page, saves the quote and checks the
+stored thumbnail (a JPEG of 160 px, at most 40,000 characters, no file name), the unchanged price, the thumbnail in Quotes beside an
+older quote without one, the SVG refusal, and Remove photo.
 These checks use the packaged HTML with its content security policy. Native print dialogs and screen
 reader speech still need a host walkthrough.
 

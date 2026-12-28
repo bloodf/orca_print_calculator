@@ -88,6 +88,7 @@ The plugin is on Orca Cloud: [cloud.orcaslicer.com/p/521c07cf6de2](https://cloud
 | | Rounding and minimum | A minimum order amount and four rounding modes: Exact, Round to 3 significant digits, Ends in 9, Ends in 0 or 5. Rounding always goes up. |
 | | Batch pricing | Quantity, discount tiers and a table with unit cost, unit price, order total, order profit and margin per tier. |
 | | Quote sheet | **Print quote** opens an itemised or summary sheet and the print dialog, where you can save a PDF. The sheet carries your logo, company details, payment terms and accent colour. |
+| | Part photo | Optional. **Add photo** beside the title and customer of a quote, on a sliced or a manual entry, keeps a small copy (a JPEG of at most 160 px, from a PNG, JPEG or WebP file up to 5 MB) with the quote, shown beside it in **Quotes** so similar parts, like vases, are easy to tell apart. **Change photo** and **Remove photo** edit it; Open and Duplicate keep it. The photo does not change the price and is never put on the quote sheet, the PDF or the CSV. Only the small copy is saved, not the original file or where it was. |
 | | Export | CSV and HTML files go to the `exports` folder in the plugin's data folder. The path of the last export stays under the export buttons with **Copy path**, and **Settings › General** shows the folder. **Export list** in the Quotes tab writes one CSV row per quote shown, named to the minute (`quotes-YYYY-MM-DD-HHMM.csv`). CSV files use ";" and a decimal comma in Portuguese, Spanish, German, Polish, Russian and Italian, where Excel expects them, and "," with "." otherwise; **Settings › General › CSV separator** changes it. Column names, row kinds and yes/no stay in English; item names follow the page language. |
 | | Starting values | In BRL, USD and EUR every cost starts with a typical value (price per kWh, labour rate, printer price and lifetime, 5% failure rate, 100% markup). Other currencies start empty. |
 | | Settings | One page with every group (connections, costs, pricing, sales channels, printers, quote sheet, general) and an index that jumps to each. Changes save on their own. |
@@ -132,7 +133,7 @@ Its data folder is under `orca_plugins/plugin_data/` inside OrcaSlicer's data fo
 
 | File | What it holds |
 |---|---|
-| `settings.json`, `quotes.json` | Your settings and saved quotes. Each file is capped at 16 MiB when saved; if quotes grow past that, delete old ones. |
+| `settings.json`, `quotes.json` | Your settings and saved quotes, with the small part photo of a quote that has one (at most 40,000 characters each). Each file is capped at 16 MiB when saved; if quotes grow past that, delete old ones. |
 | `quote-number.json` and its `.bak` copy | The next available quote number. Deleting a quote or resetting settings keeps this counter. An interrupted save may skip a number. |
 | `quote-deletions.json` | A hash of each deleted quote ID and a random marker. This keeps another window from bringing back a deleted quote. Only the window that deleted that revision can undo it. Keep this file with your saved quotes when moving or restoring them. |
 | `exports/` | CSV and HTML exports. If a name is taken, the next file gets `-2`, `-3` and so on. **Copy path** uses the new name. |

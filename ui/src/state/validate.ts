@@ -1,6 +1,7 @@
 // Shape checks for data read from disk: a hand-edited or older file must never crash a view, only lose the bad row.
 import { PRETTY_MODES } from "../engine/quotePricing";
 import { computeQuote, type QuoteInput, type QuoteResult } from "../engine/quote";
+import { validPieceImage } from "./pieceImage";
 import type { SavedQuote } from "./types";
 
 type Rec = Record<string, unknown>;
@@ -53,6 +54,7 @@ export function draftEstimate(input: QuoteInput): QuoteResult {
 export function isSavedQuote(q: unknown): q is SavedQuote {
   if (!isRec(q) || !str(q.id) || !Number.isInteger(q.no) || (q.no as number) < 1 || !str(q.createdAt) || !str(q.updatedAt)) return false;
   if (!str(q.title) || !str(q.customer) || !str(q.note) || !str(q.channelId) || !optBool(q.needsReview)) return false;
+  if (q.image !== undefined && !validPieceImage(q.image)) return false; // kept on disk untouched and counted, like any bad row
   if (typeof q.currency !== "string" || !/^[A-Za-z]{3}$/.test(q.currency)) return false; // anything else makes Intl throw on every money cell
   if (!arr(q.plates) || !q.plates.every(isPlate)) return false;
   const i = q.input;

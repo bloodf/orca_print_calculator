@@ -455,7 +455,7 @@ type SpoolerInfo = { url: string | null; presetToFilament: Record<string, number
 type HostState = { host: HostInfo; plates: HostPlate[]; settings: Settings | null; quotes: SavedQuote[] | null; spooler: SpoolerInfo };
 ```
 
-Settings and quotes (opaque JSON to Python; the schema lives here once):
+Settings and quotes (opaque JSON to Python, except that a quote's `image` must pass `core.valid_quote_image` when a save adds or changes it; the schema lives here once):
 
 ```ts
 type Lang = "auto" | "en" | "pt-BR";
@@ -497,9 +497,10 @@ type SavedQuote = {
   currency: string; channelId: string; plates: PlateSnapshot[];
   input: QuoteInput;                                         // frozen; reopening recomputes from this exactly
   summary: { channelName: string; price: number; grandTotal: number; marginBp: number; quantity: number };
+  image?: string;                                            // optional part photo: PNG/JPEG data URI ≤ 40,000 chars (state/pieceImage.ts)
 };
 type Draft = {
-  quoteId: string | null; title: string; customer: string; note: string;
+  quoteId: string | null; title: string; customer: string; note: string; image?: string;
   channelId: string; quantity: number; unitsPerSet: number;
   plates: Record<number, { include: boolean; copies: number }>;
   overrides: Partial<Record<OverridableKey, unknown>>;       // keys of Defaults the user changed for this quote
