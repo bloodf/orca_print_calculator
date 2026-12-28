@@ -2,7 +2,7 @@
 
 The text of the plugin page on Orca Cloud: <https://cloud.orcaslicer.com/p/521c07cf6de2>. Paste the block as it is. The images to upload with it are listed in [release.md](release.md#orca-cloud-listing).
 
-The listing is English only and stays well under Orca Cloud's 4000 characters; the full description is [README.md](../README.md). The feature images are linked from the `main` branch of this repository, so they show once the files are on `main`. The screenshots inside them are the plugin's page in a browser with sample data and a mock host, not captures from inside OrcaSlicer.
+The listing is English only and stays under Orca Cloud's 4000 characters; the full description is [README.md](../README.md). The feature images are linked from the `main` branch of this repository, so they show once the files are on `main`. The screenshots inside them are the plugin's page in a browser with sample data and a mock host, not captures from inside OrcaSlicer.
 
 ```markdown
 Price an OrcaSlicer project from the sliced plates. Check filament, print time and costs, compare sales channels and save a numbered quote in your currency.
@@ -48,4 +48,6 @@ English, Brazilian Portuguese, Spanish, German, Simplified Chinese, Polish, Russ
 ## More plugins by bloodf
 
 [Organizer](https://cloud.orcaslicer.com/p/5bf381fd42d4) · [Embedder](https://cloud.orcaslicer.com/p/58222d4f9e52) · [Spooler](https://cloud.orcaslicer.com/p/50c35dcbd6f3) · [U1 Control](https://cloud.orcaslicer.com/p/55b8c347d443) · [Kobra Control](https://cloud.orcaslicer.com/p/59c786285255)
+
+Source only · [Flashforge Control](https://github.com/bloodf/flashforgecontrol) · [Creality Control](https://github.com/bloodf/crealitycontrol)
 ```
