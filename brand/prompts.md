@@ -1,8 +1,8 @@
 # Image-generation prompts
 
-The mark and the tab icon are **vector-composed** (`brand/src/build.mjs`); the SVG is the source of truth for the mark. The prompts below are for exploring variants of the mark and the empty-state illustrations with an image model.
+The approved calculator icon is supplied as SVG and PNG files. Use the files listed in [BRAND.md](BRAND.md) for every size. The prompts below are historical references for the illustrations and the retired price tag.
 
-The store tile, the listing, social and README images are generated photographs. Their exact prompts are recorded per file in `assets/marketing/asset-manifest.json`, and the screenshots inside them are real captures of the plugin's page (sample data, mock host, not inside OrcaSlicer).
+The original workshop photo prompts are recorded in `assets/marketing/asset-manifest.json`. The current sources include the approved calculator icon. The screenshots show the plugin with sample data from the mock host.
 
 ## Shared style block (append to every prompt)
 ```
@@ -10,7 +10,7 @@ Brand: "Print Calculator", an OrcaSlicer plugin that prices 3D prints. Palette: 
 Negative prompt: glossy 3D render, gradient, glow, drop shadow, robot, AI motif, sparkle, orca/whale mascot, coins, dollar-sign clipart, emoji, stock photo, hands, watermark, misspelled or extra text; no text unless stated.
 ```
 
-## 1. Logo mark
+## 1. Retired logo mark
 ```
 Size: 1024x1024. Background: transparent.
 Minimal logo mark: a price tag pointing left, drawn as a single outline (flat right edge, angled left point), stroke weight about 8% of the mark's width, round caps and joins. A solid circular punch hole sits inside the left point. To the right of the hole, two short parallel horizontal bars (layer lines) stacked with a gap equal to the stroke weight. Single color deep green #446600. Geometric, optically centered, legible at 16px, nothing else.
@@ -18,7 +18,7 @@ Negative prompt: shading, ring or circle around the tag, spool, string, text, ar
 ```
 
 ## 2. Tab icon
-The store tile at 40x40, no prompt of its own: `brand/plugin-icon.png`. The header glyph `ui/src/icon.svg` is hand-authored: same geometry as the mark, 24x24 viewBox, `stroke-width="1.5"`, round caps and joins, `currentColor`.
+Use the approved 40×40 PNG for `brand/plugin-icon.png` and the complete SVG for `ui/src/icon.svg`.
 
 ## 3. Empty-state illustrations (x3)
 ```

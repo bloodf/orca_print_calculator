@@ -5,13 +5,14 @@ export the listing sizes.
     python3 scripts/brand_assets.py <shots dir>       # needs Pillow; not part of the plugin build or of CI
 
 <shots dir> holds the captures written by ui/e2e/brand-shots.mjs (mock host, sample data, headless Chrome).
-Sources are the native generated images in assets/marketing/source/; they are never modified. Every export is
+Sources are the approved workshop images and the 512 px icon in assets/marketing/source/; they are never modified. Every export is
 recorded in assets/marketing/asset-manifest.json under "exports" (source, screenshot, operation, size, bytes, date).
 """
 import datetime
 import hashlib
 import json
 import pathlib
+import shutil
 import sys
 
 from PIL import Image, ImageChops, ImageDraw, ImageOps
@@ -107,13 +108,19 @@ def main():
     for name, shot, target, size in jobs():
         source = SOURCE / ("%s-%s.png" % (ID, name))
         entry = {"file": target, "source": str(source.relative_to(ROOT).as_posix())}
-        if shot:
-            im, box = composite(source, shots / (shot + ".png"))
-            entry["screenshot"] = shot + ".png"
-            entry["operation"] = "screenshot scaled to cover the empty square at %d,%d %dx%d of the source and clipped to its rounded corners; " % (box[0], box[1], box[2] - box[0], box[3] - box[1])
-        else:
-            im = Image.open(source).convert("RGB")
-            entry["operation"] = ""
+        if not shot:
+            with Image.open(source) as tile:
+                if tile.size != size or tile.format != "PNG" or source.stat().st_size > MAX_BYTES:
+                    raise SystemExit("invalid store icon")
+            (ROOT / target).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, ROOT / target)
+            entry.update(operation="copy approved PNG unchanged", width=size[0], height=size[1], date=today,
+                         bytes=source.stat().st_size, sha256=hashlib.sha256(source.read_bytes()).hexdigest())
+            exports.append(entry)
+            continue
+        im, box = composite(source, shots / (shot + ".png"))
+        entry["screenshot"] = shot + ".png"
+        entry["operation"] = "screenshot scaled to cover the empty square at %d,%d %dx%d of the source and clipped to its rounded corners; " % (box[0], box[1], box[2] - box[0], box[3] - box[1])
         if im.width * size[1] != im.height * size[0]:
             entry["operation"] += "centre crop to the aspect of %dx%d; " % size
         entry["operation"] += "Lanczos resize from %dx%d" % im.size

@@ -102,6 +102,14 @@ describe("SpoolmanStatus", () => {
 });
 
 describe("AppHeader", () => {
+  test("shows the full calculator artwork beside the accessible app name", () => {
+    seed();
+    const r = mount(AppHeader, { view: "calc" });
+    const icon = r.querySelector<HTMLImageElement>(".oui-appbar-mark img");
+    expect(icon?.getAttribute("src")).toMatch(/^data:image\/svg\+xml/);
+    expect(icon?.getAttribute("alt")).toBe("");
+    expect(r.querySelector("h1")?.textContent).toBe(t("app.short"));
+  });
   test("shows project name and printer chip; the currency sits on the price panel; the language select lives in Settings, not here", async () => {
     seed();
     const r = mount(AppHeader, { view: "calc" });

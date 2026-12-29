@@ -1,1 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" ><g transform="translate(64 64) scale(37.333333333333336)"><path d="M2.75 12L8 6.25H21.25V17.75H8Z" fill="none" stroke="#446600" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.75" cy="12" r="1.25" fill="#446600"/><path d="M12 9.6H18M12 14.4H18" fill="none" stroke="#446600" stroke-width="1.5" stroke-linecap="round"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+<title id="title">Print Calculator</title>
+<defs>
+  <linearGradient id="enamel" x1=".22" x2=".78" y2="1">
+    <stop stop-color="#93cc35"/><stop offset=".5" stop-color="#498609"/><stop offset="1" stop-color="#23520e"/>
+  </linearGradient>
+  <linearGradient id="rim" x2="0" y2="1">
+    <stop stop-color="#fff" stop-opacity=".43"/><stop offset=".4" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#112e0b" stop-opacity=".36"/>
+  </linearGradient>
+  <linearGradient id="ice" x2=".25" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#d8f5ae"/></linearGradient>
+  <linearGradient id="signal" x2=".2" y2="1"><stop stop-color="#fff6aa"/><stop offset="1" stop-color="#ffc74f"/></linearGradient>
+  <linearGradient id="well" x2="0" y2="1"><stop stop-color="#112e0b"/><stop offset="1" stop-color="#23520e"/></linearGradient>
+  <filter id="lift" x="-40%" y="-40%" width="180%" height="200%" color-interpolation-filters="sRGB">
+    <feDropShadow dx="0" dy="4" stdDeviation="3.3" flood-color="#112e0b" flood-opacity=".38"/>
+    <feDropShadow dx="0" dy="1.2" stdDeviation=".35" flood-color="#112e0b" flood-opacity=".28"/>
+  </filter>
+</defs>
+<rect width="128" height="128" rx="30" fill="url(#enamel)"/>
+<rect x="1" y="1" width="126" height="126" rx="29" fill="none" stroke="url(#rim)" stroke-width="1.5"/>
+<g filter="url(#lift)" fill="#fff" stroke-linecap="round" stroke-linejoin="round">
+<rect x="29" y="18" width="70" height="92" rx="14" fill="url(#ice)"/>
+<rect x="29" y="18" width="70" height="87" rx="14"/>
+<rect x="39" y="29" width="50" height="20" rx="5" fill="url(#well)"/>
+<path d="M71 41H81" stroke="#fff6aa" stroke-width="4"/>
+<g fill="#498609">
+  <rect x="39" y="57" width="13" height="13" rx="4"/>
+  <rect x="57.5" y="57" width="13" height="13" rx="4"/>
+  <rect x="39" y="76" width="13" height="13" rx="4"/>
+  <rect x="57.5" y="76" width="13" height="13" rx="4"/>
+</g>
+<rect x="76" y="57" width="13" height="32" rx="5" fill="url(#signal)"/>
+</g>
+</svg>

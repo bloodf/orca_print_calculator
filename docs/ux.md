@@ -394,7 +394,7 @@ the button carries the label). "dot(x,y)" = `<circle cx cy r="1" fill="currentCo
 
 | Name | Paths |
 |---|---|
-| `mark` | the app glyph: copy `ui/src/icon.svg` geometry |
+| `mark` | the complete `ui/src/icon.svg` image in the app bar, separate from action icons |
 | `chevron-down` | `M6 9l6 6 6-6` |
 | `chevron-right` | `M9 6l6 6-6 6` |
 | `arrow-left` | `M19 12H5M11 6l-6 6 6 6` |
@@ -562,7 +562,7 @@ labor rate. Channels: compared ∪ selected defs through `toChannelInput`; inval
 
 #### AppHeader (T4.4) — `AppHeader.vue`, `PrinterChip.vue`, `SpoolmanStatus.vue`
 
-Layout, 44px, flex, gap 12, padding 0 12 (16 at W/X): `[mark 20px] [Segmented tabs: Calculator | Quotes |
+Layout, 44px, flex, gap 12, padding 0 12 (16 at W/X): `[mark 26px] [Segmented tabs: Calculator | Quotes |
 Settings] [project name, flex 1, truncate, muted; hidden at M and N] [PrinterChip] [SpoolmanStatus] [Currency
 chip] [Help]`. (UX fixes: the language select left the header; it is only in Settings > Language and currency, which the currency chip opens.)
 

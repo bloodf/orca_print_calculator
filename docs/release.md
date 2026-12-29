@@ -68,20 +68,20 @@ The page is <https://cloud.orcaslicer.com/p/521c07cf6de2>. Its text is in [orca-
 
 | Slot | File | Size | Bytes |
 |---|---|---|---|
-| Plugin icon (store tile) | `assets/orca-cloud/orca_print_calculator-tile.png` | 512×512 | 187,848 |
-| Main image | `assets/orca-cloud/orca_print_calculator-main-en.png` | 1600×900 | 1,287,256 |
-| Main image, square | `assets/orca-cloud/orca_print_calculator-main-square-en.png` | 900×900 | 837,024 |
-| Gallery 1: filament cost | `assets/orca-cloud/orca_print_calculator-feature-01-filament-en.png` | 1600×900 | 1,261,060 |
-| Gallery 2: machine, energy and labour | `assets/orca-cloud/orca_print_calculator-feature-02-costs-en.png` | 1600×900 | 1,292,160 |
-| Gallery 3: price with margin | `assets/orca-cloud/orca_print_calculator-feature-03-price-en.png` | 1600×900 | 1,241,942 |
-| Gallery 4: saved quotes | `assets/orca-cloud/orca_print_calculator-feature-04-quotes-en.png` | 1600×900 | 1,225,523 |
-| GitHub social preview | `assets/social/orca_print_calculator-social-preview-en.png` | 1280×640 | 790,956 |
-| README hero, dark | `assets/readme/orca_print_calculator-hero-dark-en.png` | 1600×900 | 1,253,371 |
-| README hero, light | `assets/readme/orca_print_calculator-hero-light-en.png` | 1600×900 | 1,305,687 |
+| Plugin icon (store tile) | `assets/orca-cloud/orca_print_calculator-tile.png` | 512×512 | 149,394 |
+| Main image | `assets/orca-cloud/orca_print_calculator-main-en.png` | 1600×900 | 1,285,668 |
+| Main image, square | `assets/orca-cloud/orca_print_calculator-main-square-en.png` | 900×900 | 834,817 |
+| Gallery 1: filament cost | `assets/orca-cloud/orca_print_calculator-feature-01-filament-en.png` | 1600×900 | 1,259,820 |
+| Gallery 2: machine, energy and labour | `assets/orca-cloud/orca_print_calculator-feature-02-costs-en.png` | 1600×900 | 1,290,184 |
+| Gallery 3: price with margin | `assets/orca-cloud/orca_print_calculator-feature-03-price-en.png` | 1600×900 | 1,240,368 |
+| Gallery 4: saved quotes | `assets/orca-cloud/orca_print_calculator-feature-04-quotes-en.png` | 1600×900 | 1,223,825 |
+| GitHub social preview | `assets/social/orca_print_calculator-social-preview-en.png` | 1280×640 | 790,143 |
+| README hero, dark | `assets/readme/orca_print_calculator-hero-dark-en.png` | 1600×900 | 1,251,382 |
+| README hero, light | `assets/readme/orca_print_calculator-hero-light-en.png` | 1600×900 | 1,302,461 |
 
 The GitHub social preview is set in the repository settings, not on Orca Cloud. The README heroes are listed for completeness. The listing images are English only; the Portuguese feature, hero and screenshot files are exported too, for README.pt-BR.md.
 
-Each image is a generated photograph whose empty square holds a real screenshot of the plugin's page (sample data, mock host, not captured inside OrcaSlicer). The native images are in `assets/marketing/source/`, and `assets/marketing/asset-manifest.json` records the source, screenshot, operation, size, bytes and date of every export. To redo them after an interface change, see [development.md](development.md#store-and-readme-images). The tab icon inside OrcaSlicer is the store tile at 40x40, `brand/plugin-icon.png`; after a new tile, export it again (Pillow, Lanczos, white surround made transparent).
+The workshop photographs use the approved calculator icon and a capture of the plugin with sample data from the mock host. Sources and export details, including checksums, are in `assets/marketing/asset-manifest.json`. See [development.md](development.md#store-and-readme-images) for the export steps. Upload the 512×512 store tile unchanged. The wheel uses the approved 40×40 export in `brand/plugin-icon.png`.
 
 ## Local gates
 

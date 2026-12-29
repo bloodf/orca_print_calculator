@@ -15,8 +15,8 @@ Since 0.5.0 the plugin is lime, the accent it has in the Orca UI foundation 4 fa
 
 | Token | Hex | Use |
 |---|---|---|
-| Deep green | `#446600` | The app band (same in both themes), the mark on light surfaces, fills under white text |
-| Lime | `#B9DC6C` | Mark, rules, bars, text and the price on graphite (dark-theme counterpart of deep green) |
+| Deep green | `#446600` | The app band (same in both themes), fills under white text |
+| Lime | `#B9DC6C` | Rules, bars, text and the price on graphite (dark-theme counterpart of deep green) |
 | Graphite | `#2B2B2B` | Dark surface for marketing images; text on light |
 | Off-white | `#FAFAFA` | Light surface; text on dark |
 | Muted (dark) | `#A8A8A8` | Secondary text on graphite |
@@ -53,13 +53,11 @@ Rule of thumb: on light, green text is `#446600`; on dark, it is `#B9DC6C`.
 - Plugin UI: Manrope, embedded by the shared foundation (`@orca-plugins/ui-foundation/src/fonts`, a `data:` font allowed by the page policy `font-src data:`). Tabular numerals for money and weights.
 
 ## Logo
-The mark: a price tag pointing left (the "price"), a punched hole at its point, two layer-line bars on the face (the "print"). 24x24 grid, 1.5 stroke, round caps and joins, single color. Spool meaning lives in the empty states and copy, not in the mark. Do not put a centered hub circle in a ring: that is the Spooler tab glyph.
-- Construction: tag `M2.75 12L8 6.25H21.25V17.75H8Z`; hole `circle (7.75,12) r1.25` solid; bars `M12 9.6H18M12 14.4H18` (y snapped to the 1.2 grid so edges land on whole pixels at 20px).
-- Files: `brand/logo.svg` (deep green `#446600`, for light), `brand/logo-dark.svg` (lime `#B9DC6C`, for graphite), `ui/src/icon.svg` (`currentColor`, the page header glyph, same geometry and 1.5 stroke as the interface icons).
-- Clear space: 1/4 of mark width on all sides. Minimum size: 16px. Wordmark lockup minimum 120px wide.
-- Lockup: mark left, wordmark right, gap = 1/3 mark width, vertically centered.
-- Store tile (`assets/orca-cloud/orca_print_calculator-tile.png`, 512x512): a deep green rounded square with the tag in white. It is the plugin icon: listings, the README and, as `brand/plugin-icon.png` (the tile at 40x40, white surround made transparent), the tab icon in OrcaSlicer. It differs from the mark: the hole is a ring, not a solid dot, the corners are rounder and the stroke is heavier. The construction above stays the source of truth for the mark.
-- Checked at 16px and 20px on `#2B2B2B` and `#FFFFFF`, beside the Spooler glyph (nearest-neighbour zoom): tag outline, hole and both bars stay separate at 20px; at 16px the bars are slightly soft but distinct.
+Use the same green calculator in both themes. The white keypad, yellow key, green background and rounded transparent corners are part of the artwork. Keep the original proportions and colours.
+- The SVG master is `brand/src/logo-mark-1024.svg`. Both logo SVGs and `ui/src/icon.svg` are identical copies.
+- The app bar displays the complete SVG at 26×26 beside the name. The page embeds it as an image so the gradients and shadow keep their SVG names and stay separate from the document.
+- Use the supplied 512×512 PNG for the Orca Cloud tile and the README, and the supplied 40×40 PNG for the OrcaSlicer tab. The workshop photographs use the 128×128 export.
+- The quote sheet keeps the shop's own logo.
 
 ## Do
 - Use the workshop photographs in `assets/` for listings, social and the README: olive printed parts on a graphite or light bench, the name and headline at the left, a real screenshot of the plugin's page in the square, the six plugin colours and "by bloodf" at the bottom.
@@ -69,17 +67,16 @@ The mark: a price tag pointing left (the "price"), a punched hole at its point, 
 - Show real-looking data: plates, grams, spool names, currency symbols.
 
 ## Don't
-- No mascots or orcas, sparkles, robots, coins or dollar-sign clipart anywhere. No gradients, glows or 3D on the mark or in the UI.
+- No mascots or orcas, sparkles, robots, coins or dollar-sign clipart anywhere. Keep the shading in the supplied artwork.
 - Do not edit a generated image outside its square, and do not crop its text.
 - No `#B9DC6C` on light; no `#446600` on dark; no amber except for a warning.
 - Do not recolor, outline, rotate, stretch or add effects to the mark; do not place it on busy imagery.
-- Do not fill the ring or merge the dot into the bars.
 - No emoji in the UI, in sentences or in the listing images.
 
 ## Asset index
-- Mark: `brand/logo.svg`, `logo-dark.svg`, `logo-512.png`, `logo-1024.png` (transparent), `ui/src/icon.svg`. The SVG source and the script are in `brand/src/` (`npm i --no-save sharp && node brand/src/build.mjs`).
+- Mark: `brand/logo.svg`, `logo-dark.svg`, `logo-512.png`, `logo-1024.png` (transparent), `ui/src/icon.svg`. Run `node brand/src/build.mjs <icons-directory>` with the approved SVG and PNG exports.
 - Orca Cloud: `assets/orca-cloud/orca_print_calculator-tile.png` (512x512), `-main-<lang>.png` and `-feature-01..04-*-<lang>.png` (1600x900), `-main-square-<lang>.png` (900x900).
 - README: `assets/readme/orca_print_calculator-hero-<dark|light>-<lang>.png` (1600x900) and the plain screenshots in `docs/screenshots/`.
 - GitHub social preview: `assets/social/orca_print_calculator-social-preview-<lang>.png` (1280x640).
-- Sources: the native generated images in `assets/marketing/source/`, with prompts, hashes and every export in `assets/marketing/asset-manifest.json`. `<lang>` is `en` or `pt-BR`. How to redo the exports: `docs/development.md`.
+- Sources: the approved workshop images and tile in `assets/marketing/source/`, with prompts, hashes and every export in `assets/marketing/asset-manifest.json`. `<lang>` is `en` or `pt-BR`. How to redo the exports: `docs/development.md`.
 - In the plugin: `ui/src/assets/calculator-quote.webp` (the empty-state illustration, from the foundation's illustration set).

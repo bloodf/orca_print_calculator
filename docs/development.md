@@ -55,7 +55,7 @@ Tests are mock-only (mock host, fixtures, a fake `orca` module, headless Chrome)
 
 ## Store and README images
 
-The listing, social and README images are generated photographs with an empty square, which is filled with a real screenshot of the plugin's page. The native images are in `assets/marketing/source/` and are never edited.
+The listing, social and README images are generated photographs with an empty square, which is filled with a real screenshot of the plugin's page. The workshop sources in `assets/marketing/source/` include the approved 128 px calculator icon. The exporter preserves those images and copies the 512 px store tile byte for byte.
 
 ```bash
 NODE_ENV=development pnpm -C ui exec vite build --mode development --outDir /tmp/opc-harness   # the page with the mock host
@@ -63,7 +63,7 @@ node ui/e2e/brand-shots.mjs /tmp/opc-harness/index.html /tmp/opc-shots          
 python3 scripts/brand_assets.py /tmp/opc-shots                                               # needs Pillow
 ```
 
-`ui/e2e/brand-shots.mjs` captures the screens (dark and light; English, plus Brazilian Portuguese for the README.pt-BR.md pictures; the listing itself is English only). `scripts/brand_assets.py` finds the empty square in each source from its pixels, scales the screenshot to cover it, clips it to the rounded corners, exports the listing sizes and records every export in `assets/marketing/asset-manifest.json`. Neither runs in CI, and neither touches the plugin build. `brand/src/build.mjs` regenerates the vector mark only.
+`ui/e2e/brand-shots.mjs` captures the screens (dark and light; English, plus Brazilian Portuguese for the README.pt-BR.md pictures; the listing itself is English only). `scripts/brand_assets.py` finds the empty square in each source from its pixels, scales the screenshot to cover it, clips it to the rounded corners, exports the listing sizes and records every export in `assets/marketing/asset-manifest.json`. Neither runs in CI, and neither touches the plugin build. To import the approved artwork, run `node brand/src/build.mjs <icons-directory>` with `orca_print_calculator.svg` and the `-1024.png`, `-512.png` and `-40.png` variants. This copies the files to the brand, page and store paths without re-encoding them. Set `BRAND_DIR` to write just the brand files to a scratch directory.
 
 ## Other documents
 

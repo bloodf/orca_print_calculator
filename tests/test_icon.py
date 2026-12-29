@@ -1,5 +1,6 @@
 """The tab icon OrcaSlicer shows: brand/plugin-icon.png is the store tile at 40x40.
 Run: python3 -m unittest discover tests"""
+import hashlib
 import struct
 import unittest
 import zlib
@@ -41,6 +42,20 @@ def read_png(path):
 
 
 class PluginIcon(unittest.TestCase):
+    def test_approved_artwork(self):
+        for source, digest, copies in [
+            ("src/logo-mark-1024.svg", "8b98909d2a35f98bd6b467c51d55a4e163bb5b114c7e436737a2ab15c71eb3e5",
+             ["brand/logo.svg", "brand/logo-dark.svg", "ui/src/icon.svg"]),
+            ("logo-1024.png", "94e2aedd5c9e4c98c68f88e23f3a72a12560bbd3087fccc890d0f48f05f1e265", []),
+            ("logo-512.png", "d0c102437b1e7eb461c97707f26eb5714d4e6505dbe1d0c1b2bd6ccb81fecebb",
+             [TILE, "assets/marketing/source/orca_print_calculator-workshop-tile.png"]),
+            ("plugin-icon.png", "e8666014f5cfb450672741bbee5e95738486502322f2018994c5b8151b2c2b83", []),
+        ]:
+            data = (ROOT / "brand" / source).read_bytes()
+            self.assertEqual(hashlib.sha256(data).hexdigest(), digest, source)
+            for copy in copies:
+                self.assertEqual((ROOT / copy).read_bytes(), data, copy)
+
     def test_icon_is_the_tile_at_40px(self):
         w, h, icon = read_png(ICON)
         self.assertEqual((w, h), (40, 40))

@@ -5,12 +5,11 @@ import Button from "@orca-plugins/ui-foundation/src/ui/Button.vue";
 import { computed } from "vue";
 import { OuiAppBar, OuiIcon } from "@orca-plugins/ui-foundation/src/components";
 import * as I from "@orca-plugins/ui-foundation/src/icons";
-import mark from "../icon.svg?raw";
+import mark from "../icon.svg?inline";
 import { t } from "../i18n";
 import { openHelp } from "../state/help";
 import { derived, store } from "../state/store";
 import type { View } from "../state/types";
-import Art from "./base/Art.vue";
 import ImportButton from "./plates/ImportButton.vue";
 import { refresh, refreshing } from "./plates/refresh";
 import PrinterChip from "./PrinterChip.vue";
@@ -32,7 +31,7 @@ const canReload = computed(() => ready.value && props.view === "calc" && !store.
 
 <template>
   <OuiAppBar class="app-header app-chrome" :name="t('app.short')" :tabs="tabs" :tabs-label="t('app.name')" :model-value="view" @update:model-value="emit('update:view', $event as View)">
-    <template #mark><Art :svg="mark" /></template>
+    <template #mark><img :src="mark" alt="" /></template>
     <template v-if="ready" #status>
       <strong class="proj oui-truncate" :title="store.host.projectName ?? undefined">{{ store.host.projectName ?? t("header.untitled") }}</strong>
       <PrinterChip :model="store.host.printerModel" :watts="printer.watts" :source="printer.source" :estimated="printer.source === 'match' && printer.match.estimated" />
@@ -55,6 +54,8 @@ const canReload = computed(() => ready.value && props.view === "calc" && !store.
 <style>
 /* Layout of this bar's own parts; the band, the tabs and the buttons on it come from the shared app bar, which also moves the
    tabs to a line of their own when the bar cannot hold them beside the rest (a tab name is never cut). */
+.app-header .oui-appbar-mark { background: transparent; }
+.app-header .oui-appbar-mark img { width: 100%; height: 100%; }
 .app-header .proj { flex: 0 2 auto; min-width: 4em; font-weight: 650; }
 .app-header .oui-appbar-status > :not(.proj) { min-width: 0; }
 .app-header .ah-act { gap: 6px; }
