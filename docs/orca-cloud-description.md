@@ -49,5 +49,7 @@ English, Brazilian Portuguese, Spanish, German, Simplified Chinese, Polish, Russ
 
 [Organizer](https://cloud.orcaslicer.com/p/5bf381fd42d4) · [Embedder](https://cloud.orcaslicer.com/p/58222d4f9e52) · [Spooler](https://cloud.orcaslicer.com/p/50c35dcbd6f3) · [U1 Control](https://cloud.orcaslicer.com/p/55b8c347d443) · [Kobra Control](https://cloud.orcaslicer.com/p/59c786285255)
 
-Source only · [Flashforge Control](https://github.com/bloodf/flashforgecontrol) · [Creality Control](https://github.com/bloodf/crealitycontrol)
+[Flashforge Control](https://cloud.orcaslicer.com/p/56f58e9e5a45) · [Creality Control](https://cloud.orcaslicer.com/p/5074c5e93708)
+
+Each plugin works independently.
 ```
