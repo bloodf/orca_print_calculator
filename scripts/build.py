@@ -20,6 +20,10 @@ ROOT = Path(__file__).resolve().parents[1]
 PKG = "orca_print_calculator"
 SRC = ROOT / "src" / PKG
 UI = ROOT / "ui"
+FOUNDATION_NOTICES = (
+    "AriaHidden.txt", "Clsx.txt", "FloatingUI.txt", "Lucide.txt", "Manrope.txt", "Ohash.txt", "RekaUI.txt",
+    "TailwindCSS.txt", "TailwindMerge.txt", "TanStackVirtual.txt", "Vue.txt", "VueUse.txt",
+)
 MODULES = ("core", "host", "mesh")  # mesh.py: copied from ui-foundation by copy_vendored()
 
 
@@ -93,6 +97,13 @@ def check_sizes(files):
         raise SystemExit("over Orca Cloud's %d B per-module review limit: %s" % (PY_FILE_CAP, ", ".join(big)))
 
 
+def required_license(path):
+    data = path.read_bytes() if path.is_file() else b""
+    if not data.strip():
+        raise SystemExit("missing or empty license: %s" % path)
+    return data
+
+
 def dist_info(project, files):
     dist_name = project["name"].replace("-", "_")
     di = "%s-%s.dist-info/" % (dist_name, project["version"])
@@ -111,10 +122,12 @@ def dist_info(project, files):
         di + "top_level.txt": PKG + "\n",
     }
     meta = {k: v.encode("utf-8") for k, v in meta.items()}
-    meta[di + "licenses/LICENSE"] = (ROOT / "LICENSE").read_bytes()
+    foundation = UI / "node_modules" / "@orca-plugins" / "ui-foundation"
+    meta[di + "licenses/LICENSE"] = required_license(ROOT / "LICENSE")
+    meta[di + "licenses/Orca-UI-Foundation.txt"] = required_license(foundation / "LICENSE")
     # the notices ui-foundation ships for what the single-file UI bundles (Vue, Reka UI and so on) travel with the wheel
-    for lic in sorted((UI / "node_modules" / "@orca-plugins" / "ui-foundation" / "licenses").glob("*.txt")):
-        meta[di + "licenses/" + lic.name] = lic.read_bytes()
+    for name in FOUNDATION_NOTICES:
+        meta[di + "licenses/" + name] = required_license(foundation / "licenses" / name)
     record = []
     for path, data in {**files, **meta}.items():
         digest = base64.urlsafe_b64encode(hashlib.sha256(data).digest()).rstrip(b"=").decode()

@@ -63,6 +63,36 @@ class SourceSizes(unittest.TestCase):
         self.assertIn("host.py", str(caught.exception))
 
 
+# ui-foundation 6's twelve notices: what the single file bundles (Vue, Reka UI and its dependencies Floating UI,
+# TanStack Virtual, VueUse, aria-hidden and Ohash; Tailwind CSS, tailwind-merge, clsx, Lucide, Manrope)
+NOTICES = ("AriaHidden.txt", "Clsx.txt", "FloatingUI.txt", "Lucide.txt", "Manrope.txt", "Ohash.txt", "RekaUI.txt",
+           "TailwindCSS.txt", "TailwindMerge.txt", "TanStackVirtual.txt", "Vue.txt", "VueUse.txt")
+
+
+class FoundationLicenses(unittest.TestCase):
+    def test_build_refuses_each_missing_or_empty_license(self):
+        import build
+        import tempfile
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp, patch.object(build, "UI", Path(tmp)):
+            foundation = build.UI / "node_modules" / "@orca-plugins" / "ui-foundation"
+            (foundation / "licenses").mkdir(parents=True)
+            sources = [foundation / "LICENSE", *(foundation / "licenses" / name for name in NOTICES)]
+            for source in sources:
+                source.write_bytes(b"notice")
+            build.dist_info(PROJECT, {})
+            for source in sources:
+                for content in (None, b"", b"  \n"):
+                    with self.subTest(source.name, content=content):
+                        if content is None:
+                            source.unlink()
+                        else:
+                            source.write_bytes(content)
+                        with self.assertRaisesRegex(SystemExit, re.escape(str(source))):
+                            build.dist_info(PROJECT, {})
+                source.write_bytes(b"notice")
+
+
 class WheelPackaging(unittest.TestCase):
     """The wheel scripts/build.py made (CI builds before the tests; the tests never build). CALC-010"""
     WHEEL = ROOT / "dist" / "orca_print_calculator_any.whl"
@@ -83,15 +113,17 @@ class WheelPackaging(unittest.TestCase):
 
     def test_licenses_travel_with_the_wheel(self):
         di = "orca_print_calculator-%s.dist-info/licenses/" % PROJECT["version"]
-        names = set(self.zip.namelist())
-        self.assertEqual(self.zip.read(di + "LICENSE"), (ROOT / "LICENSE").read_bytes())
-        # ui-foundation 6's twelve notices: what the single file bundles (Vue, Reka UI and its dependencies Floating UI,
-        # TanStack Virtual, VueUse, aria-hidden and Ohash; Tailwind CSS, tailwind-merge, clsx, Lucide, Manrope)
-        shipped = ("AriaHidden.txt", "Clsx.txt", "FloatingUI.txt", "Lucide.txt", "Manrope.txt", "Ohash.txt", "RekaUI.txt",
-                   "TailwindCSS.txt", "TailwindMerge.txt", "TanStackVirtual.txt", "Vue.txt", "VueUse.txt")
-        for name in shipped:
-            self.assertIn(di + name, names)
-        self.assertEqual(sorted(n[len(di):] for n in names if n.startswith(di) and n.endswith(".txt")), sorted(shipped))
+        foundation = ROOT / "ui" / "node_modules" / "@orca-plugins" / "ui-foundation"
+        self.assertCountEqual((p.name for p in (foundation / "licenses").glob("*.txt")), NOTICES)
+        sources = {"LICENSE": ROOT / "LICENSE", "Orca-UI-Foundation.txt": foundation / "LICENSE"}
+        sources.update({name: foundation / "licenses" / name for name in NOTICES})
+        names = self.zip.namelist()
+        self.assertCountEqual((n[len(di):] for n in names if n.startswith(di)), sources.keys())
+        for name, source in sources.items():
+            with self.subTest(name):
+                data = self.zip.read(di + name)
+                self.assertTrue(data.strip())
+                self.assertEqual(data, source.read_bytes())
         for name in ("PrimeVue.txt", "PrimeUIX.txt"):  # PrimeVue is no longer in the page
             self.assertNotIn(di + name, names)
 
