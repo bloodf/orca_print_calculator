@@ -41,23 +41,41 @@ const actions = shallowRef<HTMLElement | null>(null);
 const dirty = computed(() => isDirty());
 const editActions = computed(() => saved.value && dirty.value && !pendingSave.value?.asNew ? actions.value : null);
 watch([quoteNoticeTarget, editActions], ([target, row], _, onCleanup) => {
-  if (!target && !row) return;
-  let height = window.innerHeight;
-  const onResize = target ? revealRecovery : () => {
-    const previous = height;
-    height = window.innerHeight;
+  if (target) {
+    window.addEventListener("resize", revealRecovery);
+    onCleanup(() => window.removeEventListener("resize", revealRecovery));
+    return;
+  }
+  if (!row) return;
+
+  // Reflow can move Save beyond even the old viewport. Remember visibility before it moves.
+  const visibleSave = () => {
     const save = document.activeElement;
-    if (height >= previous || save?.id !== "qa-save" || !row?.contains(save)) return;
+    if (!(save instanceof HTMLElement) || save.id !== "qa-save" || !row.contains(save)) return null;
     const bar = row.closest(".calc")?.querySelector<HTMLElement>("[data-price-bar]:not([hidden])");
-    // The viewport can already cover Save before the price observer shows the bar.
-    // Only follow Save changes if the shorter window just covered it. Respect scrolling away.
     const style = getComputedStyle(save);
     const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
-    const bottom = save.getBoundingClientRect().bottom + ring + (bar?.offsetHeight ?? 0);
-    if (bottom > height && bottom <= previous) save.scrollIntoView?.({ block: "nearest" });
+    const rect = save.getBoundingClientRect();
+    return rect.top >= ring && rect.bottom + ring + (bar?.offsetHeight ?? 0) <= window.innerHeight ? save : null;
   };
+  let visible = visibleSave();
+  const remember = () => { visible = visibleSave(); };
+  const onResize = () => {
+    const previous = visible;
+    remember();
+    if (previous && previous === document.activeElement && !visible) {
+      previous.scrollIntoView?.({ block: "nearest" });
+      remember();
+    }
+  };
+  row.addEventListener("focusin", remember);
+  window.addEventListener("scroll", remember);
   window.addEventListener("resize", onResize);
-  onCleanup(() => window.removeEventListener("resize", onResize));
+  onCleanup(() => {
+    row.removeEventListener("focusin", remember);
+    window.removeEventListener("scroll", remember);
+    window.removeEventListener("resize", onResize);
+  });
 });
 
 // The disabled save button loses focus and is replaced on conflict. Leave an edit made during the wait alone.

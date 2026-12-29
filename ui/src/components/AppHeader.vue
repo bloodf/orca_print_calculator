@@ -70,5 +70,11 @@ const canReload = computed(() => ready.value && props.view === "calc" && !store.
    gives way first there (the import label, the main action, stays). */
 @container oui-appbar (max-width: 1379px) { :lang(pt) .app-header [data-testid=refresh] .ah-label { display: none; } :lang(pt) .app-header [data-testid=refresh] { padding-inline: 8px; } }
 @container oui-appbar (max-width: 759px) { .app-header .ah-label { display: none; } .app-header .ah-act { padding-inline: 8px; } }
+/* Let the row and tabs wrap during resize, before the shared bar measures its stacked layout. */
+@container oui-appbar (max-width: 931px) {
+  .app-header .oui-appbar-row:not([data-stacked]) { flex-wrap: wrap; }
+  .app-header .oui-appbar-row:not([data-stacked]) > .oui-appbar-tabs { max-width: 100%; flex-wrap: wrap; }
+  .app-header .oui-appbar-status { flex: 999 1 0; }
+}
 @container oui-appbar (max-width: 520px) { .app-header .oui-appbar-status { order: 4; flex: 1 0 100%; min-height: 28px; padding-bottom: 4px; } }
 </style>

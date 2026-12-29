@@ -39,8 +39,10 @@ case while the unit margin stays positive. Both compact and full layouts must ex
 The part photo check, in English and Brazilian Portuguese, picks a large photo drawn in the page, saves the quote and checks the
 stored thumbnail (a JPEG of 160 px, at most 40,000 characters, no file name), the unchanged price, the thumbnail in Quotes beside an
 older quote without one, the SVG refusal, and Remove photo.
-The focus check covers quote fields, labels, actions and price shortcuts. Append `--resize-only` to repeat the
-320 × 568 case that shrinks the window to 225 px high with **Save changes** focused.
+The focus check covers quote fields, labels, actions and price shortcuts. Append `--resize-only` to check
+**Save changes** in Brazilian Portuguese, Russian and English. The window changes height, width or both,
+including a 32-step drag down to 320 × 225 and the switch to one column at 931 px. The button and focus
+outline must stay visible unless the user has scrolled away.
 These checks use the packaged HTML with its content security policy. Native print dialogs and screen
 reader speech still need a host walkthrough.
 

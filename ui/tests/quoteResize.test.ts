@@ -10,18 +10,19 @@ import { load, mount, txt } from "./priceKit";
 let page: ReturnType<typeof mount>, bar: HTMLElement;
 const save = () => page.root.querySelector<HTMLButtonElement>("#qa-save")!;
 
-function resize(height: number) {
+function resize(height: number, width = window.innerWidth) {
+  vi.stubGlobal("innerWidth", width);
   vi.stubGlobal("innerHeight", height);
   window.dispatchEvent(new Event("resize"));
 }
 
 // jsdom has no layout. At 600px the default button, its 4px focus ring and the 56px price bar just fit.
 function focus(el: HTMLElement, bottom = 540) {
-  el.focus();
-  expect(document.activeElement).toBe(el);
   el.style.outlineWidth = el.style.outlineOffset = "2px";
   el.getBoundingClientRect = () => new DOMRect(0, bottom - 32, 120, 32);
   el.scrollIntoView = vi.fn();
+  el.focus();
+  expect(document.activeElement).toBe(el);
   return el.scrollIntoView;
 }
 
@@ -50,6 +51,38 @@ test("shrinking does not pull Save changes back after the user scrolled away", (
   const scroll = focus(save(), 640);
   resize(560);
   expect(scroll).not.toHaveBeenCalled();
+});
+
+test("narrowing can wrap Save below even the previous viewport", () => {
+  const scroll = focus(save());
+  save().getBoundingClientRect = () => new DOMRect(0, 894, 120, 32);
+  resize(225, 320);
+  expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: "nearest" });
+});
+
+test("a width breakpoint can cover Save without any change in height", () => {
+  const scroll = focus(save());
+  save().getBoundingClientRect = () => new DOMRect(0, 600, 120, 32);
+  resize(600, 520);
+  expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: "nearest" });
+});
+
+test("following a gradual resize stops when the user scrolls away and resumes on return", () => {
+  const scroll = focus(save());
+  let top = 530;
+  save().getBoundingClientRect = () => new DOMRect(0, top, 120, 32);
+  resize(580, 568);
+  expect(scroll).toHaveBeenCalledTimes(1);
+  top = 850;
+  window.dispatchEvent(new Event("scroll"));
+  resize(540, 521);
+  resize(320, 440);
+  expect(scroll).toHaveBeenCalledTimes(1);
+  top = 140;
+  window.dispatchEvent(new Event("scroll"));
+  top = 410;
+  resize(225, 320);
+  expect(scroll).toHaveBeenCalledTimes(2);
 });
 
 test("growing leaves Save changes alone until a subsequent shrink covers its focus ring", () => {

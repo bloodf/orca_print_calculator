@@ -66,7 +66,7 @@ onBeforeUnmount(() => {
 
 <template>
   <QuotePreview v-if="store.preview" />
-  <main v-else class="oui-page calc" tabindex="-1" :class="{ n: narrow, 'reveal-children': reveal }" :aria-label="t('a11y.plates')">
+  <main v-else class="oui-page calc" tabindex="-1" :class="{ 'reveal-children': reveal }" :aria-label="t('a11y.plates')">
     <div v-if="loading" class="calc-grid">
       <div class="calc-left" aria-busy="true"><div v-for="i in 2" :key="i" class="skeleton sk-plate" /></div>
       <aside class="right skeleton sk-price" aria-labelledby="price-title">
@@ -87,8 +87,10 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .calc:focus { outline: none; }
-/* Reserve space before Tab scrolls to the last action. The price bar may appear one frame later. */
-.calc.n { padding-bottom: 76px; }
+/* Reserve scroll space during reflow, before the media query listener can mount the price bar. */
+@media (max-width: 931px) {
+  .oui-page.calc { padding-bottom: 76px; }
+}
 .calc-grid, .calc-left { display: grid; gap: var(--oui-s3); grid-template-columns: minmax(0, 1fr); align-items: start; min-width: 0; }
 .sk-plate { height: 180px; }
 .sk-price { min-height: 240px; display: grid; place-items: center; }

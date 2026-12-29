@@ -41,7 +41,7 @@ function inspect(selector) {
   return { x, y, hit: hit(x, y), inside, visible: focused && inside && edges && hit(x, y), overflow: view.scrollWidth - view.clientWidth };
 }
 
-async function check(page, lang, [flow, width, height, dpr]) {
+async function check(page, lang, [flow, width, height, dpr, endWidth = width, endHeight = 225]) {
   const { call, evaluate, events } = page;
   const id = [flow, lang, width + "x" + height].join(" ");
   const expect = (ok, what) => { if (!ok) failures.push(id + " " + what); };
@@ -88,6 +88,13 @@ async function check(page, lang, [flow, width, height, dpr]) {
   await waitFor(call, `document.documentElement.lang === "${lang}" && document.querySelector("#qa-save")`);
   await evaluate("document.fonts.ready.then(() => true)");
   assert.deepEqual(await evaluate("[innerWidth, innerHeight, devicePixelRatio]"), [width, height, dpr]);
+  const wheelToTop = async () => {
+    // An unfinished wheel gesture can undo the next click even after scrollY first reaches zero.
+    const distance = await evaluate("document.addEventListener('scrollend', () => window.wheelEnded = true, { once: true }); scrollY");
+    assert(distance > 0, id + " no room to scroll up");
+    await call("Input.dispatchMouseEvent", { type: "mouseWheel", x: 8, y: height / 2, deltaX: 0, deltaY: -distance });
+    await waitFor(call, "window.wheelEnded && scrollY === 0");
+  };
   const price = () => evaluate('document.querySelector("[data-testid=hero-price]").innerText');
   const initial = await price();
   assert(initial);
@@ -105,10 +112,8 @@ async function check(page, lang, [flow, width, height, dpr]) {
     await key("Enter");
     await arrived("skip link");
     if (width === 320) {
-      // An unfinished wheel gesture can undo the Details click even after scrollY first reaches zero.
-      const distance = await evaluate("document.addEventListener('scrollend', () => window.wheelEnded = true, { once: true }); scrollY");
-      await call("Input.dispatchMouseEvent", { type: "mouseWheel", x: 8, y: height / 2, deltaX: 0, deltaY: -distance });
-      await waitFor(call, 'window.wheelEnded && scrollY === 0 && document.querySelector("[data-price-bar]:not([hidden]) .details")');
+      await wheelToTop();
+      await waitFor(call, 'scrollY === 0 && document.querySelector("[data-price-bar]:not([hidden]) .details")');
       const { x, y, hit } = await measure("[data-price-bar] .details");
       assert(hit, id + " Details covered");
       for (const type of ["mousePressed", "mouseReleased"]) {
@@ -169,14 +174,39 @@ async function check(page, lang, [flow, width, height, dpr]) {
         await visible(selector, "reverse action " + selector);
       }
     }
-    if (flow === "resize-return") {
-      await page.size(width, 225, dpr);
-      await waitFor(call, "innerHeight === 225");
-      // Let the resize event run, without waiting for visibility or using Tab to restore it.
-      await evaluate("new Promise(requestAnimationFrame)");
-      await visible("#qa-save", "save changes immediately after resize");
-      await evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))");
-      await visible("#qa-save", "save changes after price observer");
+    if (flow.startsWith("resize-")) {
+      const away = flow === "resize-away";
+      if (away) await wheelToTop();
+      // The shared app bar measures on the next frame. Catch overflow before its second layout.
+      await evaluate(`
+        window.resizeOverflow = 0;
+        addEventListener("resize", () => {
+          const view = document.documentElement;
+          window.resizeOverflow = Math.max(window.resizeOverflow, view.scrollWidth - view.clientWidth);
+        });
+      `);
+      const steps = flow === "resize-drag" ? 32 : 1;
+      for (let i = 1; i <= steps; i++) {
+        const w = Math.round(width + (endWidth - width) * i / steps);
+        const h = Math.round(height + (endHeight - height) * i / steps);
+        await page.size(w, h, dpr);
+        await waitFor(call, `innerWidth === ${w} && innerHeight === ${h}`);
+        // Let the resize event run, without waiting for visibility or using Tab to restore it.
+        const overflow = await evaluate("new Promise(done => requestAnimationFrame(() => done(window.resizeOverflow)))");
+        expect(!overflow, "horizontal overflow in first frame " + i);
+        if (away) {
+          assert(await evaluate(active("#qa-save") + " && scrollY === 0"), id + " stole scroll");
+        } else {
+          await visible("#qa-save", "save changes immediately after resize " + i);
+        }
+        await evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))");
+        if (away) {
+          assert(await evaluate(active("#qa-save") + " && scrollY === 0"), id + " stole scroll after price observer");
+          assert(!(await measure("#qa-save")).inside, id + " Save followed intentional scroll");
+        } else {
+          await visible("#qa-save", "save changes after price observer " + i);
+        }
+      }
       await key("Tab");
       await visible(".qa .actions > button:nth-of-type(2)", "next action");
       await key("Tab", 8);
@@ -199,11 +229,16 @@ async function check(page, lang, [flow, width, height, dpr]) {
 const cases = [
   ["note", 320, 225, 4], ["note", 320, 284, 2], ["note", 320, 568, 1], ["note", 1440, 900, 1],
   ["fields", 521, 320, 1], ["fields", 568, 320, 1], ["price", 320, 568, 1], ["price", 1440, 900, 1], ["resize-return", 320, 568, 1],
+  ["resize-return", 521, 320, 1], ["resize-return", 568, 568, 1],
+  ["resize-diagonal", 568, 568, 1, 320], ["resize-diagonal", 521, 320, 1, 320], ["resize-diagonal", 320, 568, 1, 568],
+  ["resize-drag", 568, 568, 1, 320], ["resize-drag", 521, 320, 1, 320],
+  ["resize-width", 568, 568, 1, 320, 568], ["resize-diagonal", 960, 720, 1, 320],
+  ["resize-width", 960, 720, 1, 810, 720], ["resize-width", 932, 568, 1, 931, 568], ["resize-away", 568, 568, 1, 320],
 ];
 const browser = await launch({ args: process.argv.includes("--native-scrollbars") ? [] : ["--hide-scrollbars"] });
 try {
   for (const size of cases) {
-    if (process.argv.includes("--resize-only") && size[0] !== "resize-return") continue;
+    if (process.argv.includes("--resize-only") && !size[0].startsWith("resize-")) continue;
     for (const lang of ["pt-BR", "ru", "en"]) {
       const page = await browser.newPage();
       try { await check(page, lang, size); } finally { await page.close(); }
