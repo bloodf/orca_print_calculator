@@ -8,9 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Please test
 - Open Print Calculator in both themes. Check that the calculator icon appears in the OrcaSlicer tab and the page header.
 - Preview a quote with a shop logo. The quote should still show the shop logo.
+- In a narrow window, use Shift+Tab to return to the title and customer of a saved quote. Check that both labels are visible. Tab to **Save changes** and shorten the window. The button and its focus outline should stay in view.
 
 ### Changed
 - The OrcaSlicer tab, page header and store images now share the same green calculator icon.
+
+### Fixed
+- In compact windows, the header could cover quote fields and the price bar could cover **Save** during keyboard navigation. Shortening the window could also hide **Save changes** while it had focus.
 
 ## [0.19.0] - 2026-12-28
 

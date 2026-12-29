@@ -62,7 +62,11 @@ img { max-width: 100%; }
 @media (max-width: 931px) and (max-height: 520px) {
   .skip-link + .app-header { position: static; }
   /* Tab can reach an existing note without scrolling. Leave room for it when returning to the fields above. */
-  .calc .qf input { scroll-margin-block: var(--oui-s3) 112px; }
+  .calc .qf input { scroll-margin-block: 36px 112px; }
+}
+/* Allow 36px for the field label plus the wrapped app bar when it sticks. */
+@media (max-width: 931px) and (min-height: 521px) {
+  .calc .qf input { scroll-margin-block-start: calc(218px + 36px); }
 }
 /* With Extras open on a very narrow screen, the header, list and status cannot all fit. */
 @media (max-width: 543px) and (max-height: 640px) {

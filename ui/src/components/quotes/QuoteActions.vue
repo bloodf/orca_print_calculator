@@ -49,11 +49,11 @@ watch([quoteNoticeTarget, editActions], ([target, row], _, onCleanup) => {
     const save = document.activeElement;
     if (height >= previous || save?.id !== "qa-save" || !row?.contains(save)) return;
     const bar = row.closest(".calc")?.querySelector<HTMLElement>("[data-price-bar]:not([hidden])");
-    if (!bar) return;
+    // The viewport can already cover Save before the price observer shows the bar.
     // Only follow Save changes if the shorter window just covered it. Respect scrolling away.
     const style = getComputedStyle(save);
     const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
-    const bottom = save.getBoundingClientRect().bottom + ring + bar.offsetHeight;
+    const bottom = save.getBoundingClientRect().bottom + ring + (bar?.offsetHeight ?? 0);
     if (bottom > height && bottom <= previous) save.scrollIntoView?.({ block: "nearest" });
   };
   window.addEventListener("resize", onResize);

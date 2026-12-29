@@ -49,7 +49,9 @@ async function check(page, lang, [flow, width, height, dpr]) {
     const [n, text] = { Tab: [9], Enter: [13, "\r"], Space: [32, " "], KeyA: [65] }[code];
     const value = code === "Space" ? " " : code === "KeyA" ? "a" : code;
     const params = { code, key: value, modifiers, windowsVirtualKeyCode: n };
-    await call("Input.dispatchKeyEvent", { ...params, type: text ? "keyDown" : "rawKeyDown", text });
+    // CDP does not apply the platform's Select All shortcut consistently in textareas.
+    const commands = code === "KeyA" ? ["selectAll"] : undefined;
+    await call("Input.dispatchKeyEvent", { ...params, type: text ? "keyDown" : "rawKeyDown", text, commands });
     await call("Input.dispatchKeyEvent", { ...params, type: "keyUp" });
   };
   const active = (selector) => `document.activeElement.matches(${JSON.stringify(selector)})`;
@@ -71,7 +73,8 @@ async function check(page, lang, [flow, width, height, dpr]) {
     }
   };
   const type = async (text) => {
-    await key("KeyA", 2);
+    await key("KeyA", process.platform === "darwin" ? 4 : 2);
+    assert(await evaluate("document.activeElement.selectionStart === 0 && document.activeElement.selectionEnd === document.activeElement.value.length"), id + " select all");
     await call("Input.insertText", { text });
     assert.equal(await evaluate("document.activeElement.value"), text);
   };
@@ -102,8 +105,10 @@ async function check(page, lang, [flow, width, height, dpr]) {
     await key("Enter");
     await arrived("skip link");
     if (width === 320) {
-      await call("Input.dispatchMouseEvent", { type: "mouseWheel", x: 8, y: height / 2, deltaX: 0, deltaY: -10000 });
-      await waitFor(call, 'scrollY === 0 && document.querySelector("[data-price-bar]:not([hidden]) .details")');
+      // An unfinished wheel gesture can undo the Details click even after scrollY first reaches zero.
+      const distance = await evaluate("document.addEventListener('scrollend', () => window.wheelEnded = true, { once: true }); scrollY");
+      await call("Input.dispatchMouseEvent", { type: "mouseWheel", x: 8, y: height / 2, deltaX: 0, deltaY: -distance });
+      await waitFor(call, 'window.wheelEnded && scrollY === 0 && document.querySelector("[data-price-bar]:not([hidden]) .details")');
       const { x, y, hit } = await measure("[data-price-bar] .details");
       assert(hit, id + " Details covered");
       for (const type of ["mousePressed", "mouseReleased"]) {
@@ -127,6 +132,11 @@ async function check(page, lang, [flow, width, height, dpr]) {
     }
     await tabTo("#qa-save");
     await visible("#qa-save", "first save");
+    if (flow === "fields") {
+      // The price bar can appear a frame after keyboard navigation has scrolled to the bottom.
+      await evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))");
+      await visible("#qa-save", "first save after price observer");
+    }
     await key("Enter");
     await waitFor(call, saved);
     await tabTo(close);
@@ -165,6 +175,8 @@ async function check(page, lang, [flow, width, height, dpr]) {
       // Let the resize event run, without waiting for visibility or using Tab to restore it.
       await evaluate("new Promise(requestAnimationFrame)");
       await visible("#qa-save", "save changes immediately after resize");
+      await evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))");
+      await visible("#qa-save", "save changes after price observer");
       await key("Tab");
       await visible(".qa .actions > button:nth-of-type(2)", "next action");
       await key("Tab", 8);

@@ -78,6 +78,13 @@ test("a hidden price bar does not obscure Save changes", () => {
   expect(scroll).not.toHaveBeenCalled();
 });
 
+test("shrinking past Save moves it back even before the price bar becomes visible", () => {
+  bar.hidden = true;
+  const scroll = focus(save());
+  resize(225);
+  expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: "nearest" });
+});
+
 test("closing the edited quote stops following Save on the new draft", async () => {
   save().focus();
   closeQuote();
