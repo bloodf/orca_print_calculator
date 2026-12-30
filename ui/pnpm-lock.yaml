@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@orca-plugins/ui-foundation':
-        specifier: github:bloodf/orca-ui-foundation#v6.1.0
-        version: https://codeload.github.com/bloodf/orca-ui-foundation/tar.gz/b4ac0b1a78dd47774c855a424fcf3ea42350576b(clsx@2.1.1)(reka-ui@2.13.1(vue@3.5.48(typescript@7.1.2)))(tailwind-merge@3.7.3)(vue@3.5.48(typescript@7.1.2))
+        specifier: github:bloodf/orca-ui-foundation#v6.2.1
+        version: https://codeload.github.com/bloodf/orca-ui-foundation/tar.gz/6887e8abbba9ccc0c183d35b6820368f4f3ef568(clsx@2.1.1)(reka-ui@2.13.1(vue@3.5.48(typescript@7.1.2)))(tailwind-merge@3.7.3)(vue@3.5.48(typescript@7.1.2))
       clsx:
         specifier: 2.1.1
         version: 2.1.1
@@ -129,9 +129,9 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@orca-plugins/ui-foundation@https://codeload.github.com/bloodf/orca-ui-foundation/tar.gz/b4ac0b1a78dd47774c855a424fcf3ea42350576b':
-    resolution: {gitHosted: true, integrity: sha512-O8bvxQ8+nwZm8Af/uqP1J5cwFcM1NEUUfgGlWz2Qx97LGXewNV73YsBKjRIsnEvvrJ3B1QdA1Is4Gey3pnuheQ==, tarball: https://codeload.github.com/bloodf/orca-ui-foundation/tar.gz/b4ac0b1a78dd47774c855a424fcf3ea42350576b}
-    version: 6.1.0
+  '@orca-plugins/ui-foundation@https://codeload.github.com/bloodf/orca-ui-foundation/tar.gz/6887e8abbba9ccc0c183d35b6820368f4f3ef568':
+    resolution: {gitHosted: true, integrity: sha512-V95bQZEfGhXKDLZvEe3O51mvxu367sziSw1gd/iRWqISBlMFmqB56/FXe+Dn0pPrrqiTI1Z2BhoT7o/pIiJRwg==, tarball: https://codeload.github.com/bloodf/orca-ui-foundation/tar.gz/6887e8abbba9ccc0c183d35b6820368f4f3ef568}
+    version: 6.2.1
     peerDependencies:
       clsx: ^2.1.1
       reka-ui: ^2.12.0
@@ -1293,7 +1293,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@orca-plugins/ui-foundation@https://codeload.github.com/bloodf/orca-ui-foundation/tar.gz/b4ac0b1a78dd47774c855a424fcf3ea42350576b(clsx@2.1.1)(reka-ui@2.13.1(vue@3.5.48(typescript@7.1.2)))(tailwind-merge@3.7.3)(vue@3.5.48(typescript@7.1.2))':
+  '@orca-plugins/ui-foundation@https://codeload.github.com/bloodf/orca-ui-foundation/tar.gz/6887e8abbba9ccc0c183d35b6820368f4f3ef568(clsx@2.1.1)(reka-ui@2.13.1(vue@3.5.48(typescript@7.1.2)))(tailwind-merge@3.7.3)(vue@3.5.48(typescript@7.1.2))':
     dependencies:
       clsx: 2.1.1
       reka-ui: 2.13.1(vue@3.5.48(typescript@7.1.2))
