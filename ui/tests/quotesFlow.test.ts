@@ -4,8 +4,9 @@ import QuotesView from "../src/views/QuotesView.vue";
 import { mount, txt } from "./priceKit";
 import { BridgeError } from "../src/bridge";
 import { copyText } from "../src/clipboard";
-import { setLocale, t } from "../src/i18n";
-import { HOST, plates, settings, spoolman } from "../src/mock/fixtures";
+import { intlLocale, setLocale, t } from "../src/i18n";
+import { date, quoteNo } from "../src/format";
+import { HOST, plates, savedQuotes, settings, spoolman } from "../src/mock/fixtures";
 import { exportQuote, exportQuoteList, exportText, sheetFor } from "../src/quoteFlow";
 import { deleteQuote, openQuote, saveQuote } from "../src/state/quotes";
 import { defaultSettings, mergeSettings, newDraft } from "../src/state/defaults";
@@ -208,6 +209,60 @@ describe("export the quote list", () => {
     failExport = "denied";
     await exportQuoteList(store.quotes);
     expect(toasts.list[toasts.list.length - 1]?.tone).toBe("error");
+  });
+});
+
+describe("Quotes view: order", () => {
+  const rowNos = (root: HTMLElement) => [...root.querySelectorAll("tbody td.no")].map((td) => txt(td));
+  test("saving changes to an older quote keeps it in its numbered place; the list and its export stay newest number first", async () => {
+    let first = 0;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-12-28T10:00:00Z"));
+      const a = (await saveQuote(true))!;
+      first = a.no;
+      vi.setSystemTime(new Date("2026-12-29T10:00:00Z"));
+      await saveQuote(true);
+      vi.setSystemTime(new Date("2026-12-30T10:00:00Z"));
+      await saveQuote(true);
+      vi.setSystemTime(new Date("2026-12-31T10:00:00Z"));
+      openQuote(a.id);
+      store.draft = { ...store.draft, note: "edited" };
+      const edited = (await saveQuote())!;
+      expect(edited.no).toBe(a.no);
+      expect(edited.createdAt).toBe(a.createdAt);
+      expect(edited.updatedAt).toBe("2026-12-31T10:00:00.000Z"); // the quote's date still follows the edit
+    } finally { vi.useRealTimers(); }
+    const m = mount(QuotesView);
+    await nextTick();
+    const want = [first + 2, first + 1, first];
+    expect(rowNos(m.root)).toEqual(want.map((n) => quoteNo(n, intlLocale())));
+    calls.length = 0;
+    [...m.root.querySelectorAll("button")].find((b) => txt(b) === t("quotes.exportList"))!.click();
+    await new Promise((r) => setTimeout(r, 0));
+    const sent = calls.find((c) => c.cmd === "export_file")!.args as { text: string };
+    expect(sent.text.split("\r\n").filter(Boolean).slice(1).map((l) => Number(l.split(",")[0]))).toEqual(want);
+    m.app.unmount(); m.root.remove();
+  });
+
+  test("a newer number edited long ago, or a repeated number in a hand-edited file, keeps number order then creation", async () => {
+    const [x, y] = savedQuotes();
+    const rows = [
+      { ...x!, id: "low", no: 41, customer: "Low", updatedAt: "2026-12-31T09:00:00Z" },
+      { ...y!, id: "twin-old", no: 42, customer: "Twin old", createdAt: "2026-11-01T12:00:00Z", updatedAt: "2026-11-01T12:00:00Z" },
+      { ...y!, id: "twin-new", no: 42, customer: "Twin new", createdAt: "2026-11-02T12:00:00Z", updatedAt: "2026-11-02T12:00:00Z" },
+    ];
+    store.quotes = store.confirmedQuotes = rows;
+    const m = mount(QuotesView);
+    await nextTick();
+    const cells = [...m.root.querySelectorAll("tbody tr")].map((tr) => [txt(tr.querySelector(".cust")), txt(tr.querySelectorAll("td")[2]!)]);
+    expect(cells).toEqual([
+      ["Twin new", date("2026-11-02T12:00:00Z", intlLocale())],
+      ["Twin old", date("2026-11-01T12:00:00Z", intlLocale())],
+      ["Low", date("2026-12-31T09:00:00Z", intlLocale())], // the Date column still shows the last save
+    ]);
+    expect(store.confirmedQuotes.map((r) => r.id)).toEqual(["low", "twin-old", "twin-new"]); // storage order untouched
+    m.app.unmount(); m.root.remove();
   });
 });
 

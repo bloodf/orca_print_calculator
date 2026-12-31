@@ -28,7 +28,8 @@ function unavailable(row: SavedQuote, opening = false): boolean {
   // Opening may resume an existing draft. Never pass that draft to a saved-row menu.
   return proposed !== row && !(opening && proposed && resumableDraft(proposed));
 }
-const sorted = computed(() => [...store.confirmedQuotes].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : b.no - a.no)));
+// Newest number first. Numbers only grow, so saving changes never moves a quote; the Date column is its last save.
+const sorted = computed(() => [...store.confirmedQuotes].sort((a, b) => b.no - a.no || (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0)));
 const shown = computed(() => {
   const needle = q.value.trim().toLowerCase();
   if (!needle) return sorted.value;

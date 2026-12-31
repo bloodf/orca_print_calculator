@@ -3,6 +3,17 @@
 All notable changes to this project are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.19.2] - 2026-12-31
+
+### Please test
+- With several saved quotes, open an older one from **Quotes**, change it and press **Save changes**. Back in **Quotes**, it stays in its place: the list runs from the newest quote number to the oldest, and only its **Date** changes to today. **Export list** writes the rows in the same order.
+
+### Changed
+- Shared Orca UI foundation 6.2.1.
+
+### Fixed
+- Saving changes to a quote moved it to the top of **Quotes**, out of number order. The list now always runs from the newest number to the oldest, whenever each quote was last saved. Saved quotes and their dates are unchanged.
+
 ## [0.19.1] - 2026-12-28
 
 ### Please test

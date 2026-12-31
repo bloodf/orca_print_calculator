@@ -805,7 +805,7 @@ total,margin_pct,complete`, one row per listed quote from its frozen `summary` (
 currency digits, text cells through the formula guard, `complete` = `yes` when `savedExportBlock` allows export. Same
 saved-path toast as a single export. Table: No. (`#0042`), Title, Customer, Date (updatedAt, date medium), Qty,
 Channel, Total (`summary.grandTotal`, fg), Margin (muted), actions: `.btn` "Open" + `more` menu (Duplicate,
-Print, CSV, Delete). Sorted updatedAt desc. Row height 36. Open → Calculator with the quote loaded (frozen
+Print, CSV, Delete). Sorted by number desc (ties: createdAt desc), so Save changes never moves a row; Date stays the last save. Row height 36. Open → Calculator with the quote loaded (frozen
 plates banner §6.10). Delete → immediate, toast "Quote #0042 deleted" + Undo (8 s). No amber anywhere.
 Empty: EmptyState quote "No saved quotes" / "Save a quote from the calculator to send it or reopen it later."
 + button "Go to calculator". Search with no hits: one muted line "No quote matches “{q}”."

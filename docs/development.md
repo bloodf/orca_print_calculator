@@ -31,6 +31,7 @@ pnpm -C ui exec vite build --config e2e/hostmock.config.mjs
 "$wrapper" orca_print_calculator node ui/e2e/verify-batch.mjs ui/dist/index.html "$HOSTMOCK_OUT/hostmock.js"
 "$wrapper" orca_print_calculator node ui/e2e/verify-piece-photo.mjs ui/dist/index.html "$HOSTMOCK_OUT/hostmock.js"
 "$wrapper" orca_print_calculator node ui/e2e/verify-field-focus.mjs ui/dist/index.html "$HOSTMOCK_OUT/hostmock.js"
+"$wrapper" orca_print_calculator node ui/e2e/verify-quote-order.mjs ui/dist/index.html "$HOSTMOCK_OUT/hostmock.js"
 ```
 
 The second check reads the browser accessibility tree in all eight languages on both sides of the batch table breakpoints. It tests
@@ -39,6 +40,8 @@ case while the unit margin stays positive. Both compact and full layouts must ex
 The part photo check, in English and Brazilian Portuguese, picks a large photo drawn in the page, saves the quote and checks the
 stored thumbnail (a JPEG of 160 px, at most 40,000 characters, no file name), the unchanged price, the thumbnail in Quotes beside an
 older quote without one, the SVG refusal, and Remove photo.
+The quote order check, in English and Brazilian Portuguese, reopens the oldest of three quotes, saves a change and checks that
+Quotes and Export list keep newest number first, with the new date on the edited row.
 The focus check covers quote fields, labels, actions and price shortcuts. Append `--resize-only` to check
 **Save changes** in Brazilian Portuguese, Russian and English. The window changes height, width or both,
 including a 32-step drag down to 320 × 225 and the switch to one column at 931 px. The button and focus
