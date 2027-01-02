@@ -53,7 +53,7 @@ importers:
         version: 8.4.6(jiti@2.7.0)
       vite-plugin-singlefile:
         specifier: ^2.3.4
-        version: 2.3.4(vite@8.4.6(jiti@2.7.0))
+        version: 2.3.5(vite@8.4.6(jiti@2.7.0))
       vitest:
         specifier: ^5.1.0
         version: 5.1.2(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0)(vite@8.4.6(jiti@2.7.0))
@@ -1074,8 +1074,8 @@ packages:
     resolution: {integrity: sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==}
     engines: {node: '>=22.19.0'}
 
-  vite-plugin-singlefile@2.3.4:
-    resolution: {integrity: sha512-1FAhlTCL6KJDpSUudrVU+gspapvS+tmKCg70vwNaAU6tyXn3E/C6+NnwQIze06byhBRv7VggZ78K0h+J/Rsdrg==}
+  vite-plugin-singlefile@2.3.5:
+    resolution: {integrity: sha512-B+4EZrnBuBKEqAwL8hKbBHTlLDWIelnKBMVX1z10cQEdejavS0LDE+r5ZWqg3Ynm3oMsppqROZz1ijrgL5QTFg==}
     engines: {node: '>18.0.0'}
     peerDependencies:
       rollup: ^4.59.0
@@ -2045,7 +2045,7 @@ snapshots:
 
   undici@8.14.1: {}
 
-  vite-plugin-singlefile@2.3.4(vite@8.4.6(jiti@2.7.0)):
+  vite-plugin-singlefile@2.3.5(vite@8.4.6(jiti@2.7.0)):
     dependencies:
       picomatch: 4.0.7
       vite: 8.4.6(jiti@2.7.0)
